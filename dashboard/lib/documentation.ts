@@ -281,7 +281,7 @@ export const documentation: DocSection[] = [
         ['Starting conditions say Blocked', 'Prepare the app/account/data and opening screen. Relaunch does not sign out or seed data. Unknown version/account/login evidence must be resolved before testing.'],
         ['Can I rerun just one suite case?', 'Yes. Select Run on the case. MCP run_test_case executes it; run_test_suite can also take an explicitly ordered subset.'],
         ['Can I mock a pinned or fully offline app?', 'Only if the test build/device can route and trust the proxy. Pinning is not bypassed. WebSocket mocking requires a real upstream handshake.'],
-        ['Where are the technical guides?', 'Repository guides: dashboard/README.md, docs/mcp.md, docs/ios-appium.md, docs/appium-trial.md, docs/sandbox.md, and docs/test-account.md.']
+        ['Where are the technical guides?', 'Repository guides: dashboard/README.md, docs/mcp.md, docs/ios-appium.md, docs/appium-trial.md, docs/sandbox.md, docs/test-account.md, and docs/architecture.md.']
       ] }
     ]
   }

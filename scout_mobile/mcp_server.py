@@ -24,7 +24,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.utilities.types import Image
 
 from .agent import Agent, RunConfig
-from .config import ROOT, load_local_env, getenv
+from .config import ROOT, load_local_env, getenv, default_package
 from .dashboard_runtime import ensure_dashboard
 from .device import AndroidDevice
 from .devices import connected
@@ -37,7 +37,6 @@ from .capabilities import capabilities, diagnose
 
 
 mcp = FastMCP(PRODUCT_NAME)
-DEFAULT_PACKAGE = "com.wallet.walkthedog.uat"
 CASE_FIELDS = ("id", "revision", "goal", "steps", "expected")
 from .evidence import inventory as evidence_inventory, allowed as evidence_allowed
 EVIDENCE_FILES = {"result.json", "trace.json", "jev-output.json", "run-verification.json", "sandbox.json", "execution-evidence.json"}
@@ -231,9 +230,8 @@ def run_mobile_test(
     platform = case.get("platform", "Android")
     package = package or str(case.get("app_id", "")).strip()
     if not package:
-        if platform == "Android" and str(case.get("project", "General")).strip().casefold() in {"general", "ai avatar"}:
-            package = DEFAULT_PACKAGE
-        else:
+        package = default_package(platform, str(case.get("project", "General")))
+        if not package:
             raise ValueError(f"Set the app package ID on the {case.get('project')} case before running it.")
     if not re.fullmatch(r"[A-Za-z0-9_.-]{3,240}", package):
         raise ValueError("package must be a valid app package or bundle ID.")
@@ -305,7 +303,7 @@ def get_test_case_template() -> dict[str, Any]:
             "Saved-library runs are asynchronous. Poll get_run_progress(session_id); use enter_text with that session_id for requested user-authorized input. Preserve the distinction between session_id, local child run_id, and dashboard run UUID.",
         ],
         "input": {
-            "platform": "Android", "title": "Login reaches account settings", "project": "Custom Avatar", "suite": "Authentication", "preconditions": "Test credentials configured locally.", "starting_conditions": {"account": "", "login_state": "signed_out", "app_version": "", "required_data": []}, "ticket_key": "", "package": "com.example.uat",
+            "platform": "Android", "title": "Login reaches account settings", "project": "Example App", "suite": "Authentication", "preconditions": "Test credentials configured locally.", "starting_conditions": {"account": "", "login_state": "signed_out", "app_version": "", "required_data": []}, "ticket_key": "", "package": "com.example.uat",
             "goal": "Verify a valid account can access account settings after login.",
             "steps": "Open the observed login entry\nEnter configured credentials\nSubmit login\nOpen account settings",
             "expected": "Login is accepted and account settings is visible.",
@@ -350,7 +348,7 @@ def run_mobile_test_from_prompt(
     starting_conditions are checked on the opening screen before any test action; missing or unverifiable checks produce Blocked.
     Use observable expectations, never infer hidden backend success from UI navigation.
     The assistant should translate the user's prompt into a concise goal, ordered steps, and expected outcome. For a read-only check of the current screen, empty steps are allowed when `assertion_text` is supplied; that skips navigation decisions.
-    Always provide the bundle ID for iOS. For Android projects other than General or AI Avatar, provide the package ID or use search_android_packages.
+    Always provide the bundle ID for iOS. Provide the Android package ID too (use search_android_packages when unknown) unless SCOUT_DEFAULT_PACKAGE is configured for this project.
     Credentials may be supplied for this run or loaded from local .env. They are used only by the local device runner,
     redacted from saved outputs, and are not included in Jev model requests. Tool arguments are still visible to the MCP
     host and client; for stronger secrecy, omit them and configure credentials in .env instead.
@@ -375,9 +373,8 @@ def run_mobile_test_from_prompt(
     if not project or len(project) > 100:
         raise ValueError("project must be 1–100 characters.")
     if not package:
-        if platform == "Android" and project.casefold() in {"general", "ai avatar"}:
-            package = DEFAULT_PACKAGE
-        else:
+        package = default_package(platform, project)
+        if not package:
             raise ValueError(f"Provide the app package or iOS bundle ID for project {project!r}; refusing to launch the default app for another project.")
     package = package.strip()
     if not re.fullmatch(r"[A-Za-z0-9_.-]{3,240}", package):

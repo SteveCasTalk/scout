@@ -160,7 +160,7 @@ connection; it is not a standalone offline WebSocket server.
 }
 ```
 
-These fields are illustrative, not Arcana's or Twomi's contract. Frame rules use
+These fields are illustrative, not any real app's contract. Frame rules use
 `client`/`server`, substring `contains`, and `replace`/`drop`. First match wins;
 empty `contains` matches all text frames in that direction. Server pushes use
 `{ "after_ms": 1000, "body": "..." }`, measured from each connection opening.
@@ -232,7 +232,7 @@ fixture processing is blocked. V2 runner-started events carry `clock_source` of
 `run_monotonic`, aligned with execution actions; standalone proxy clocks are labeled
 `proxy_monotonic`. App clocks still require an actual correlation procedure.
 
-These generic schemas do not supply Twomi endpoints, event fields, session keys,
+These generic schemas do not supply app-specific endpoints, event fields, session keys,
 analytics sources or media capture. Use observed/supplied contracts and synthetic
 fixtures before device acceptance. A fixture hit does not prove payload correctness;
 a successful structural predicate does not prove the app's resulting UI behavior.

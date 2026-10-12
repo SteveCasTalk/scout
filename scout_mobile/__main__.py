@@ -7,7 +7,7 @@ import os
 from contextlib import nullcontext
 from pathlib import Path
 from .agent import Agent,RunConfig
-from .config import ROOT,load_local_env,getenv
+from .config import ROOT,load_local_env,getenv,default_package
 from .devices import connected
 from .branding import PRODUCT_NAME
 from .execution_contract import decode_export
@@ -69,8 +69,8 @@ def main()->int:
     platform=args.platform or case.get('platform') or 'Android'
     if args.platform and case.get('platform') and args.platform!=case['platform']:parser.error('Platform conflicts with the exported case.')
     case['platform']=platform
-    package=args.package or case.get('app_id') or ('com.wallet.walkthedog.uat' if platform=='Android' else '')
-    if not package:parser.error('iOS requires --package with the app bundle ID.')
+    package=args.package or case.get('app_id') or default_package(platform,case.get('project','General'))
+    if not package:parser.error('Supply --package with the Android package or iOS bundle ID.')
     devices=connected(platform,args.adb)
     if args.serial and args.serial not in devices:parser.error(f'Device {args.serial} is not connected and authorized.')
     if not args.serial and len(devices)!=1:parser.error(f'Expected one connected device; found {len(devices)}. Select --serial explicitly.')
