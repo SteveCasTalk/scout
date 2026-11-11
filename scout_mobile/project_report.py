@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import datetime
 import html
+import json
 import re
 import shutil
 import subprocess
@@ -31,6 +32,7 @@ h2{font-size:18px;margin:26px 0 10px}h2 small{display:block;font-weight:400;colo
 .s{flex:none;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--nob);color:var(--no)}.s-passed{background:var(--passb);color:var(--pass)}.s-inconclusive{background:var(--incb);color:var(--inc)}.s-failed,.s-blocked,.s-execution-error{background:var(--badb);color:var(--bad)}
 .body{padding:2px 14px 14px;border-top:1px solid var(--line)}.grid{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:18px}.grid img{width:100%;border-radius:8px;border:1px solid var(--line);margin-top:14px}h4{margin:14px 0 2px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}p{margin:2px 0 8px;overflow-wrap:anywhere}.m{color:var(--mute);font-size:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 8px;font:13px/1.5 ui-monospace,Menlo,monospace}.note{background:var(--noteb);border-left:3px solid var(--noteline);padding:9px 11px;border-radius:5px;margin-top:12px;font-size:14px}
 .tw{overflow-x:auto;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600;border-top:0}code{font:12px ui-monospace,Menlo,monospace}.v-satisfied{color:var(--pass)}.v-violated{color:var(--bad)}.v-not_observable,.v-not_reached{color:var(--inc)}
+.ev{margin-top:12px;border:1px solid var(--line);border-radius:8px}.ev summary{font-size:13px;color:var(--mute);padding:8px 10px}.steps{display:flex;gap:10px;overflow-x:auto;padding:10px}.steps figure{flex:none;width:150px;margin:0}.steps img{width:150px;border:1px solid var(--line);border-radius:6px;display:block}.steps figcaption{font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.35}
 @media(max-width:640px){.grid{grid-template-columns:1fr}.grid img{max-width:190px}summary{flex-wrap:wrap}}@media print{.stats,input{display:none}details{break-inside:avoid}}"""
 _JS = r"""const q=document.getElementById('q');let f='';function go(){const t=q.value.toLowerCase();let any=false;document.querySelectorAll('section').forEach(s=>{let n=0;s.querySelectorAll('.case').forEach(c=>{const ok=(!f||c.dataset.status===f)&&(!t||c.dataset.text.includes(t));c.hidden=!ok;if(ok)n++});s.hidden=!n;if(n)any=true});document.getElementById('none').hidden=any}
 q.addEventListener('input',go);document.querySelectorAll('.stat').forEach(b=>b.onclick=()=>{f=f===b.dataset.f?'':b.dataset.f;document.querySelectorAll('.stat').forEach(x=>x.classList.toggle('on',x.dataset.f===f));go()});"""
@@ -43,6 +45,47 @@ def status_of(item: dict[str, Any]) -> str:
 def reason_of(notes: Any) -> str:
     match = _REASON.search(str(notes or ''))
     return REASONS.get(match.group(1), match.group(1)) if match else ''
+
+
+_SHOT = re.compile(r'^\d{3,4}\.png$')
+
+
+def evidence(directory: Path | None, out_dir: Path, prefix: str, limit: int = 40) -> list[dict[str, Any]]:
+    """Step screenshots of a run, copied (as small JPEGs when sips exists) to out_dir/prefix/.
+
+    Returns [{step, operation, label, image}] with `image` relative to out_dir's parent, so the report next to
+    out_dir can link them. Only the trace's step number, operation and target label are kept (never typed text).
+    Long runs keep the first and last steps, up to `limit`.
+    """
+    if directory is None or not Path(directory).is_dir():
+        return []
+    try:
+        trace = json.loads((Path(directory) / 'trace.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+    rows = [row for row in trace if isinstance(row, dict) and not row.get('skipped')
+            and isinstance(row.get('screenshot'), str) and _SHOT.match(row['screenshot'])
+            and (Path(directory) / row['screenshot']).is_file()]
+    if len(rows) > limit:
+        rows = rows[:limit // 2] + rows[-(limit - limit // 2):]
+    folder = Path(out_dir) / re.sub(r'[^\w.-]+', '-', prefix)
+    folder.mkdir(parents=True, exist_ok=True)
+    sips = shutil.which('sips')
+    steps = []
+    for row in rows:
+        source = Path(directory) / row['screenshot']
+        name = source.stem + ('.jpg' if sips else '.png')
+        target = folder / name
+        if sips:
+            subprocess.run([sips, '-s', 'format', 'jpeg', '-s', 'formatOptions', '60', '-Z', '900', str(source), '--out', str(target)],
+                           capture_output=True, timeout=30)
+        if not target.is_file():
+            name = source.name
+            target = folder / name
+            shutil.copyfile(source, target)
+        steps.append({'step': row.get('step'), 'operation': str(row.get('operation') or ''),
+                      'label': str(row.get('label') or ''), 'image': f'{Path(out_dir).name}/{folder.name}/{name}'})
+    return steps
 
 
 def thumbnail(directory: Path | None) -> str:
@@ -110,7 +153,15 @@ def _card(entry: dict[str, Any], clean: Callable[[Any], str]) -> str:
     css_status = re.sub(r'\W+', '-', status.lower())
     label = f'{status} · {reason}' if reason else status
     search = e(' '.join([title, str(item.get('suite') or ''), label]).lower())
-    return f'<details class="case" data-status="{e(status)}" data-text="{search}"><summary><span class="s s-{css_status}">{e(label)}</span><span class="t">{e(title)}</span></summary><div class="body"><div class="grid"><div>{"".join(parts)}</div>{picture}</div>{table}</div></details>'
+    steps = entry.get('steps') or []
+    gallery = ''
+    if steps:
+        figures = ''.join(
+            f'<figure><a href="{e(step["image"])}" target="_blank"><img loading="lazy" alt="Step {e(step["step"])}" src="{e(step["image"])}"></a>'
+            f'<figcaption>{e(" · ".join(str(part) for part in (step["step"], step["operation"], step["label"]) if part not in (None, "")))}</figcaption></figure>'
+            for step in steps)
+        gallery = f'<details class="ev"><summary>Evidence · {len(steps)} steps</summary><div class="steps">{figures}</div></details>'
+    return f'<details class="case" data-status="{e(status)}" data-text="{search}"><summary><span class="s s-{css_status}">{e(label)}</span><span class="t">{e(title)}</span></summary><div class="body"><div class="grid"><div>{"".join(parts)}</div>{picture}</div>{table}{gallery}</div></details>'
 
 
 def summary(entries: list[dict[str, Any]]) -> dict[str, Any]:
