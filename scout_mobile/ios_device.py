@@ -215,6 +215,16 @@ class AppiumIOSDevice(AppiumAndroidDevice):
             except ValueError:matches = False
         if not matches:raise DeviceError('The control did not report the requested value; review its visible state.')
 
+    def device_time(self):
+        """The device's clock through XCUITest (mobile: getDeviceTime), as ISO 8601 with its UTC offset."""
+        from datetime import datetime
+        raw = str(self._call(lambda driver: driver.execute_script('mobile: getDeviceTime', {'format': 'YYYY-MM-DDTHH:mm:ssZ'})) or '').strip()
+        try:return datetime.fromisoformat(raw).isoformat()
+        except ValueError:raise DeviceError('The device clock could not be read.') from None
+
+    def device_timezone(self):
+        return ''
+
     def running(self, package):
         return self._call(lambda driver: driver.query_app_state(package)) in (3, 4)
 

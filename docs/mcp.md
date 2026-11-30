@@ -349,6 +349,14 @@ runs; it must match exactly one control or the step fails closed. The batch stop
 screen. Only the final screen is returned. Example: up to 15 swipes until an exclusive video appears is one
 call: `steps: [{"op": "swipe", "direction": "up"}, ...], until_text: "Exclusive"`.
 
+**Device clock.** Every snapshot carries `device_time`: the device's own clock when that screen was
+read, as ISO 8601 with its UTC offset, to the second. Each recorded step in `trace.json` has it too.
+`mobile_session_start` also returns `device_clock`: the device's time zone and `offset_from_host_s` (how
+far the device clock is from this computer's; positive means the device is ahead). Use these for
+time-based checks, for example "1m" a minute after posting, instead of separate `adb shell date` calls.
+Android reads it with one ADB call; iOS uses XCUITest `mobile: getDeviceTime`. If the clock cannot be
+read, `device_time` is `null` and the action itself still succeeds.
+
 **Smaller replies.** With `reply_detail="changes"` on `mobile_session_start`, each action's reply
 lists only what changed since the last snapshot: added, changed and removed controls, plus text that
 appeared or disappeared, and a count of unchanged controls. When most of the screen changed and the

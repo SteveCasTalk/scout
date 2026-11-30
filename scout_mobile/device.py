@@ -232,6 +232,16 @@ class AndroidDevice:
                     errors.append(f'{permission}: {exc}')
             if errors:raise DeviceError('Could not restore Android notification settings: '+', '.join(errors))
 
+    def device_time(self) -> str:
+        """The device's own clock as ISO 8601 with its UTC offset, to the second (one ADB call)."""
+        from datetime import datetime
+        raw=self.command('shell','date','+%Y-%m-%dT%H:%M:%S%z',timeout=5).stdout.decode(errors='replace').strip()
+        try:return datetime.strptime(raw,'%Y-%m-%dT%H:%M:%S%z').isoformat()
+        except ValueError:raise DeviceError('The device clock could not be read.') from None
+
+    def device_timezone(self) -> str:
+        return self.command('shell','getprop','persist.sys.timezone',timeout=5,check=False).stdout.decode(errors='replace').strip()[:60]
+
     def installed(self,package:str) -> bool:
         return bool(self.command('shell','pm','path',package,check=False).stdout.strip())
 

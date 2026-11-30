@@ -41,6 +41,7 @@ SCHEMA_VERSION = 1
 REF = re.compile(r'^@(s[0-9a-f]{10}):e([1-9]\d{0,3})$')
 PACKAGE = re.compile(r'^[A-Za-z0-9_.-]{3,240}$')
 ACCOUNT_NAME = re.compile(r'^[a-z0-9_]{1,30}$')
+CLOCK_REUSE_SECONDS = 1.5
 SETTLE_SECONDS = {'TAP': 4.0, 'TYPE_TEXT': 4.0, 'CLEAR_TEXT': 2.0, 'BACK': 4.0, 'SWIPE': 1.5}
 MAX_SNAPSHOTS = 16
 FOCUS_SETTLE_SECONDS = 2.5
@@ -105,6 +106,7 @@ class Snapshot:
     screen: Screen
     foreground: str
     taken_ms: int
+    device_time: str | None = None
     # Index of each element among the elements sharing its identity, and how many share it.
     twins: dict[str, tuple[int, int]] = field(default_factory=dict)
 
@@ -130,6 +132,7 @@ class DriverSession:
         self.reply_detail = reply_detail
         self.last_snapshot: Snapshot | None = None
         self.checks: dict[str, dict[str, Any]] = {}
+        self._clock: tuple[float, str | None] = (0.0, None)
         # The account comes from the prompt (this session only), a named local account, or the default
         # SCOUT_TEST_EMAIL / SCOUT_TEST_PASSWORD, in that order. It is typed only through credential=email|password.
         try:email, password = validate_prompt_account(test_email, test_password)
@@ -167,6 +170,7 @@ class DriverSession:
         self.lock = RLock()
         self.ended: dict[str, Any] | None = None
         self.leased = False
+        self.clock: dict[str, Any] = {}
 
     # ----- lifecycle -------------------------------------------------------------------------------------------
 
@@ -190,6 +194,7 @@ class DriverSession:
                 screen = self.device.observe()
             foreground = self.device.foreground()
             self._record({'operation': 'OBSERVE', 'note': 'session start' + (' after launch' if launch else '')}, screen, screen)
+            self.clock = self._clock_info()
             return self._snapshot_data(self._take(screen, foreground))
         except BaseException:
             self.close('Session start failed.')
@@ -240,10 +245,34 @@ class DriverSession:
             draft['review'].append('The session checks are included as checkpoints (during_run). Make the ones that must hold at the end final.')
         return draft
 
+    def _clock_info(self) -> dict[str, Any]:
+        """The device's time zone and how far its clock is from this computer's (positive: the device is ahead)."""
+        info: dict[str, Any] = {'device_time': None, 'timezone': '', 'offset_from_host_s': None}
+        try:
+            before = time.time();value = self.device.device_time();after = time.time()
+            info['device_time'] = value
+            info['offset_from_host_s'] = round(datetime.fromisoformat(value).timestamp() - (before + after) / 2)
+        except Exception:
+            pass
+        try:info['timezone'] = self.device.device_timezone()
+        except Exception:pass
+        return info
+
     # ----- observation -----------------------------------------------------------------------------------------
 
+    def _device_time(self) -> str | None:
+        """The device clock at the latest observation. One read serves the step record and its snapshot; a failed read
+        is reported as unavailable and never fails the action."""
+        now = time.monotonic()
+        if now - self._clock[0] < CLOCK_REUSE_SECONDS:return self._clock[1]
+        try:value = self.device.device_time()
+        except (DeviceError, AttributeError, OSError, ValueError):value = None
+        except Exception:value = None
+        self._clock = (time.monotonic(), value)
+        return value
+
     def _take(self, screen: Screen, foreground: str) -> Snapshot:
-        snapshot = Snapshot('s' + secrets.token_hex(5), screen, foreground, self.agent.elapsed_ms())
+        snapshot = Snapshot('s' + secrets.token_hex(5), screen, foreground, self.agent.elapsed_ms(), self._device_time())
         groups: dict[tuple, list[str]] = {}
         for element in screen.elements:groups.setdefault(identity(element), []).append(element.index)
         for members in groups.values():
@@ -295,7 +324,7 @@ class DriverSession:
             if include_bounds:node.update(bounds=list(element.bounds), class_name=element.class_name)
             elements.append(node)
         text = public['text']
-        data = {'snapshot_id': snapshot.id, 'foreground': snapshot.foreground, 'in_app': self._in_app(snapshot.foreground, snapshot.screen),
+        data = {'snapshot_id': snapshot.id, 'device_time': snapshot.device_time, 'foreground': snapshot.foreground, 'in_app': self._in_app(snapshot.foreground, snapshot.screen),
                 'screen': {'width': snapshot.screen.width, 'height': snapshot.screen.height}, 'fingerprint': snapshot.screen.fingerprint,
                 'ref_count': len(elements), 'complete': len(elements) < 100, 'elements': elements,
                 'text': text[:TEXT_LIMIT], 'text_truncated': len(text) > TEXT_LIMIT}
@@ -409,7 +438,8 @@ class DriverSession:
     def _record(self, entry: dict[str, Any], before: Screen, after: Screen) -> dict[str, Any]:
         agent = self.agent
         step = len(agent.history)
-        entry.update(step=step, driver=True, elapsed_ms=agent.elapsed_ms(), before_fingerprint=before.fingerprint,
+        self._clock = (0.0, None)  # The screen was just read: measure the clock for this step afresh.
+        entry.update(step=step, driver=True, elapsed_ms=agent.elapsed_ms(), device_time=self._device_time(), before_fingerprint=before.fingerprint,
                      after_fingerprint=after.fingerprint, page_changed=after.fingerprint != before.fingerprint,
                      screen=agent.public_screen(after), screenshot=agent.screenshot_deferred(after, step))
         agent.history.append(entry)
@@ -795,7 +825,7 @@ def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str
         return DriverError('DEVICE_ERROR', str(exc)[:500], 'Check the device and Appium setup (docs/appium-trial.md, docs/ios-appium.md).', retry='never').envelope('session_start')
     with _REGISTRY:_SESSIONS[session.id] = session
     return ok('session_start', {'session_id': session.id, 'run_id': session.run_id, 'platform': platform, 'package': package, 'device': serial,
-                                'allow_consent': allow_consent, 'allowed_packages': session.allowed_packages, 'account': session.account or ('from prompt' if session.account_source == 'prompt' else 'default'), 'reply_detail': session.reply_detail,
+                                'allow_consent': allow_consent, 'allowed_packages': session.allowed_packages, 'account': session.account or ('from prompt' if session.account_source == 'prompt' else 'default'), 'reply_detail': session.reply_detail, 'device_clock': session.clock,
                                 'snapshot': snapshot})
 
 

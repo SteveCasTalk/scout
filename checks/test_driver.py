@@ -64,6 +64,11 @@ class FakeDevice:
     def screenshot(self, path):Path(path).write_bytes(PNG)
     def command(self, *args, **kwargs):raise DeviceError('no adb in tests')
     def close(self):self.calls.append(('close',))
+    clock = '2026-11-30T11:49:50+07:00'
+    def device_time(self):
+        if isinstance(self.clock, Exception):raise self.clock
+        return self.clock
+    def device_timezone(self):return 'Asia/Ho_Chi_Minh'
 
 
 class DriverTests(unittest.TestCase):
@@ -500,6 +505,30 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(twins['error']['code'], 'AMBIGUOUS_TARGET')
         self.assertEqual(driver.call(session, 'batch', 'batch', [{'op': 'launch'}])['error']['code'], 'INVALID_ARGS')
 
+    def test_replies_and_trace_carry_the_device_clock(self):
+        reply, fake = self.start(screen(button('Continue')))
+        clock = reply['data']['device_clock']
+        self.assertEqual((clock['device_time'], clock['timezone']), ('2026-11-30T11:49:50+07:00', 'Asia/Ho_Chi_Minh'))
+        self.assertIsInstance(clock['offset_from_host_s'], int)
+        self.assertEqual(reply['data']['snapshot']['device_time'], '2026-11-30T11:49:50+07:00')
+        fake.clock = '2026-11-30T11:50:51+07:00'
+        fake.queue.append(screen(button('Done')))
+        tapped = driver.call(reply['data']['session_id'], 'tap', 'tap', self.ref(reply, 'Continue'))
+        self.assertEqual(tapped['data']['snapshot']['device_time'], '2026-11-30T11:50:51+07:00')
+        checked = driver.call(reply['data']['session_id'], 'check', 'check', 'done', 'text_present', 'Done')
+        ended = driver.end(reply['data']['session_id'])['data']
+        trace = json.loads((self.root / 'runner-output' / ended['run_id'] / 'trace.json').read_text())
+        self.assertTrue(all(entry.get('device_time') for entry in trace if entry.get('driver')))
+        self.assertEqual(checked['data']['snapshot']['device_time'], '2026-11-30T11:50:51+07:00')
+
+    def test_an_unreadable_clock_never_fails_an_action(self):
+        reply, fake = self.start(screen(button('Continue')))
+        fake.clock = DeviceError('adb date failed')
+        fake.queue.append(screen(button('Done')))
+        tapped = driver.call(reply['data']['session_id'], 'tap', 'tap', self.ref(reply, 'Continue'))
+        self.assertTrue(tapped['ok'], tapped)
+        self.assertIsNone(tapped['data']['snapshot']['device_time'])
+
     def test_unknown_session_and_ended_session(self):
         self.assertEqual(driver.call('dmissing', 'snapshot', 'snapshot')['error']['code'], 'SESSION_NOT_FOUND')
 
@@ -552,6 +581,17 @@ class ConsentPatternTests(unittest.TestCase):
         for label in ('Agree & continue', 'Agree and continue', 'Agree + Continue', 'Accept & continue', 'Continue & accept'):
             self.assertTrue(Agent.consent_confirmation_required(label, terms), label)
         self.assertFalse(Agent.consent_confirmation_required('Agree & continue', 'Choose a video to watch'))
+
+
+class DeviceClockTests(unittest.TestCase):
+    def test_android_date_output_becomes_iso_with_offset(self):
+        from subprocess import CompletedProcess
+        from scout_mobile.device import AndroidDevice
+        device = AndroidDevice('fake')
+        device.command = lambda *args, **kwargs: CompletedProcess(args, 0, b'2026-11-30T11:49:50+0700\n', b'')
+        self.assertEqual(device.device_time(), '2026-11-30T11:49:50+07:00')
+        device.command = lambda *args, **kwargs: CompletedProcess(args, 0, b'garbage\n', b'')
+        with self.assertRaises(DeviceError):device.device_time()
 
 
 class TextInputClassTests(unittest.TestCase):
