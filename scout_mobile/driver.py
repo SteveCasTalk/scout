@@ -22,12 +22,12 @@ import re
 import secrets
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from threading import Lock, RLock
 from typing import Any
 
 from .agent import Agent, RunConfig
-from .checkpoints import CONTROL_STATES, control_state, validate_checkpoints
+from .checkpoints import CONTROL_STATES, control_state
 from .config import ROOT, named_account
 from .device import DeviceError, Element, Screen, TargetCovered
 from .execution_runtime import ExecutionBlocked, check_text_entry
@@ -35,7 +35,7 @@ from .model import is_credential_field
 from .safety import (CONSENT_GATE, CONSENT_WORD, CREDENTIAL_MANAGER, GUARD_TEXT, PRIVATE_CODE_FIELD, RISKY, SWIPE_INSTRUCTION,
                      known_credential_prompt)
 from .skill_import import draft_path
-from .validation import validate_prompt_account
+from .validation import compile_pattern, text_matches, validate_prompt_account
 
 SCHEMA_VERSION = 1
 REF = re.compile(r'^@(s[0-9a-f]{10}):e([1-9]\d{0,3})$')
@@ -64,11 +64,54 @@ PAYWALL_CTA = re.compile(r"^\s*(?:view now|view more|watch now|unlock now|join n
 PAYWALL_CONTEXT = re.compile(r"\b(?:exclusive|tickets?|premium|members? only|membership|paid|price|coins?)\b", re.I)
 REPLY_DETAILS = frozenset({'full', 'changes'})
 # In-session checks use the checkpoint methods that need no model, so a session can end with a real verdict.
-CHECK_METHODS = frozenset({'text_present', 'text_absent', 'control_state'})
+CHECK_METHODS = frozenset({'text_present', 'text_absent', 'text_matches', 'control_state', 'time_label'})
+NEAR_WINDOW = 2  # text items on each side of near_text that belong to the same row
+DURATION = re.compile(r'^([0-9]{1,5})([smhd])$')
+DURATION_UNITS = {'s': 1, 'm': 60, 'h': 3600, 'd': 86400}
+TEMPLATE_FIELDS = frozenset({'seconds', 'minutes', 'hours', 'days', 'yyyy', 'MM', 'dd'})
 CHECK_ID = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
 MAX_CHECKS = 12
 MAX_BATCH = 20
 BATCH_OPS = frozenset({'tap', 'type', 'clear', 'swipe', 'back', 'wait', 'check', 'snapshot', 'find'})
+
+
+def parse_time_rules(rules: Any) -> list[dict[str, Any]]:
+    """Relative-time display rules, checked in order: {"under": "60s"|"1m"|"24h"|"7d", "text": ...}, {"same_year": true,
+    "text": ...}, and a last rule with only "text". Templates use {seconds} {minutes} {hours} {days} (whole units of age,
+    rounded down) and {yyyy} {MM} {dd} (the creation date in the device's time zone)."""
+    bad = lambda message: DriverError('INVALID_ARGS', 'time_label rules: ' + message, retry='never')
+    if not isinstance(rules, list) or not 1 <= len(rules) <= 10:raise bad('give 1–10 rules.')
+    parsed = []
+    for index, rule in enumerate(rules):
+        if not isinstance(rule, dict) or set(rule) - {'under', 'same_year', 'text'}:raise bad(f'rule {index} takes under, same_year and text.')
+        text = rule.get('text')
+        if not isinstance(text, str) or not text.strip() or len(text) > 60:raise bad(f'rule {index} needs text of 1–60 characters.')
+        fields = set(re.findall(r'\{(\w+)\}', text))
+        if fields - TEMPLATE_FIELDS:raise bad(f'rule {index} uses unknown fields {sorted(fields - TEMPLATE_FIELDS)}.')
+        under, same_year = rule.get('under'), rule.get('same_year', False)
+        if under is not None and same_year:raise bad(f'rule {index} has both under and same_year; use one.')
+        if type(same_year) is not bool:raise bad(f'rule {index}: same_year must be true or false.')
+        seconds = None
+        if under is not None:
+            match = DURATION.fullmatch(str(under))
+            if not match:raise bad(f'rule {index}: under is a duration such as 60s, 1m, 24h or 7d.')
+            seconds = int(match.group(1)) * DURATION_UNITS[match.group(2)]
+        parsed.append({'under': seconds, 'same_year': same_year, 'text': text})
+    if parsed[-1]['under'] is not None or parsed[-1]['same_year']:raise bad('the last rule must have only text, for every older item.')
+    return parsed
+
+
+def time_label(rules: list[dict[str, Any]], created: datetime, now: datetime) -> str:
+    """The label the rules give an item created at `created`, observed at `now` (the device clock)."""
+    age = int((now - created).total_seconds())
+    local = created.astimezone(now.tzinfo)
+    values = {'seconds': age, 'minutes': age // 60, 'hours': age // 3600, 'days': age // 86400,
+              'yyyy': f'{local.year:04d}', 'MM': f'{local.month:02d}', 'dd': f'{local.day:02d}'}
+    for rule in rules:
+        if rule['under'] is not None and not age < rule['under']:continue
+        if rule['same_year'] and local.year != now.year:continue
+        return re.sub(r'\{(\w+)\}', lambda match: str(values[match.group(1)]), rule['text'])
+    return ''
 
 
 class DriverError(Exception):
@@ -241,8 +284,13 @@ class DriverSession:
                 draft['review'].append(f"Step {entry['step']}: {entry.get('label')!r} had {entry['twins']} identical controls on screen; its selector is ambiguous until you narrow it.")
         if self.checks:
             # The session's checks become the case's checkpoints; replays evaluate them the same literal way.
-            draft['checkpoints'] = list(self.checks.values())
+            draft['checkpoints'] = [self._replay_definition(spec, None) for spec in self.checks.values() if spec['method'] != 'time_label']
             draft['review'].append('The session checks are included as checkpoints (during_run). Make the ones that must hold at the end final.')
+            for spec in self.checks.values():
+                if spec['method'] == 'time_label':
+                    draft['review'].append(f"Check {spec['id']} is a time_label: it depends on when the item was created, so it is left out; check the label in a replay with text_matches.")
+                elif spec.get('near_text'):
+                    draft['review'].append(f"Check {spec['id']} was limited to the text next to {spec['near_text']!r}; a case checkpoint checks the whole screen.")
         return draft
 
     def _clock_info(self) -> dict[str, Any]:
@@ -646,74 +694,141 @@ class DriverSession:
                 return {'waited_ms': waited, 'polls': polls, 'snapshot': data}
             time.sleep(poll_ms / 1000)
 
-    def check(self, check_id: str, method: str, expected: str, state: str | None = None, required: bool = True,
-              context_text: str = '', timeout_ms: int = 0, poll_ms: int = 250) -> dict[str, Any]:
-        """Scout judges one literal condition on a fresh screen and records it as a checkpoint verdict.
+    def check(self, check_id: str, method: str, expected: str = '', state: str | None = None, required: bool = True,
+              context_text: str = '', timeout_ms: int = 0, poll_ms: int = 250, near_text: str = '', since: str = '',
+              rules: list[dict[str, Any]] | None = None, tolerance_s: int = 2) -> dict[str, Any]:
+        """Scout judges one condition on a fresh screen and records it as a checkpoint verdict. No model is used.
 
         text_present / text_absent: case-insensitive substring of the screen text (control labels are not screen text).
+        text_matches: a case-insensitive regular expression searched in the screen text.
         control_state: the one control whose label is exactly `expected` is enabled, disabled, checked or unchecked.
-        context_text, when given, must be on screen for the check to count; otherwise the verdict is not_observable.
-        With timeout_ms, Scout polls until the condition holds or time runs out, then judges the last observation.
+        time_label: the relative-time label `rules` give for an item created at `since`, read against the device clock.
+        context_text must be on screen for the check to count; near_text limits text checks to the few text items around
+        it, so a label is matched to its own item, not another one on the same screen.
         """
         if self.ended is not None:raise DriverError('SESSION_ENDED', 'This session has ended.', 'Start a new session.', retry='never')
-        if not isinstance(check_id, str) or not CHECK_ID.fullmatch(check_id):
-            raise DriverError('INVALID_ARGS', 'id must be 1–40 letters, digits, underscores or hyphens.', retry='never')
-        if method not in CHECK_METHODS:
-            raise DriverError('INVALID_ARGS', 'method must be text_present, text_absent or control_state.', retry='never')
-        if not isinstance(expected, str) or not expected.strip() or len(expected) > 1000:
-            raise DriverError('INVALID_ARGS', 'expected must be 1–1000 characters.', retry='never')
-        if (method == 'control_state') != (state is not None) or (state is not None and state not in CONTROL_STATES):
-            raise DriverError('INVALID_ARGS', 'control_state needs state enabled, disabled, checked or unchecked; other methods take no state.', retry='never')
-        if type(required) is not bool or not isinstance(context_text, str) or len(context_text) > 240:
-            raise DriverError('INVALID_ARGS', 'required must be true or false and context_text at most 240 characters.', retry='never')
+        spec = self._check_spec(check_id, method, expected, state, required, context_text, near_text, since, rules, tolerance_s)
         if not 0 <= timeout_ms <= 30000 or not 50 <= poll_ms <= 5000:
             raise DriverError('INVALID_ARGS', 'timeout_ms must be 0–30000 and poll_ms 50–5000.', retry='never')
-        if self.agent.redact(expected) != expected or self.agent.redact(context_text) != context_text:
-            raise DriverError('INVALID_ARGS', 'Checks cannot contain a credential or an email address.', retry='never')
-        definition = {'id': check_id, 'expected': expected.strip(), 'scope': 'during_run', 'required': required, 'method': method,
-                      **({'state': state} if state else {})}
-        if check_id not in self.checks:
-            if len(self.checks) >= MAX_CHECKS:
-                raise DriverError('INVALID_ARGS', f'A session records at most {MAX_CHECKS} checks; re-check an existing id instead.', retry='never')
-            try:validate_checkpoints([*self.checks.values(), definition])
-            except ValueError as exc:raise DriverError('INVALID_ARGS', str(exc), retry='never') from None
-        elif {k: v for k, v in self.checks[check_id].items()} != definition:
+        if check_id in self.checks and self.checks[check_id] != spec:
             raise DriverError('INVALID_ARGS', f'Check {check_id!r} was defined differently earlier; use a new id for a different check.', retry='never')
+        if check_id not in self.checks and len(self.checks) >= MAX_CHECKS:
+            raise DriverError('INVALID_ARGS', f'A session records at most {MAX_CHECKS} checks; re-check an existing id instead.', retry='never')
         deadline = time.monotonic() + timeout_ms / 1000
         polls = 0
         while True:
             screen, foreground = self._fresh()
+            self._clock = (0.0, None)  # Judge against the device clock at this observation.
+            now = self._device_time()
             polls += 1
-            verdict, reason, observed = self._judge(definition, screen, foreground, context_text)
+            verdict, reason, observed, labels = self._judge(spec, screen, foreground, now)
             if verdict == 'satisfied' or time.monotonic() >= deadline:break
             time.sleep(poll_ms / 1000)
-        entry = self._record({'operation': 'CHECK', 'check_id': check_id, 'method': method, 'label': self.agent.redact(definition['expected'])[:200],
-                              'verdict': verdict}, screen, screen)
+        entry = {'operation': 'CHECK', 'check_id': check_id, 'method': method, 'verdict': verdict,
+                 'label': self.agent.redact(spec['expected'] or ' or '.join(labels or []))[:200]}
+        if labels is not None:entry['accepted_labels'] = labels
+        entry = self._record(entry, screen, screen)
         attempts = self.agent.checkpoint_verdicts.get(check_id, {}).get('attempts', 0) + 1
-        self.checks[check_id] = definition
-        self.agent.checkpoints = list(self.checks.values())
-        self.agent.checkpoint_verdicts[check_id] = {**definition, 'verdict': verdict, 'confidence': 1.0 if verdict in {'satisfied', 'violated'} else 0.0,
-                                                    'reason': reason, 'evidence_steps': [entry['step']], 'observed': observed[:2000], 'attempts': attempts}
-        return {'id': check_id, 'verdict': verdict, 'reason': reason, 'attempts': attempts, 'polls': polls, 'step': entry['step'],
-                'screenshot': entry['screenshot'], 'snapshot': self._reply_snapshot(self.last_snapshot, self._take(screen, foreground))}
+        self.checks[check_id] = spec
+        replay = self._replay_definition(spec, labels)
+        self.agent.checkpoints = [self._replay_definition(item, self.agent.checkpoint_verdicts.get(key, {}).get('accepted_labels'))
+                                  if key != check_id else replay for key, item in self.checks.items()]
+        verdict_record = {**replay, 'verdict': verdict, 'confidence': 1.0 if verdict in {'satisfied', 'violated'} else 0.0, 'reason': reason,
+                          'evidence_steps': [entry['step']], 'observed': observed[:2000], 'attempts': attempts, 'device_time': now}
+        if spec.get('near_text'):verdict_record['near_text'] = spec['near_text']
+        if labels is not None:verdict_record.update(accepted_labels=labels, since=spec['since'])
+        self.agent.checkpoint_verdicts[check_id] = verdict_record
+        reply = {'id': check_id, 'verdict': verdict, 'reason': reason, 'attempts': attempts, 'polls': polls, 'step': entry['step'],
+                 'device_time': now, 'screenshot': entry['screenshot'], 'snapshot': self._reply_snapshot(self.last_snapshot, self._take(screen, foreground))}
+        if labels is not None:reply['accepted_labels'] = labels
+        return reply
 
-    def _judge(self, definition: dict[str, Any], screen: Screen, foreground: str, context_text: str) -> tuple[str, str, str]:
+    def _check_spec(self, check_id, method, expected, state, required, context_text, near_text, since, rules, tolerance_s) -> dict[str, Any]:
+        """Validate a check and return its full definition (what a re-check must repeat exactly)."""
+        bad = lambda message: DriverError('INVALID_ARGS', message, retry='never')
+        if not isinstance(check_id, str) or not CHECK_ID.fullmatch(check_id):raise bad('id must be 1–40 letters, digits, underscores or hyphens.')
+        if method not in CHECK_METHODS:raise bad('method must be text_present, text_absent, text_matches, control_state or time_label.')
+        expected = expected.strip() if isinstance(expected, str) else expected
+        if method == 'time_label':
+            if expected:raise bad('time_label takes its labels from rules, not expected.')
+        elif not isinstance(expected, str) or not expected or len(expected) > 1000:raise bad('expected must be 1–1000 characters.')
+        if (method == 'control_state') != (state is not None) or (state is not None and state not in CONTROL_STATES):
+            raise bad('control_state needs state enabled, disabled, checked or unchecked; other methods take no state.')
+        if type(required) is not bool:raise bad('required must be true or false.')
+        for name, value in (('context_text', context_text), ('near_text', near_text)):
+            if not isinstance(value, str) or len(value) > 240:raise bad(f'{name} must be at most 240 characters.')
+        if near_text and method == 'control_state':raise bad('near_text applies to text checks, not control_state.')
+        spec: dict[str, Any] = {'id': check_id, 'method': method, 'expected': expected, 'required': required, 'context_text': context_text,
+                                'near_text': near_text}
+        if state:spec['state'] = state
+        if method == 'text_matches':
+            try:compile_pattern(expected)
+            except ValueError as exc:raise bad(str(exc)) from None
+        if method == 'time_label':
+            try:created = datetime.fromisoformat(str(since))
+            except ValueError:created = None
+            if created is None or created.tzinfo is None:raise bad('time_label needs since: the item\'s creation time as ISO 8601 with a UTC offset, e.g. a step\'s device_time.')
+            if type(tolerance_s) is not int or not 0 <= tolerance_s <= 10:raise bad('tolerance_s must be 0–10 seconds.')
+            spec.update(since=created.isoformat(), rules=parse_time_rules(rules), tolerance_s=tolerance_s)
+        elif since or rules is not None:
+            raise bad('since and rules apply to time_label only.')
+        texts = [expected, context_text, near_text, *[rule['text'] for rule in spec.get('rules', [])]]
+        if any(self.agent.redact(text) != text for text in texts):raise bad('Checks cannot contain a credential or an email address.')
+        return spec
+
+    @staticmethod
+    def _replay_definition(spec: dict[str, Any], labels: list[str] | None) -> dict[str, Any]:
+        """The checkpoint a saved case can replay. A time_label is recorded as the label it expected at this check."""
+        if spec['method'] == 'time_label':
+            return {'id': spec['id'], 'expected': (labels or ['(no label)'])[0], 'scope': 'during_run', 'required': spec['required'], 'method': 'text_present'}
+        definition = {'id': spec['id'], 'expected': spec['expected'], 'scope': 'during_run', 'required': spec['required'], 'method': spec['method']}
+        if spec.get('state'):definition['state'] = spec['state']
+        return definition
+
+    def _judge(self, spec: dict[str, Any], screen: Screen, foreground: str, now: str | None) -> tuple[str, str, str, list[str] | None]:
         text = self.agent.redact(screen.text)
+        labels = None
         if not self._in_app(foreground, screen):
-            return 'not_observable', 'The target app was not in front, so the check could not be judged.', text
-        if context_text and context_text.casefold() not in text.casefold():
-            return 'not_observable', f'The context text {context_text!r} was not on screen, so this is not the screen the check is about.', text
-        if definition['method'] == 'control_state':
+            return 'not_observable', 'The target app was not in front, so the check could not be judged.', text, labels
+        if spec['context_text'] and spec['context_text'].casefold() not in text.casefold():
+            return 'not_observable', f'The context text {spec["context_text"]!r} was not on screen, so this is not the screen the check is about.', text, labels
+        if spec['method'] == 'control_state':
             elements = self.agent.public_screen(screen)['elements']
-            holds = control_state(elements, definition['expected'], definition['state'])
+            holds = control_state(elements, spec['expected'], spec['state'])
             observed = json.dumps(elements, ensure_ascii=False)
-            if holds is None:return 'not_observable', 'No single control has exactly that label (or it is not checkable).', observed
-            return ('satisfied' if holds else 'violated'), f'Exact {definition["state"]} check on the observed control.', observed
+            if holds is None:return 'not_observable', 'No single control has exactly that label (or it is not checkable).', observed, labels
+            return ('satisfied' if holds else 'violated'), f'Exact {spec["state"]} check on the observed control.', observed, labels
         if not text.strip():
-            return 'not_observable', 'Screen text was unavailable.', text
-        found = definition['expected'].casefold() in text.casefold()
-        satisfied = found if definition['method'] == 'text_present' else not found
-        return ('satisfied' if satisfied else 'violated'), 'Literal case-insensitive text check on the observed screen.', text
+            return 'not_observable', 'Screen text was unavailable.', text, labels
+        windows = [text]
+        if spec['near_text']:
+            items = text.split(' · ')
+            anchors = [index for index, item in enumerate(items) if spec['near_text'].casefold() in item.casefold()]
+            if not anchors:
+                return 'not_observable', f'The near text {spec["near_text"]!r} was not on screen.', text, labels
+            windows = [' · '.join(items[max(0, index - NEAR_WINDOW):index + NEAR_WINDOW + 1]) for index in anchors]
+        where = f' next to {spec["near_text"]!r}' if spec['near_text'] else ' on the observed screen'
+        if spec['method'] == 'time_label':
+            try:observed_at = datetime.fromisoformat(now) if now else None
+            except ValueError:observed_at = None
+            if observed_at is None:
+                return 'not_observable', 'The device clock could not be read, so the expected label is unknown.', text, labels
+            created = datetime.fromisoformat(spec['since'])
+            labels = list(dict.fromkeys(time_label(spec['rules'], created, observed_at + timedelta(seconds=delta))
+                                        for delta in range(-spec['tolerance_s'], spec['tolerance_s'] + 1)))
+            found = any(label.casefold() in window.casefold() for label in labels for window in windows)
+            age = int((observed_at - created).total_seconds())
+            reason = (f'Created {spec["since"]}, observed {now} (age {age} s, ±{spec["tolerance_s"]} s): expected '
+                      + ' or '.join(repr(label) for label in labels) + where + '.')
+            return ('satisfied' if found else 'violated'), reason, text, labels
+        if spec['method'] == 'text_matches':
+            found = any(text_matches(spec['expected'], window) for window in windows)
+            how = 'Case-insensitive pattern search'
+        else:
+            found = any(spec['expected'].casefold() in window.casefold() for window in windows)
+            how = 'Literal case-insensitive text check'
+        satisfied = not found if spec['method'] == 'text_absent' else found
+        return ('satisfied' if satisfied else 'violated'), f'{how}{where}.', text, labels
 
     def _target_ref(self, step: dict[str, Any]) -> str:
         """A batch step names its control by `ref`, or by exact `label` or resource `id` on the current screen."""
@@ -754,7 +869,8 @@ class DriverSession:
                 elif op == 'back':reply = self.back()
                 elif op == 'wait':reply = self.wait(step.get('text'), step.get('absent_text'), int(step.get('timeout_ms', 5000)), int(step.get('poll_ms', 250)))
                 elif op == 'check':reply = self.check(step.get('check_id', ''), step.get('method', ''), step.get('expected', ''), step.get('state'),
-                                                      step.get('required', True), step.get('context_text', ''), int(step.get('timeout_ms', 0)), int(step.get('poll_ms', 250)))
+                                                      step.get('required', True), step.get('context_text', ''), int(step.get('timeout_ms', 0)), int(step.get('poll_ms', 250)),
+                                                      step.get('near_text', ''), step.get('since', ''), step.get('rules'), step.get('tolerance_s', 2))
                 elif op == 'find':reply = self.find(step.get('query', ''))
                 else:reply = self.snapshot()
             except DriverError as exc:

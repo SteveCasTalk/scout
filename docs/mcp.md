@@ -328,6 +328,22 @@ Rules for credentials and app boundaries:
 decides whether a condition holds on a fresh screen.
 - `text_present` / `text_absent`: case-insensitive substring of the screen text. Control labels are not
   screen text; use `control_state` for a control.
+- `text_matches`: a case-insensitive regular expression searched in the screen text, for a format whose
+  value varies (`\d{2}-\d{2}`, `\d+分前`). Patterns are 1–300 characters, and a group that repeats a
+  repeating part, such as `(a+)+`, is refused because it can stall on a long screen. Saved cases and prompt
+  runs accept `text_matches` checkpoints too.
+- `time_label`: the relative-time label an item should show, computed from its creation time `since`
+  (ISO 8601 with offset, such as the `device_time` of the step that created it) and `rules`, against the
+  device clock when the screen is read. Rules are tried in order; ages round down; `tolerance_s`
+  (default 2) also accepts the labels for ages within that many seconds, so a label that changes during
+  the read still counts. A rule set for the CA-5861 display:
+  `[{"under": "1m", "text": "Just now"}, {"under": "1h", "text": "{minutes}m"}, {"under": "24h", "text": "{hours}h"},
+  {"under": "7d", "text": "{days}d"}, {"same_year": true, "text": "{MM}-{dd}"}, {"text": "{yyyy}-{MM}-{dd}"}]`.
+  Templates can use `{seconds}`, `{minutes}`, `{hours}`, `{days}` and the creation date in the device's
+  time zone, `{yyyy}`, `{MM}`, `{dd}`. An item created "in the future" (device clock behind) falls under
+  the first `under` rule. If the device clock cannot be read, the verdict is `not_observable`.
+- `near_text`: limits a text check to the two text items on each side of `near_text`, so a label is
+  matched to its own row (Lorna's comment), not to another row on the same screen.
 - `control_state`: the one control labeled exactly `expected` is `enabled`, `disabled`, `checked` or
   `unchecked`.
 - `context_text`: text that proves this is the screen the check is about. When it is missing the verdict
@@ -339,7 +355,9 @@ decides whether a condition holds on a fresh screen.
 A session with checks ends `Passed` (every required check satisfied), `Failed` (a required check
 violated) or `Inconclusive`, with the checks in `result.json` as checkpoint results, which the
 dashboard shows like any run's checkpoints. A session without checks stays `exploration_only`. The
-typed-path draft includes the checks as checkpoints.
+typed-path draft includes the checks as checkpoints, except `time_label` (it depends on when the item was
+created; use `text_matches` for the format in a replay). In `result.json` a `time_label` check is recorded
+as a `text_present` checkpoint for the label it expected, with `accepted_labels` and `since`.
 
 **Batches.** `mobile_batch` takes up to 20 steps, each `{"op": ...}` with that tool's arguments
 (`tap`, `type`, `clear`, `swipe`, `back`, `wait`, `check`, `find`, `snapshot`). A step can name its

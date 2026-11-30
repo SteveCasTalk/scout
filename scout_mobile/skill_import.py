@@ -347,9 +347,13 @@ def check_against_run(checkpoints: list[dict[str, Any]], trace: list[dict[str, A
             continue
         text, final = item['expected'].casefold(), item['scope'] == 'final'
         pool = screens[-1:] if final else screens
-        found = any(text in screen.casefold() for screen in pool)
+        if item['method'] == 'text_matches':
+            from .validation import text_matches
+            found = any(text_matches(item['expected'], screen) for screen in pool)
+        else:
+            found = any(text in screen.casefold() for screen in pool)
         where = 'its final screen' if final else 'any of its screens'
-        if item['method'] == 'text_present' and not found:
+        if item['method'] in {'text_present', 'text_matches'} and not found:
             raise ValueError(f'{item["id"]}: "{item["expected"]}" is not on {where} in the exploration run.')
         if item['method'] == 'text_absent' and found and final:
             raise ValueError(f'{item["id"]}: "{item["expected"]}" is on {where} in the exploration run.')

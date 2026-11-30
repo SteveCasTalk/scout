@@ -26,3 +26,43 @@ def validate_prompt_account(email: object, password: object) -> tuple[str, str]:
     if bool(email) != bool(password):
         raise ValueError("Give both test_email and test_password, or neither.")
     return email, password
+
+
+def _repeats_a_repeating_group(pattern):
+    """True for a group that contains a quantifier and is itself quantified, such as (a+)+ or ((x*))*. Those can
+    backtrack for minutes on a long screen, and Python's re has no timeout."""
+    stack, index = [], 0
+    while index < len(pattern):
+        char = pattern[index]
+        if char == '\\':
+            index += 2
+            continue
+        if char == '[':  # A character class: quantifier characters inside it are literals.
+            index = pattern.find(']', index + 2)
+            if index < 0:return False
+        elif char == '(':
+            stack.append(False)
+        elif char in '+*{' and stack:
+            stack[-1] = True
+        elif char == ')' and stack:
+            inner = stack.pop()
+            if stack and inner:stack[-1] = True
+            if inner and index + 1 < len(pattern) and pattern[index + 1] in '+*{':return True
+        index += 1
+    return False
+
+
+def compile_pattern(pattern):
+    """A text_matches pattern: a case-insensitive Python regular expression searched in the screen text."""
+    if not isinstance(pattern, str) or not pattern.strip() or len(pattern) > 300:
+        raise ValueError('A text_matches pattern must be 1–300 characters.')
+    if _repeats_a_repeating_group(pattern):
+        raise ValueError('A text_matches pattern cannot repeat a group that itself repeats, such as (a+)+.')
+    try:
+        return re.compile(pattern, re.I)
+    except re.error as exc:
+        raise ValueError(f'The text_matches pattern is not a valid regular expression: {exc}.') from None
+
+
+def text_matches(pattern, text):
+    return bool(compile_pattern(pattern).search(text))

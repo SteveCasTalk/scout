@@ -279,7 +279,7 @@ class CheckpointInput(BaseModel):
     expected: str = Field(min_length=1, max_length=1000, description='Observable expectation, or literal text for text methods.')
     scope: Literal['during_run', 'final'] = Field(description='At least once during execution, or only the final observation.')
     required: bool = Field(description='Whether this checkpoint must be satisfied for the case to pass.')
-    method: Literal['classification', 'text_present', 'text_absent', 'control_state']
+    method: Literal['classification', 'text_present', 'text_absent', 'text_matches', 'control_state']
     state: Literal['enabled', 'disabled', 'checked', 'unchecked'] | None = Field(default=None, description='control_state only: required state of the control whose exact label is in expected.')
 
 
@@ -307,6 +307,7 @@ def get_test_case_template() -> dict[str, Any]:
             "during_run means observed at least once; final means final observation only. Neither means always true.",
             "classification uses screen text and accessibility control states, not pixels or backend access.",
             "text_present/text_absent perform case-insensitive substring checks; avoid generic words.",
+            "text_matches searches a case-insensitive regular expression (1-300 characters, no repeated repeating groups) in the screen text; use it for formats such as \\d{2}-\\d{2} or \\d+分前 when the exact value varies.",
             "control_state checks one control by exact label (state enabled/disabled/checked/unchecked) without a model; prefer it over classification for on/off controls.",
             "A REQUIRE execution action ends the run as Blocked, naming what is missing, when test data or the account_role is not established.",
             "Missing text on the wrong screen does not establish a bug. Use contextual classification when needed.",
@@ -363,7 +364,7 @@ def run_mobile_test_from_prompt(
     """Run an Android or iOS test from the user's prompt. If Scout needs ordinary text, this returns `awaiting_input`; the assistant must choose only text requested by the user and call `enter_text` with the returned run_id.
 
     Call get_test_case_template before defining a new case. Map acceptance criteria to checkpoints:
-    id, expected, scope (during_run/final), required (boolean), method (classification/text_present/text_absent).
+    id, expected, scope (during_run/final), required (boolean), method (classification/text_present/text_absent/text_matches/control_state).
     During-run means a condition occurs at least once, not an invariant. Final means only the final observation.
     starting_conditions are checked on the opening screen before any test action; missing or unverifiable checks produce Blocked.
     Use observable expectations, never infer hidden backend success from UI navigation.
@@ -1686,18 +1687,27 @@ def mobile_wait(session_id: str, text: str | None = None, absent_text: str | Non
 
 
 @mcp.tool()
-def mobile_check(session_id: str, id: str, method: Literal['text_present', 'text_absent', 'control_state'], expected: str,
-                 state: Literal['enabled', 'disabled', 'checked', 'unchecked'] | None = None, required: bool = True,
-                 context_text: str = '', timeout_ms: int = 0, poll_ms: int = 250) -> dict[str, Any]:
+def mobile_check(session_id: str, id: str, method: Literal['text_present', 'text_absent', 'text_matches', 'control_state', 'time_label'],
+                 expected: str = '', state: Literal['enabled', 'disabled', 'checked', 'unchecked'] | None = None, required: bool = True,
+                 context_text: str = '', timeout_ms: int = 0, poll_ms: int = 250, near_text: str = '', since: str = '',
+                 rules: list[dict[str, Any]] | None = None, tolerance_s: int = 2) -> dict[str, Any]:
     """Have Scout judge one condition on a fresh screen and record it as a checkpoint: satisfied, violated or
-    not_observable. No model is used. text_present/text_absent: case-insensitive substring of the screen text
-    (control labels are not screen text). control_state: the one control labeled exactly `expected` is in `state`.
-    context_text: text that proves this is the right screen; when it is missing the verdict is not_observable, so
-    absence on the wrong screen never counts as a failure. timeout_ms polls until the condition holds.
-    Re-checking the same id records a new attempt; the latest verdict counts. A session with checks ends Passed,
-    Failed or Inconclusive from its required checks (at most 12), and they become the typed draft's checkpoints."""
+    not_observable. No model is used.
+    - text_present / text_absent: case-insensitive substring of the screen text (control labels are not screen text).
+    - text_matches: case-insensitive regular expression in `expected`, for formats whose value varies (\\d{2}-\\d{2}).
+    - control_state: the one control labeled exactly `expected` is in `state`.
+    - time_label: the relative-time label for an item created at `since` (ISO 8601 with offset, e.g. the device_time of
+      the step that created it), computed from `rules` against the device clock when the screen is read. Rules are tried
+      in order: {"under": "1m", "text": "Just now"}, {"under": "1h", "text": "{minutes}m"}, {"under": "24h",
+      "text": "{hours}h"}, {"under": "7d", "text": "{days}d"}, {"same_year": true, "text": "{MM}-{dd}"},
+      {"text": "{yyyy}-{MM}-{dd}"}; ages round down; tolerance_s accepts labels for ages within ± that many seconds.
+    context_text must be on screen or the verdict is not_observable (absence on the wrong screen is never a failure).
+    near_text limits a text check to the text items next to it, so a label is matched to its own row.
+    timeout_ms polls until the condition holds. Re-checking the same id records a new attempt; the latest verdict
+    counts. A session with checks ends Passed, Failed or Inconclusive from its required checks (at most 12)."""
     from . import driver
-    return driver.call(session_id, 'check', 'check', id, method, expected, state, required, context_text, timeout_ms, poll_ms)
+    return driver.call(session_id, 'check', 'check', id, method, expected, state, required, context_text, timeout_ms, poll_ms,
+                       near_text, since, rules, tolerance_s)
 
 
 @mcp.tool()

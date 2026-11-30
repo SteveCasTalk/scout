@@ -529,6 +529,81 @@ class DriverTests(unittest.TestCase):
         self.assertTrue(tapped['ok'], tapped)
         self.assertIsNone(tapped['data']['snapshot']['device_time'])
 
+    CA5861_EN = [{'under': '1m', 'text': 'Just now'}, {'under': '1h', 'text': '{minutes}m'}, {'under': '24h', 'text': '{hours}h'},
+                 {'under': '7d', 'text': '{days}d'}, {'same_year': True, 'text': '{MM}-{dd}'}, {'text': '{yyyy}-{MM}-{dd}'}]
+
+    def test_text_matches_checks_a_format_and_near_text_ties_it_to_its_row(self):
+        reply, fake = self.start(screen(button('Reply'), text='Lorna · 09-29 · @star_mimi_123 · Reply · 0 · Enni · 2026-09-29 · @rock_123 · Reply · 0'))
+        session = reply['data']['session_id']
+        self.assertEqual(driver.call(session, 'check', 'check', 'mm_dd', 'text_matches', r'^\d{2}-\d{2}$|· \d{2}-\d{2} ·')['data']['verdict'], 'satisfied')
+        lorna = driver.call(session, 'check', 'check', 'lorna_mm_dd', 'text_matches', r'(^|\D)\d{2}-\d{2}(\D|$)', None, True, '', 0, 250, 'Lorna')['data']
+        self.assertEqual(lorna['verdict'], 'satisfied')
+        # Enni's row shows a raw yyyy-MM-dd date; near_text keeps Lorna's correct label from hiding it.
+        enni = driver.call(session, 'check', 'check', 'enni_raw_date_found', 'text_matches', r'\d{4}-\d{2}-\d{2}', None, True, '', 0, 250, 'Enni')['data']
+        self.assertEqual(enni['verdict'], 'satisfied', 'The raw date sits next to Enni.')
+        absent = driver.call(session, 'check', 'check', 'gone', 'text_present', 'x', None, True, '', 0, 250, 'Nobody')['data']
+        self.assertEqual(absent['verdict'], 'not_observable')
+        bad = driver.call(session, 'check', 'check', 'evil', 'text_matches', '(a+)+')
+        self.assertEqual(bad['error']['code'], 'INVALID_ARGS')
+
+    def test_time_label_reads_the_device_clock_against_the_rules(self):
+        reply, fake = self.start(screen(button('Reply'), text='Elsa · 1m · Scout timestamp test · Reply'))
+        session = reply['data']['session_id']
+        fake.clock = '2026-11-27T11:47:23+07:00'
+        posted = '2026-11-27T11:45:58+07:00'
+        one_minute = driver.call(session, 'check', 'check', 'age_label', 'time_label', '', None, True, '', 0, 250, 'Scout timestamp test', posted, self.CA5861_EN)['data']
+        self.assertEqual((one_minute['verdict'], one_minute['accepted_labels']), ('satisfied', ['1m']))
+        fake.current = screen(button('Reply'), text='Elsa · Just now · Scout timestamp test · Reply')
+        stale = driver.call(session, 'check', 'check', 'age_label', 'time_label', '', None, True, '', 0, 250, 'Scout timestamp test', posted, self.CA5861_EN)['data']
+        self.assertEqual((stale['verdict'], stale['attempts']), ('violated', 2))
+        self.assertIn("expected '1m'", stale['reason'])
+
+    def test_time_label_covers_boundaries_future_items_and_dates(self):
+        from datetime import datetime
+        rules = driver.parse_time_rules(self.CA5861_EN)
+        now = datetime.fromisoformat('2026-11-27T11:47:23+07:00')
+        label = lambda created: driver.time_label(rules, datetime.fromisoformat(created), now)
+        self.assertEqual(label('2026-11-27T11:47:03+07:00'), 'Just now')
+        self.assertEqual(label('2026-11-27T11:48:00+07:00'), 'Just now')  # Created "in the future": the device clock is behind.
+        self.assertEqual(label('2026-11-27T08:40:00+07:00'), '3h')
+        self.assertEqual(label('2026-11-20T11:47:24+07:00'), '6d')
+        self.assertEqual(label('2026-09-25T04:55:00+00:00'), '09-25')
+        self.assertEqual(label('2025-11-18T10:00:00+07:00'), '2025-11-18')
+        self.assertEqual(label('2026-01-01T00:30:00+07:00'), '01-01')
+        ja = driver.parse_time_rules([{'under': '1m', 'text': 'たった今'}, {'under': '1h', 'text': '{minutes}分前'}, {'text': '{yyyy}/{MM}/{dd}'}])
+        self.assertEqual(driver.time_label(ja, datetime.fromisoformat('2026-11-27T11:42:23+07:00'), now), '5分前')
+        # Within tolerance both sides of a boundary are accepted.
+        reply, fake = self.start(screen(button('Reply'), text='Elsa · Just now · Scout timestamp test'))
+        fake.clock = '2026-11-27T11:46:59+07:00'
+        near = driver.call(reply['data']['session_id'], 'check', 'check', 'edge', 'time_label', '', None, True, '', 0, 250, 'Scout timestamp test', '2026-11-27T11:45:58+07:00', self.CA5861_EN)['data']
+        self.assertEqual((near['verdict'], near['accepted_labels']), ('satisfied', ['Just now', '1m']))
+
+    def test_time_label_inputs_are_validated_and_a_missing_clock_is_not_observable(self):
+        reply, fake = self.start(screen(button('Reply'), text='Elsa · 1m · Scout timestamp test'))
+        session = reply['data']['session_id']
+        call = lambda since, rules, expected='': driver.call(session, 'check', 'check', 'age', 'time_label', expected, None, True, '', 0, 250, '', since, rules)
+        self.assertEqual(call('2026-11-27T11:45:58', self.CA5861_EN)['error']['code'], 'INVALID_ARGS')  # No UTC offset.
+        self.assertEqual(call('2026-11-27T11:45:58+07:00', [{'under': '1m', 'text': 'Just now'}])['error']['code'], 'INVALID_ARGS')  # No fallback rule.
+        self.assertEqual(call('2026-11-27T11:45:58+07:00', [{'text': '{weeks}w'}])['error']['code'], 'INVALID_ARGS')
+        self.assertEqual(call('2026-11-27T11:45:58+07:00', self.CA5861_EN, '1m')['error']['code'], 'INVALID_ARGS')
+        fake.clock = DeviceError('no clock')
+        unknown = call('2026-11-27T11:45:58+07:00', self.CA5861_EN)['data']
+        self.assertEqual(unknown['verdict'], 'not_observable')
+
+    def test_time_label_is_recorded_as_the_label_it_expected_and_left_out_of_the_draft(self):
+        reply, fake = self.start(screen(button('Reply'), text='Elsa · 1m · Scout timestamp test'))
+        session = reply['data']['session_id']
+        fake.clock = '2026-11-27T11:47:23+07:00'
+        driver.call(session, 'check', 'check', 'age', 'time_label', '', None, True, '', 0, 250, 'Scout timestamp test', '2026-11-27T11:45:58+07:00', self.CA5861_EN)
+        driver.call(session, 'check', 'check', 'format', 'text_matches', r'\d+m', None, True, '', 0, 250, 'Scout timestamp test')
+        ended, result = self.result_of(session)
+        self.assertEqual(result['status'], 'Passed')
+        recorded = {item['id']: item for item in result['checkpoint_results']}
+        self.assertEqual((recorded['age']['method'], recorded['age']['expected']), ('text_present', '1m'))
+        self.assertEqual(recorded['age']['accepted_labels'], ['1m'])
+        self.assertEqual([item['id'] for item in ended['typed_path']['checkpoints']], ['format'])
+        self.assertTrue(any('time_label' in line for line in ended['typed_path']['review']))
+
     def test_unknown_session_and_ended_session(self):
         self.assertEqual(driver.call('dmissing', 'snapshot', 'snapshot')['error']['code'], 'SESSION_NOT_FOUND')
 
@@ -592,6 +667,20 @@ class DeviceClockTests(unittest.TestCase):
         self.assertEqual(device.device_time(), '2026-11-30T11:49:50+07:00')
         device.command = lambda *args, **kwargs: CompletedProcess(args, 0, b'garbage\n', b'')
         with self.assertRaises(DeviceError):device.device_time()
+
+
+class TextMatchesCheckpointTests(unittest.TestCase):
+    def test_runs_and_saved_cases_accept_and_evaluate_text_matches(self):
+        from scout_mobile.checkpoints import evaluate, validate_checkpoints
+        from scout_mobile.skill_import import check_against_run
+        item = {'id': 'format', 'expected': r'\d{2}-\d{2}', 'scope': 'final', 'required': True, 'method': 'text_matches'}
+        self.assertEqual(validate_checkpoints([item])[0]['method'], 'text_matches')
+        with self.assertRaises(ValueError):validate_checkpoints([{**item, 'expected': '(a+)+'}])
+        observation = {'step': 3, 'text': 'Lorna · 09-29 · Reply', 'elements': []}
+        self.assertEqual(evaluate([item], [observation], 'goal', final=True)[0]['verdict'], 'satisfied')
+        self.assertEqual(evaluate([item], [{**observation, 'text': 'Lorna · 2d'}], 'goal', final=True)[0]['verdict'], 'violated')
+        check_against_run([item], [{'screen': {'text': 'Lorna · 09-29'}}])
+        with self.assertRaises(ValueError):check_against_run([item], [{'screen': {'text': 'Lorna · 2d'}}])
 
 
 class TextInputClassTests(unittest.TestCase):
