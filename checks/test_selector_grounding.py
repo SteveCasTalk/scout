@@ -33,6 +33,18 @@ class SelectorGroundingTest(unittest.TestCase):
         target = locate(screen(BUTTON.format(rid='retry', b='[400,700][680,760]')), {'text': 'Try again'})
         self.assertEqual(target.class_name, 'android.widget.TextView')
 
+    def test_gesture_on_text_inside_a_tile_uses_the_tile(self):
+        # Driver mode reports a grid tile labeled by its badge text; a typed SWIPE recorded on it must replay
+        # across the tile, not across the small badge (which barely scrolls the grid).
+        tile = ('<node class="android.view.View" clickable="true" text="" content-desc="" resource-id="" bounds="[0,1434][539,2183]">'
+                '<node class="android.widget.TextView" clickable="false" text="Draft: 2" content-desc="" resource-id="" bounds="[51,1468][147,1509]"/></node>')
+        target = locate(screen(tile), {'text_starts_with': 'Draft:'}, gesture=True)
+        self.assertEqual(target.bounds, (0, 1434, 539, 2183))
+
+    def test_gesture_on_text_without_a_container_uses_the_text(self):
+        s = screen('<node class="android.widget.TextView" clickable="false" text="Swipe me" content-desc="" resource-id="" bounds="[0,400][1080,900]"/>')
+        self.assertEqual(locate(s, {'text': 'Swipe me'}, gesture=True).bounds, (0, 400, 1080, 900))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -20,8 +20,13 @@ class PrerequisiteMissing(ExecutionBlocked):code='prerequisite_missing'
 class AccountMismatch(ExecutionBlocked):code='account_mismatch'
 
 
-def locate(screen, selector, tap=False):
-    """Exact dynamic matching, including observed non-clickable gesture nodes."""
+def locate(screen, selector, tap=False, gesture=False):
+    """Exact dynamic matching, including observed non-clickable gesture nodes.
+
+    gesture=True (SWIPE, DRAG): text inside a clickable container resolves to that container, as it does for a tap
+    and as driver-mode snapshots report it (a grid tile labeled by its "Draft: 2" badge), so a recorded swipe replays
+    across the same area instead of the small text node. Text with no clickable container still matches itself.
+    """
     selector=Selector.model_validate(selector).model_dump()
     try:root=ET.fromstring(screen.xml)
     except ET.ParseError:raise ExecutionBlocked('Invalid hierarchy; target cannot be grounded.') from None
@@ -43,9 +48,10 @@ def locate(screen, selector, tap=False):
         if visible and all(not selector[k] or selector[k]==v for k,v in [('resource_id',a.get('resource-id','')),('text',label),('class_name',cls)]) and label.startswith(selector['text_starts_with']):
             rect=onscreen(a)
             if rect:
-                if not tap or actionable:
+                labels_container=(selector['text'] or selector['text_starts_with']) and not selector['resource_id'] and clickable_parent is not None
+                if actionable or not (tap or (gesture and labels_container)):
                     matches.append(element(a,label,rect,actionable))
-                elif (selector['text'] or selector['text_starts_with']) and not selector['resource_id'] and clickable_parent is not None:
+                elif labels_container:
                     # Observations label a clickable container with its child's text (e.g. a Button wrapping
                     # Text). Resolve that exact text to the container it labels; ambiguity is still rejected.
                     parent=clickable_parent.attrib;parent_rect=onscreen(parent)
@@ -175,7 +181,7 @@ class Protocol:
             deadline=time.monotonic()+(action['timeout_ms'] if action['optional'] else action['appear_ms'])/1000
             while True:
                 try:
-                    locate(screen,action['selector'],tap=op in {'TAP','TAP_BURST'});break
+                    locate(screen,action['selector'],tap=op in {'TAP','TAP_BURST'},gesture=op in {'SWIPE','DRAG'});break
                 except SelectorMissing:
                     if time.monotonic()>=deadline:
                         if not action['optional']:raise
@@ -191,7 +197,7 @@ class Protocol:
             # Never authorize transfers, deletion, or withdrawal through an entry exception.
             if re.search(r'\b(?:transfer|withdraw|delete account)\b',element.label,re.I):raise ExecutionBlocked('Not a purchase-entry control.')
         elif action['selector']:
-            element=locate(screen,action['selector'],tap=op in {'TAP','TAP_BURST'})
+            element=locate(screen,action['selector'],tap=op in {'TAP','TAP_BURST'},gesture=op in {'SWIPE','DRAG'})
         if action['destination']:destination=locate(screen,action['destination'])
         if op in {'TYPE_TEXT','CLEAR_TEXT'} or (op=='SUBMIT' and element):
             # The observed field carries the current value and focus that typing needs.
