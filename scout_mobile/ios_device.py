@@ -16,7 +16,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from .appium_device import AppiumAndroidDevice
-from .device import AndroidDevice, DeviceError, Element, Screen
+from .device import AndroidDevice, DeviceError, Element, Screen, tap_point
 
 
 def apple_json(*args: str) -> dict:
@@ -77,6 +77,16 @@ def dismiss_keys(keys: set[str], field_class: str) -> list[str]:
     return names
 
 
+def ios_idle_timeout() -> float:
+    """Seconds WebDriverAgent waits for the app to go idle before a command (SCOUT_IOS_IDLE_TIMEOUT_S, 0–10, default 0)."""
+    configured = getenv('SCOUT_IOS_IDLE_TIMEOUT_S', '').strip()
+    if not configured:return 0.0
+    try:value = float(configured)
+    except ValueError:raise ValueError('SCOUT_IOS_IDLE_TIMEOUT_S must be a number of seconds from 0 to 10.') from None
+    if not math.isfinite(value) or not 0 <= value <= 10:raise ValueError('SCOUT_IOS_IDLE_TIMEOUT_S must be a number of seconds from 0 to 10.')
+    return value
+
+
 class AppiumIOSDevice(AppiumAndroidDevice):
     """Share transport and polling primitives, with no Android command fallback."""
     backend = 'appium'
@@ -114,6 +124,7 @@ class AppiumIOSDevice(AppiumAndroidDevice):
             for env, cap in [('SCOUT_IOS_TEAM_ID', 'xcodeOrgId'), ('SCOUT_IOS_SIGNING_ID', 'xcodeSigningId'), ('SCOUT_IOS_WDA_BUNDLE_ID', 'updatedWDABundleId')]:
                 if getenv(env):caps['appium:' + cap] = getenv(env)
             if getenv('SCOUT_IOS_USE_PREINSTALLED_WDA') == 'true':caps['appium:usePreinstalledWDA'] = True
+            idle = ios_idle_timeout()
             started = time.perf_counter()
             try:
                 self._driver = webdriver.Remote(self.server_url, options=XCUITestOptions().load_capabilities(caps))
@@ -121,8 +132,27 @@ class AppiumIOSDevice(AppiumAndroidDevice):
             except Exception as exc:
                 self.close()
                 raise DeviceError(f'XCUITest session could not start ({type(exc).__name__}). Check the XCUITest driver, device trust, Developer Mode and WebDriverAgent signing.') from None
+            # WebDriverAgent waits for the app to go idle before every command, and an app playing video never
+            # does, so each tap and read paid the whole wait. Scout polls for the screen to settle after each
+            # action itself, so the extra wait only adds latency (a tap took 1.4 s instead of 0.55 s).
+            try:self._driver.update_settings({'waitForIdleTimeout': idle})
+            except Exception:pass  # Keep WebDriverAgent's default; slower, never wrong.
             self.session_start_ms = round((time.perf_counter() - started) * 1000)
         return self._driver
+
+    def tap(self, element, screen=None):
+        """Tap the control with one native touch at the point a tap would reach.
+
+        With the screen just read (the runner and driver mode re-observe before every tap), the control's bounds are
+        current, so finding it again by XPath only added a second hierarchy walk (about 0.5 s) before the click.
+        Without a screen, the XPath lookup still confirms the observed control is there before it is clicked.
+        """
+        if screen is None:
+            target = self._element(element)
+            self._call(lambda _: target.click())
+            return
+        x, y = tap_point(element, screen)
+        self._call(lambda driver: driver.execute_script('mobile: tap', {'x': x, 'y': y}))
 
     def close(self):
         if self._recording:

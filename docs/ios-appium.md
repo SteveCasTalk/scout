@@ -28,6 +28,10 @@ configure WebDriverAgent signing in `.env`:
 - `SCOUT_IOS_WDA_BUNDLE_ID`: a bundle ID provisioned by that team, when needed.
 - `SCOUT_IOS_USE_PREINSTALLED_WDA=true`: optional, only for an already installed,
   correctly signed WebDriverAgent.
+- `SCOUT_IOS_IDLE_TIMEOUT_S`: optional, seconds WebDriverAgent waits for the app
+  to go idle before each command (0–10, default 0). Scout waits for the screen to
+  settle after every action itself, and an app playing video never goes idle, so
+  any value here is added to every tap and screen read.
 
 Scout does not choose a team, create certificates, or accept signing agreements.
 Refer to the [XCUITest real-device configuration documentation](https://appium.github.io/appium-xcuitest-driver/latest/preparation/real-device-config/).

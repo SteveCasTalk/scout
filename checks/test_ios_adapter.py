@@ -267,3 +267,37 @@ class IOSPlaceholderTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class IOSTapSpeedTests(unittest.TestCase):
+    """A tap on a just-read screen is one native touch; WebDriverAgent does not wait for an idle app first."""
+
+    def test_tap_on_a_fresh_screen_touches_the_controls_point_without_a_second_lookup(self):
+        d = device(node('Button', 'More options', x=370, y=59, width=44, height=44))
+        screen = d.observe()
+        d.tap(screen.elements[0], screen)
+        d.driver.execute_script.assert_called_once_with('mobile: tap', {'x': 392, 'y': 81})
+        d.driver.find_elements.assert_not_called()
+
+    def test_tap_avoids_a_control_drawn_over_the_targets_centre(self):
+        d = device(node('Cell', 'Video', x=0, y=600, width=390, height=200), node('Button', 'Home', x=0, y=760, width=390, height=84))
+        screen = d.observe()
+        d.tap(screen.elements[0], screen)
+        _, args = d.driver.execute_script.call_args.args
+        self.assertLess(args['y'], 760)
+
+    def test_tap_without_a_screen_still_confirms_the_control_is_there(self):
+        d = device(node('Button', 'Back'))
+        element = d.observe().elements[0]
+        target = Mock()
+        d.driver.find_elements.return_value = [target]
+        d.tap(element)
+        target.click.assert_called_once()
+        d.driver.execute_script.assert_not_called()
+
+    def test_idle_timeout_defaults_to_no_wait_and_rejects_bad_values(self):
+        from scout_mobile.ios_device import ios_idle_timeout
+        with patch('scout_mobile.ios_device.getenv', return_value=''):self.assertEqual(ios_idle_timeout(), 0.0)
+        with patch('scout_mobile.ios_device.getenv', return_value='0.5'):self.assertEqual(ios_idle_timeout(), 0.5)
+        for bad in ('-1', '11', 'nan', 'soon'):
+            with patch('scout_mobile.ios_device.getenv', return_value=bad), self.assertRaises(ValueError):ios_idle_timeout()
