@@ -1,0 +1,9 @@
+Scout doesn't guess from pixels.
+
+It reads the screen the way the operating system describes it, through accessibility.
+
+On Android that comes through Appium and UI Automator 2. On iOS, through Appium and X C U I Test.
+
+Every button, label and text field comes back with its role and its text. So when Scout taps "Log in," it knows it is tapping "Log in."
+
+But the fox only knows what the app tells it. An icon with no accessibility name comes back as just "Button", and the fox won't guess which one it is. So name your controls. It helps people who use a screen reader, and it helps the fox.

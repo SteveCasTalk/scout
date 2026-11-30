@@ -1,0 +1,7 @@
+This is Steve.
+
+Steve is a mobile developer.
+
+Steve is also, and he would be the first to admit it, a little bit lazy.
+
+This is the story of how a lazy developer stopped shipping bugs, without becoming any less lazy.

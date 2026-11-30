@@ -1,0 +1,7 @@
+Want your own fox? Three steps.
+
+One: follow the onboarding checklist in the docs folder.
+
+Two: set up Appium for Android, and X C U I Test if you're on iOS.
+
+Three: add Scout's M C P server to your coding agent, and ask it to test something.

@@ -1,0 +1,9 @@
+Now Tess.
+
+Tess writes test cases in the Scout dashboard.
+
+Each case has checkpoints. Small, observable promises, like "the Save button turns on" or "the error message appears."
+
+Some must be seen at least once during the run. Some must be true at the end.
+
+A case passes only when its required checkpoints are actually seen. Not when the model says "done."

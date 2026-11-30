@@ -1,0 +1,11 @@
+What if something explored the app for him?
+
+Something that taps around like a real user,
+
+checks what it was asked to check,
+
+and then tells him the truth. Even when the truth is "I'm not sure."
+
+Meet Scout.
+
+A curious fox who explores mobile apps, on Android and on iOS.

@@ -1,0 +1,15 @@
+Now, the most important thing about this fox.
+
+It doesn't lie. Every run ends with one of five verdicts.
+
+Passed: the required checkpoints were seen.
+
+Failed: the app did the wrong thing.
+
+Blocked: the starting conditions weren't there, like the wrong account or a missing setup.
+
+Inconclusive: the fox finished, but couldn't prove it.
+
+Execution error: the device or the model had a problem, not the app.
+
+"I don't know" is an answer. A fake pass is not.

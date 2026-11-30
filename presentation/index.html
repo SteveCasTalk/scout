@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lazy Steve and the Fox · Scout</title>
+<!--
+  "Lazy Steve and the Fox": how Scout tests Android & iOS, for devs and testers.
+  Storyboard: STORYBOARD.md · Narration: NARRATION.md and narration/NN-*.txt
+
+  TWO MODES, ONE SOURCE
+  - Live (default): → / Space / PageDown / click advances one "beat"; ← goes back.
+    A beat reveals every element with data-beat="n" on the current slide.
+    F = fullscreen, C = captions, Home/End = first/last slide, number + Enter = jump.
+  - Film (?film): plays itself for screen recording. Each slide loads
+    narration/<id>.mp3 (or .wav); beats fire at the narration's [beat] marks, placed
+    by the word share of each paragraph in narration/<id>.txt. Without audio, it
+    times slides at 150 words per minute. Add &captions to burn in subtitles.
+    Serve over HTTP (e.g. `python3 -m http.server` in this folder) so the text files load.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME: comic paper, ink, and the cast's colors
+   =========================================== */
+:root {
+  --paper: #f7f1e3;
+  --paper-deep: #efe5cf;
+  --ink: #1b1a17;
+  --ink-soft: #4a463d;
+  --fox: #f26b1d;          /* Scout the fox */
+  --olive: #6b7a3a;        /* Steve's tee */
+  --mustard: #e9b92f;      /* Tess's hoodie */
+  --bug: #d6336c;          /* the bugs */
+  --sky: #3b82f6;
+  --pass: #2f9e44;
+
+  --font-display: 'Bangers', 'Comic Sans MS', cursive;
+  --font-body: 'Bricolage Grotesque', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --stroke: clamp(2px, 0.28vw, 4px);
+  --shadow: clamp(4px, 0.6vw, 9px);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   VIEWPORT FITTING: MANDATORY BASE STYLES (frontend-slides viewport-base.css, in full)
+   =========================================== */
+html, body { height: 100%; overflow-x: hidden; }
+html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+.slide {
+  width: 100vw; height: 100vh; height: 100dvh;
+  overflow: hidden; scroll-snap-align: start;
+  display: flex; flex-direction: column; position: relative;
+}
+.slide-content {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  max-height: 100%; overflow: hidden; padding: var(--slide-padding);
+}
+:root {
+  --title-size: clamp(1.5rem, 5vw, 4rem);
+  --h2-size: clamp(1.25rem, 3.5vw, 2.5rem);
+  --h3-size: clamp(1rem, 2.5vw, 1.75rem);
+  --body-size: clamp(0.75rem, 1.5vw, 1.125rem);
+  --small-size: clamp(0.65rem, 1vw, 0.875rem);
+  --slide-padding: clamp(1rem, 4vw, 4rem);
+  --content-gap: clamp(0.5rem, 2vw, 2rem);
+  --element-gap: clamp(0.25rem, 1vw, 1rem);
+}
+.card, .container, .content-box { max-width: min(90vw, 1000px); max-height: min(80vh, 700px); }
+.feature-list, .bullet-list { gap: clamp(0.4rem, 1vh, 1rem); }
+.feature-list li, .bullet-list li { font-size: var(--body-size); line-height: 1.4; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: clamp(0.5rem, 1.5vw, 1rem); }
+img, .image-container { max-width: 100%; max-height: min(50vh, 400px); object-fit: contain; }
+@media (max-height: 700px) {
+  :root { --slide-padding: clamp(0.75rem, 3vw, 2rem); --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+          --title-size: clamp(1.25rem, 4.5vw, 2.5rem); --h2-size: clamp(1rem, 3vw, 1.75rem); }
+}
+@media (max-height: 600px) {
+  :root { --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem); --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+          --title-size: clamp(1.1rem, 4vw, 2rem); --body-size: clamp(0.7rem, 1.2vw, 0.95rem); }
+  .nav-dots, .keyboard-hint, .decorative { display: none; }
+}
+@media (max-height: 500px) {
+  :root { --slide-padding: clamp(0.4rem, 2vw, 1rem); --title-size: clamp(1rem, 3.5vw, 1.5rem);
+          --h2-size: clamp(0.9rem, 2.5vw, 1.25rem); --body-size: clamp(0.65rem, 1vw, 0.85rem); }
+}
+@media (max-width: 600px) {
+  :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); }
+  .grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ===========================================
+   STAGE: one slide on stage at a time (clicker deck, not scrolling)
+   =========================================== */
+html { scroll-snap-type: none; }
+body {
+  overflow: hidden; background: var(--ink);
+  font-family: var(--font-body); color: var(--ink);
+}
+.deck { position: fixed; inset: 0; }
+.slide {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(27,26,23,0.09) 1px, transparent 1.4px) 0 0 / 9px 9px,
+    linear-gradient(180deg, var(--paper), var(--paper-deep));
+  opacity: 0; visibility: hidden;
+  transform: translateX(4%) rotate(0.4deg);
+  transition: opacity .5s var(--ease-out), transform .6s var(--ease-out), visibility 0s linear .6s;
+}
+.slide.active { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; z-index: 2; }
+.slide.past { transform: translateX(-4%) rotate(-0.4deg); }
+
+/* ===========================================
+   BEATS: data-beat="n" shows when the slide reaches beat n
+   =========================================== */
+[data-beat] { opacity: 0; transform: translateY(18px) scale(.97);
+  transition: opacity .45s var(--ease-out), transform .55s var(--ease-pop); }
+[data-beat].on { opacity: 1; transform: none; }
+[data-beat].pop { transform: scale(.4) rotate(-8deg); }
+[data-beat].pop.on { transform: rotate(var(--tilt, -3deg)); }
+[data-beat].drop { transform: translateY(-120vh) rotate(var(--spin, 12deg)); transition-duration: .3s, .9s; }
+[data-beat].drop.on { transform: rotate(var(--tilt, 0deg)); }
+[data-beat].slide-in { transform: translateX(60vw); transition-duration: .4s, .8s; }
+[data-beat].slide-in.on { transform: none; }
+
+/* ===========================================
+   COMIC PARTS: panels, captions, bubbles, stamps
+   =========================================== */
+.act-tag {
+  position: absolute; top: clamp(.6rem, 2vh, 1.4rem); left: clamp(.8rem, 2vw, 1.6rem); z-index: 5;
+  font-family: var(--font-display); letter-spacing: .06em; font-size: var(--small-size);
+  background: var(--ink); color: var(--paper); padding: .25em .7em; transform: rotate(-1.5deg);
+}
+.panel {
+  border: var(--stroke) solid var(--ink); background: #fffdf7;
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink); overflow: hidden; position: relative;
+}
+.caption {
+  font-family: var(--font-display); letter-spacing: .03em; line-height: 1.05;
+  background: var(--mustard); border: var(--stroke) solid var(--ink);
+  box-shadow: calc(var(--shadow) * .6) calc(var(--shadow) * .6) 0 var(--ink);
+  padding: .35em .7em; display: inline-block; font-size: var(--h3-size);
+}
+.bubble {
+  position: relative; background: #fff; border: var(--stroke) solid var(--ink); border-radius: 1.4em;
+  padding: .6em 1em; font-weight: 600; font-size: var(--h3-size); line-height: 1.2;
+  box-shadow: calc(var(--shadow) * .6) calc(var(--shadow) * .6) 0 var(--ink);
+}
+.bubble::after { /* tail */
+  content: ""; position: absolute; left: 18%; bottom: calc(-1 * clamp(14px, 1.6vw, 24px));
+  border: clamp(9px, 1vw, 14px) solid transparent; border-top-color: var(--ink);
+}
+.bubble.thought { border-radius: 50% / 45%; padding: 1em 1.6em; }
+.bubble.thought::after { content: "○ ∘"; border: 0; bottom: -1.15em; left: 9%; font-size: .7em; line-height: 1; }
+.bubble.thought { margin-bottom: 1.2em; }
+.stamp {
+  font-family: var(--font-display); color: var(--bug); border: .12em solid currentColor;
+  padding: .05em .4em; letter-spacing: .05em; transform: rotate(-8deg); display: inline-block;
+  mix-blend-mode: multiply; font-size: var(--h2-size);
+}
+.mono { font-family: var(--font-mono); font-weight: 500; }
+h1, h2 { font-family: var(--font-display); letter-spacing: .02em; line-height: .95; font-weight: 400; }
+h2 { font-size: var(--title-size); }
+
+/* ===========================================
+   HUD: progress, page number, captions, film start
+   =========================================== */
+.progress { position: fixed; left: 0; bottom: 0; height: 5px; background: var(--fox); z-index: 20; transition: width .4s var(--ease-out); }
+.page-no {
+  position: fixed; right: clamp(.6rem, 2vw, 1.4rem); bottom: clamp(.6rem, 2vh, 1.2rem); z-index: 20;
+  font-family: var(--font-display); font-size: var(--small-size); background: var(--paper);
+  border: 2px solid var(--ink); padding: .15em .6em; transform: rotate(2deg);
+}
+.subtitles {
+  position: fixed; left: 50%; bottom: clamp(1.6rem, 6vh, 3.4rem); transform: translateX(-50%); z-index: 21;
+  max-width: min(84vw, 1100px); text-align: center; font-weight: 600; font-size: var(--body-size);
+  background: rgba(27,26,23,.86); color: #fff; padding: .4em .9em; border-radius: .4em; display: none;
+}
+body.show-captions .subtitles:not(:empty) { display: block; }
+.film-start {
+  position: fixed; inset: 0; z-index: 30; display: none; place-items: center; cursor: pointer;
+  background: rgba(27,26,23,.82); color: var(--paper); font-family: var(--font-display); font-size: var(--title-size);
+}
+body.film .film-start { display: grid; }
+body.film.playing .film-start { display: none; }
+body.film { cursor: none; }
+
+/* ===========================================
+   SLIDE 1 · TITLE
+   =========================================== */
+.s-title .art { position: absolute; inset: 0; }
+.s-title .art img { width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: center 60%; }
+.s-title .art.fallback { display: grid; place-items: end center; }
+.s-title .art.fallback img { width: auto; height: 82%; object-fit: contain; }
+.s-title .title-block {
+  position: absolute; left: clamp(1rem, 4vw, 4rem); top: clamp(2.6rem, 9vh, 6rem);
+  max-width: min(56vw, 760px); display: flex; flex-direction: column; gap: var(--element-gap); align-items: flex-start;
+}
+.s-title h1 {
+  font-size: clamp(2.4rem, 8.4vw, 7.6rem); color: var(--paper);
+  -webkit-text-stroke: clamp(1.5px, .25vw, 4px) var(--ink); paint-order: stroke fill;
+  text-shadow: var(--shadow) var(--shadow) 0 var(--ink); transform: rotate(-2deg);
+}
+.s-title h1 .fox { color: var(--fox); }
+.s-title .sub { font-size: var(--h3-size); font-weight: 800; background: var(--paper); border: var(--stroke) solid var(--ink); padding: .3em .7em; }
+
+/* ===========================================
+   SLIDE 2 · MEET STEVE (character select)
+   =========================================== */
+.s-meet .slide-content { flex-direction: row; align-items: center; gap: clamp(1rem, 4vw, 4rem); }
+.s-meet .portrait { flex: 0 0 auto; height: min(78vh, 720px); aspect-ratio: 265 / 875; background: #fffdf7; }
+.s-meet .portrait img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.s-meet .sheet { flex: 1; display: flex; flex-direction: column; gap: clamp(.5rem, 2.2vh, 1.4rem); min-width: 0; }
+.s-meet .name { font-size: clamp(2rem, 6vw, 5.4rem); }
+.s-meet .name small { font-family: var(--font-body); font-size: var(--body-size); font-weight: 600; display: block; letter-spacing: 0; color: var(--ink-soft); margin-top: .3em; }
+.stat { display: grid; grid-template-columns: minmax(6.5em, 9em) 1fr auto; align-items: center; gap: .8em; font-weight: 800; font-size: var(--h3-size); }
+.stat .bar { height: clamp(14px, 2.6vh, 26px); border: var(--stroke) solid var(--ink); background: #fff; position: relative; overflow: hidden; }
+.stat .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--olive); transition: width 1.1s var(--ease-out) .15s; }
+.stat.on .bar i { width: var(--v); }
+.stat.low .bar i { background: var(--bug); }
+.stat .num { font-family: var(--font-display); font-size: 1.3em; min-width: 2.2em; text-align: right; }
+.s-meet .floss { align-self: flex-start; margin-top: clamp(.4rem, 2vh, 1.2rem); font-size: var(--body-size); max-width: 34em; }
+
+/* ===========================================
+   SLIDE 3 · FRIDAY 6 PM (ticket avalanche)
+   =========================================== */
+.s-friday .slide-content { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(1rem, 3vw, 3rem); }
+.s-friday .left { display: flex; flex-direction: column; gap: var(--content-gap); align-items: flex-start; }
+.s-friday .clock { font-family: var(--font-display); font-size: clamp(2.2rem, 7vw, 6.4rem); line-height: .9; }
+.s-friday .clock span { color: var(--fox); }
+.s-friday .steve { width: min(26vw, 300px); aspect-ratio: 285/368; }
+.s-friday .steve img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.merge-btn {
+  font-family: var(--font-display); font-size: var(--h2-size); background: var(--pass); color: #fff;
+  border: var(--stroke) solid var(--ink); padding: .2em .8em; box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+  transform: rotate(-3deg);
+}
+.merge-btn.on { animation: press .5s var(--ease-pop) .25s both; }
+@keyframes press { 40% { transform: translate(var(--shadow), var(--shadow)) rotate(-3deg); box-shadow: 0 0 0 var(--ink); } }
+.board { height: min(80vh, 760px); padding: clamp(.6rem, 1.4vw, 1.2rem); display: flex; flex-direction: column; justify-content: flex-end; gap: clamp(.35rem, 1vh, .7rem); background: #fffdf7; }
+.board .board-head { position: absolute; top: 0; left: 0; right: 0; padding: .4em .8em; font-family: var(--font-mono); font-weight: 700; font-size: var(--small-size); background: var(--ink); color: var(--paper); display: flex; justify-content: space-between; }
+.ticket {
+  border: var(--stroke) solid var(--ink); background: #fff; padding: .55em .8em; display: grid; grid-template-columns: auto 1fr auto; gap: .7em; align-items: center;
+  font-size: var(--body-size); font-weight: 600; box-shadow: 3px 3px 0 var(--ink);
+}
+.ticket:has(.bugi) { grid-template-columns: auto auto 1fr auto; }
+.ticket .bugi { height: clamp(28px, 5.5vh, 56px); width: auto; max-height: none; mix-blend-mode: multiply; transform: rotate(-6deg) scale(1.15); }
+.ticket .key { font-family: var(--font-mono); font-size: var(--small-size); color: var(--ink-soft); }
+.ticket .sev { font-family: var(--font-display); color: #fff; background: var(--bug); padding: .05em .45em; font-size: var(--small-size); letter-spacing: .05em; }
+.ticket.ios .sev { background: var(--sky); }
+.ticket.filler { opacity: .55; }
+.s-friday .verdict { font-size: var(--h3-size); }
+
+/* ===========================================
+   SLIDE 4 · ENTER TESS
+   =========================================== */
+.s-tess .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; }
+.s-tess .tess { height: min(72vh, 660px); aspect-ratio: 3 / 4; background: #fffdf7; display: grid; place-items: center; }
+.s-tess .tess img { width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: center top; }
+.s-tess .tess .placeholder { font-family: var(--font-display); font-size: var(--h2-size); text-align: center; color: var(--ink-soft); }
+.s-tess .right { display: flex; flex-direction: column; gap: clamp(.6rem, 3vh, 1.8rem); }
+.counter { font-family: var(--font-display); font-size: clamp(3.2rem, 12vw, 10rem); line-height: .85; color: var(--bug); -webkit-text-stroke: clamp(1px, .2vw, 3px) var(--ink); paint-order: stroke fill; }
+.counter small { display: block; font-family: var(--font-body); font-weight: 800; font-size: var(--h3-size); color: var(--ink); -webkit-text-stroke: 0; }
+.equation { font-family: var(--font-mono); font-weight: 700; font-size: var(--h3-size); background: #fff; border: var(--stroke) solid var(--ink); padding: .5em .8em; box-shadow: 4px 4px 0 var(--ink); }
+.equation b { color: var(--bug); }
+
+/* ===========================================
+   SLIDE 5 · ROCK BOTTOM
+   =========================================== */
+.s-bottom .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; }
+.s-bottom .pile { height: min(74vh, 680px); aspect-ratio: 308 / 375; }
+.s-bottom .pile img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.s-bottom .right { display: flex; flex-direction: column; gap: clamp(1rem, 5vh, 3rem); align-items: flex-start; }
+.s-bottom .thought { font-size: clamp(1.4rem, 3.6vw, 3.2rem); font-family: var(--font-display); font-weight: 400; letter-spacing: .02em; }
+.s-bottom .note { font-size: var(--h3-size); font-weight: 600; line-height: 1.3; max-width: 22em; }
+.s-bottom .note em { font-style: normal; background: linear-gradient(transparent 55%, var(--mustard) 55%); }
+
+/* ===========================================
+   SHARED ACT 2 PARTS: highlights, chips
+   =========================================== */
+.hl { color: var(--fox); -webkit-text-stroke: clamp(.5px, .1vw, 1.5px) var(--ink); }
+.chip { font-family: var(--font-mono); font-weight: 700; font-size: var(--small-size); border: 2px solid var(--ink); padding: .3em .7em; background: #fff; box-shadow: 3px 3px 0 var(--ink); display: inline-block; }
+.chip.android { background: #c9f2b4; }
+.chip.ios { background: #d7e6ff; }
+
+/* ===========================================
+   SLIDE 6 · THE IDEA
+   =========================================== */
+.s-idea .slide-content { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(1rem, 3vw, 3rem); align-items: center; }
+.s-idea .left { display: flex; flex-direction: column; gap: clamp(.8rem, 3vh, 2rem); }
+.wishes { list-style: none; display: flex; flex-direction: column; gap: clamp(.4rem, 1.6vh, 1rem); }
+.wishes li { font-size: var(--h3-size); line-height: 1.25; padding-left: 1.6em; position: relative; }
+.wishes li::before { content: "✦"; position: absolute; left: 0; color: var(--fox); }
+.wishes q { font-style: italic; }
+.s-idea .right { display: flex; flex-direction: column; gap: clamp(.5rem, 2vh, 1.2rem); align-items: flex-start; }
+.s-idea .scene { width: 100%; aspect-ratio: 16 / 9; max-height: 56vh; }
+.s-idea .scene img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.s-idea .meet { display: flex; align-items: center; gap: .8em; flex-wrap: wrap; }
+.s-idea .who { font-weight: 800; font-size: var(--body-size); }
+.s-idea .chips { display: flex; gap: .6em; }
+
+/* ===========================================
+   SLIDE 7 · HOW THE FOX SEES (CSS phone + accessibility tree)
+   =========================================== */
+.s-sees .slide-content { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; }
+.phone { height: min(74vh, 640px); aspect-ratio: 9 / 19; border: var(--stroke) solid var(--ink); border-radius: clamp(18px, 3vh, 34px); background: var(--ink); padding: clamp(6px, 1vh, 10px); box-shadow: var(--shadow) var(--shadow) 0 rgba(27,26,23,.35); }
+.ph-screen { height: 100%; border-radius: clamp(12px, 2.4vh, 26px); background: #fff; display: flex; flex-direction: column; align-items: center; padding: 12% 8% 0; gap: 6%; position: relative; overflow: hidden; }
+.ph-avatar { width: 34%; aspect-ratio: 1; border-radius: 22%; background: linear-gradient(135deg, #c8a27a, #7a5537); border: 2px solid var(--ink); }
+.ph-row { display: flex; gap: 6%; width: 100%; justify-content: center; }
+.ph-btn { font-size: clamp(.5rem, 1.3vh, .8rem); font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: .4em 1em; }
+.ph-btn.gold { background: var(--mustard); }
+.ph-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; flex: 1; }
+.ph-grid i { background: repeating-linear-gradient(45deg, #e6dfd0 0 6px, #f2ece0 6px 12px); border-radius: 4px; }
+.ph-tabs { position: absolute; left: 4%; right: 4%; bottom: 3%; display: flex; justify-content: space-between; background: #f0ebe0; border: 2px solid var(--ink); border-radius: 999px; padding: .5em .6em; font-size: clamp(.42rem, 1vh, .62rem); font-weight: 800; }
+.ph-tabs .tgt { transition: background .4s, color .4s, box-shadow .4s; border-radius: 999px; padding: 0 .3em; }
+.s-sees.knows-on .ph-tabs .tgt { background: var(--fox); color: #fff; box-shadow: 0 0 0 3px var(--ink); }
+.s-sees .right { display: flex; flex-direction: column; gap: clamp(.6rem, 2.4vh, 1.4rem); align-items: flex-start; min-width: 0; }
+.tree { font-family: var(--font-mono); font-size: clamp(.62rem, 1.35vw, 1rem); line-height: 1.55; padding: .9em 1.2em; white-space: pre; max-width: 100%; }
+.tree .dim { color: var(--ink-soft); }
+.tree b { font-weight: 700; color: #0b5cad; }
+.tree .tgt-line { transition: background .4s; }
+.s-sees.knows-on .tree .tgt-line { background: #ffd8bf; }
+.s-sees .drivers { display: flex; gap: .6em; flex-wrap: wrap; }
+.s-sees .knows { font-size: var(--h3-size); }
+.s-sees .nameless { display: flex; flex-direction: column; gap: .25em; padding: .55em .9em; font-size: var(--small-size); border-color: var(--bug); background: #fde6ee; max-width: min(100%, 34em); }
+.s-sees .nameless .mono b { color: var(--bug); }
+.s-sees .fox-peek { position: absolute; right: clamp(.5rem, 2vw, 2rem); bottom: clamp(.5rem, 3vh, 2rem); height: min(26vh, 220px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(3deg); }
+
+/* ===========================================
+   SLIDE 8 · OBSERVE → CHOOSE → ACT (loop + real Jev answer)
+   =========================================== */
+.s-loop .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; }
+.ring { position: relative; width: min(42vw, 70vh, 560px); aspect-ratio: 1; justify-self: center; }
+.ring-track { position: absolute; inset: 12%; border: var(--stroke) dashed var(--ink); border-radius: 50%; }
+.station { position: absolute; width: 38%; aspect-ratio: 1.6; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+  background: #fff; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); border-radius: 1em; padding: .3em; }
+.station b { font-family: var(--font-display); font-weight: 400; font-size: var(--h2-size); line-height: 1; }
+.station small { font-size: var(--small-size); font-weight: 600; line-height: 1.2; }
+.station.on { background: #fff6dd; }
+.st-observe { top: 0; left: 31%; }
+.st-choose { bottom: 4%; right: 0; }
+.st-act { bottom: 4%; left: 0; }
+.ring { --r: calc(min(42vw, 70vh, 560px) * .38); }
+.runner { position: absolute; left: 50%; top: 50%; width: 17%; aspect-ratio: 1; height: auto; max-height: none; margin: -8.5% 0 0 -8.5%;
+  object-fit: cover; object-position: 50% 12%; border-radius: 50%; border: var(--stroke) solid var(--ink); background: #fff;
+  box-shadow: 3px 3px 0 var(--ink); opacity: 0; transition: opacity .4s; z-index: 3; }
+.s-loop.loop-on .runner { opacity: 1; animation: orbit 3.6s linear infinite; }
+@keyframes orbit { from { transform: rotate(0deg) translateY(calc(-1 * var(--r))) rotate(0deg); } to { transform: rotate(360deg) translateY(calc(-1 * var(--r))) rotate(-360deg); } }
+.s-loop .right { display: flex; flex-direction: column; gap: clamp(.6rem, 2.4vh, 1.4rem); min-width: 0; }
+.jev { padding: clamp(.6rem, 1.6vw, 1.2rem); display: flex; flex-direction: column; gap: .45em; font-size: var(--body-size); }
+.jev-head { display: flex; justify-content: space-between; font-family: var(--font-display); font-size: var(--h3-size); letter-spacing: .03em; }
+.jev-head .mono { font-family: var(--font-mono); font-size: var(--small-size); align-self: center; color: var(--ink-soft); letter-spacing: 0; }
+.jev-q { font-weight: 800; margin-top: .3em; }
+.jev-q small { font-weight: 600; color: var(--ink-soft); }
+.pbar { display: grid; grid-template-columns: minmax(6.5em, 9em) 1fr 3em; gap: .6em; align-items: center; font-family: var(--font-mono); font-size: var(--small-size); }
+.pbar i { height: .9em; border: 2px solid var(--ink); background: linear-gradient(90deg, var(--fox) var(--p), #fff var(--p)); }
+.pbar.dim { opacity: .6; }
+.pbar em { font-style: normal; font-weight: 700; text-align: right; }
+.act-steps { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; font-weight: 800; font-size: var(--body-size); }
+.act-steps span { border: 2px solid var(--ink); padding: .25em .6em; background: #fff; }
+.act-steps .go { background: var(--pass); color: #fff; }
+.loop-cap { font-size: var(--body-size); }
+
+/* ===========================================
+   SLIDE 9 · ONE CASE, TWO PHONES
+   =========================================== */
+.s-two .slide-content { align-items: center; gap: clamp(.6rem, 2.6vh, 1.6rem); text-align: center; }
+.s-two .two-title { font-size: var(--title-size); }
+.lanes { display: grid; grid-template-columns: 1fr auto 1fr; gap: clamp(.8rem, 3vw, 3rem); align-items: center; width: min(92vw, 1100px); }
+.lane { display: flex; flex-direction: column; align-items: center; gap: .4em; font-family: var(--font-mono); font-weight: 700; font-size: var(--small-size); }
+.lane.android.on { animation: lane-left .7s var(--ease-out) both; }
+.lane.ios.on { animation: lane-right .7s var(--ease-out) both; }
+@keyframes lane-left { from { transform: translateX(30%); opacity: 0; } }
+@keyframes lane-right { from { transform: translateX(-30%); opacity: 0; } }
+.mini-phone { height: min(34vh, 300px); aspect-ratio: 9 / 19; border: var(--stroke) solid var(--ink); border-radius: 1.2em; display: grid; place-items: center; box-shadow: 4px 4px 0 var(--ink);
+  font-family: var(--font-display); font-size: var(--h3-size); }
+.lane.android .mini-phone { background: #c9f2b4; }
+.lane.ios .mini-phone { background: #d7e6ff; }
+.case-card { padding: clamp(.8rem, 2vw, 1.6rem); text-align: left; max-width: min(40vw, 460px); display: flex; flex-direction: column; gap: .5em; }
+.case-id { font-size: var(--small-size); color: var(--ink-soft); }
+.case-title { font-weight: 800; font-size: var(--h3-size); line-height: 1.2; }
+.case-cp { font-size: var(--body-size); background: #f3fbe9; border: 2px solid var(--ink); padding: .4em .6em; }
+.case-cp small { display: block; color: var(--ink-soft); font-size: var(--small-size); }
+.same { font-family: var(--font-display); font-size: var(--h3-size); letter-spacing: .04em; }
+.compare { font-size: var(--body-size); font-weight: 600; background: var(--mustard); border: 2px solid var(--ink); padding: .4em .9em; box-shadow: 3px 3px 0 var(--ink); }
+.tess-peek { position: absolute; left: clamp(.5rem, 2vw, 2rem); bottom: clamp(.5rem, 3vh, 2rem); height: min(22vh, 190px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(-3deg); }
+
+/* ===========================================
+   ACT 3 SHARED: path colors (Dev = olive/Steve, Tester = mustard/Tess)
+   =========================================== */
+.act-tag.path-dev { background: var(--olive); }
+.act-tag.path-test { background: var(--mustard); color: var(--ink); }
+.hl-t { color: var(--mustard); -webkit-text-stroke: clamp(.5px, .1vw, 1.5px) var(--ink); }
+.s-dev .slide-content, .s-test .slide-content, .s-meetup .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 3.4vw, 3.4rem); align-items: center; }
+.right, .left { display: flex; flex-direction: column; gap: clamp(.5rem, 2vh, 1.2rem); min-width: 0; align-items: flex-start; }
+.lede { font-size: var(--h3-size); font-weight: 600; line-height: 1.3; }
+.fox-side { height: min(38vh, 320px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(-2deg); background: #fff; }
+
+/* --- 10 · editor --- */
+.s-editor .scene { width: 100%; aspect-ratio: 16 / 9; max-height: 64vh; }
+.s-editor .scene img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.chips { display: flex; gap: .5em; flex-wrap: wrap; }
+.chip.fox-chip { background: var(--fox); color: #fff; }
+.bubble.you { font-size: var(--body-size); font-weight: 700; }
+.code { font-family: var(--font-mono); font-size: clamp(.6rem, 1.15vw, .92rem); line-height: 1.5; padding: .8em 1em; white-space: pre; max-width: 100%; }
+.code b { color: var(--olive); }
+.code s { text-decoration: none; color: #b3410e; }
+.out { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; }
+.out em { font-weight: 800; font-style: normal; font-size: var(--body-size); }
+
+/* --- 11 · driver --- */
+.s-driver .slide-content { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+.transcript { padding: clamp(.8rem, 1.8vw, 1.4rem); display: flex; flex-direction: column; gap: clamp(.5rem, 1.8vh, 1rem); position: relative; width: 100%; }
+.tx { display: flex; flex-direction: column; gap: .35em; font-family: var(--font-mono); font-size: clamp(.6rem, 1.15vw, .9rem); }
+.tx .call { font-weight: 700; }
+.tx .call::before { content: "→ "; color: var(--fox); }
+.tx .ret { background: #f4efe2; border-left: 4px solid var(--ink-soft); padding: .45em .7em; line-height: 1.45; }
+.tx .ret.ok { border-color: var(--pass); background: #e9f7e2; }
+.tx .ret.err { border-color: var(--bug); background: #fde6ee; }
+.tx .ret.small { font-size: .88em; }
+.tx-source { font-size: clamp(.55rem, 1vw, .8rem); color: var(--ink-soft); }
+.never { align-self: flex-end; margin-top: .2em; background: var(--paper); }
+
+/* --- 12 · PR --- */
+.s-pr .slide-content { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); grid-template-rows: 1fr auto; }
+.s-pr .proof { grid-column: 1 / -1; justify-self: center; }
+.pr { padding: 0; width: 100%; }
+.pr-head { font-weight: 800; font-size: var(--h3-size); padding: .6em .9em; border-bottom: var(--stroke) solid var(--ink); display: flex; gap: .6em; align-items: center; }
+.pr-state { font-family: var(--font-mono); font-size: var(--small-size); background: var(--pass); color: #fff; padding: .2em .6em; border-radius: 999px; }
+.pr-check { padding: .7em .9em; font-size: var(--body-size); border-bottom: 2px dashed var(--ink-soft); }
+.pr-check .tick { color: var(--pass); font-weight: 800; }
+.pass { color: #fff; background: var(--pass); padding: .05em .5em; font-weight: 800; }
+.pr-facts { list-style: none; padding: .6em .9em .9em; display: flex; flex-direction: column; gap: .55em; }
+.pr-facts li { display: grid; grid-template-columns: 7.5em auto 1fr; gap: .8em; align-items: baseline; font-size: var(--body-size); }
+.pr-facts span { color: var(--ink-soft); font-weight: 600; }
+.pr-facts small { color: var(--ink-soft); font-size: var(--small-size); }
+
+/* --- 13 · checkpoints --- */
+.s-cp .slide-content { grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr); }
+.tess-card { height: min(60vh, 520px); aspect-ratio: 287 / 368; }
+.tess-card img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.case-card.wide { max-width: 100%; width: 100%; }
+.stickers { display: flex; flex-direction: column; gap: .6em; margin-top: .3em; }
+.sticker { display: block; background: #fff7cf; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: .45em .7em; font-size: var(--body-size); line-height: 1.3; }
+.sticker.on { transform: rotate(var(--tilt, 0deg)); }
+.sticker b { font-family: var(--font-mono); margin-right: .4em; }
+.sticker small { display: block; color: var(--ink-soft); font-size: var(--small-size); }
+.scopes { display: flex; gap: .6em; flex-wrap: wrap; font-size: var(--small-size); }
+.scopes span { border: 2px solid var(--ink); background: #fff; padding: .3em .6em; }
+.scopes b { font-family: var(--font-mono); }
+.scopes .rule { background: var(--ink); color: var(--paper); }
+.done { display: flex; align-items: center; gap: 1em; font-weight: 800; font-size: var(--body-size); }
+.done .stamp { font-size: var(--h3-size); }
+
+/* --- 14 · suites --- */
+.s-suite .slide-content { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-rows: 1fr auto; }
+.suites { display: flex; flex-direction: column; gap: .8em; width: 100%; }
+.suite { padding: .7em 1em; display: flex; flex-direction: column; }
+.suite:nth-child(2) { transform: rotate(-1.5deg) translateX(6%); }
+.suite b { font-family: var(--font-display); font-weight: 400; font-size: var(--h3-size); letter-spacing: .03em; }
+.suite span { font-size: var(--small-size); color: var(--ink-soft); font-weight: 600; }
+.runs { width: 100%; padding: 0; }
+.runs-head { font-family: var(--font-mono); font-weight: 700; font-size: var(--small-size); background: var(--ink); color: var(--paper); padding: .5em .9em; display: flex; justify-content: space-between; }
+.runs-head .mono { color: var(--mustard); }
+.runs ol { list-style: none; padding: .4em .8em .7em; }
+.runs li { display: flex; justify-content: space-between; gap: 1em; align-items: center; padding: .38em 0; border-bottom: 1px dashed #c9c0ad; font-size: var(--small-size); font-weight: 600; }
+.runs i { font-style: normal; font-family: var(--font-mono); font-weight: 700; padding: .1em .5em; border: 2px solid var(--ink); white-space: nowrap; }
+.runs i.ok { background: #c9f2b4; }
+.runs i.blk { background: #ffe08a; }
+.runs.on li { animation: stream .5s var(--ease-out) both; }
+.runs.on li:nth-child(2) { animation-delay: .25s; } .runs.on li:nth-child(3) { animation-delay: .5s; }
+.runs.on li:nth-child(4) { animation-delay: .75s; } .runs.on li:nth-child(5) { animation-delay: 1s; } .runs.on li:nth-child(6) { animation-delay: 1.25s; }
+@keyframes stream { from { opacity: 0; transform: translateX(-12px); } }
+.home { grid-column: 1 / -1; display: flex; align-items: center; gap: 1em; justify-self: center; }
+.home img { height: min(16vh, 130px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+
+/* --- 15 · sandbox + matrix --- */
+.s-matrix .slide-content { display: flex; flex-direction: column; align-items: stretch; gap: clamp(.5rem, 2vh, 1.2rem); }
+.s-matrix .top { display: flex; align-items: center; gap: 1.2em; flex-wrap: wrap; }
+.weather { font-family: var(--font-mono); font-weight: 700; font-size: var(--body-size); background: #2b2f3a; color: #ffd84d; padding: .4em .8em; border: 2px solid var(--ink); transform: rotate(-1deg); }
+.sandbox { display: flex; align-items: center; gap: .7em; flex-wrap: wrap; font-size: var(--body-size); }
+.sandbox .arrow { font-weight: 800; font-size: var(--h3-size); }
+.sandbox .fx { background: #ffd8bf; }
+.sandbox small { font-size: var(--small-size); color: var(--ink-soft); font-weight: 600; }
+.doors-title { display: flex; align-items: center; gap: .6em; font-size: var(--h3-size); }
+.doors-title img { height: min(12vh, 90px); width: auto; max-height: none; }
+.doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(.6rem, 2vw, 1.6rem); }
+.door { border: var(--stroke) solid var(--ink); box-shadow: 5px 5px 0 var(--ink); border-radius: 46% 46% 0 0 / 22% 22% 0 0; padding: clamp(1rem, 4vh, 2.2rem) .8em clamp(.6rem, 2vh, 1rem); min-height: min(30vh, 260px);
+  display: flex; flex-direction: column; justify-content: flex-end; gap: .3em; text-align: center; }
+.door b { font-family: var(--font-display); font-weight: 400; font-size: var(--h2-size); letter-spacing: .03em; }
+.door span { font-weight: 800; font-size: var(--body-size); }
+.door small { font-family: var(--font-mono); font-size: var(--small-size); background: rgba(255,255,255,.75); border: 2px solid var(--ink); padding: .25em .4em; }
+.door.happy { background: #c9f2b4; } .door.empty { background: #e7e2d6; } .door.error { background: #ffc9d6; }
+
+/* --- 16 · dashboard --- */
+.s-meetup .slide-content { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
+.dash { width: 100%; }
+.dash img { width: 100%; height: auto; max-height: 74vh; object-fit: contain; display: block; }
+.scene.small { width: 100%; aspect-ratio: 16 / 9; }
+.scene.small img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.callouts { list-style: none; counter-reset: c; display: flex; flex-direction: column; gap: .55em; }
+.callouts li { counter-increment: c; font-size: var(--body-size); line-height: 1.3; padding-left: 2.1em; position: relative; }
+.callouts li::before { content: counter(c); position: absolute; left: 0; top: -.05em; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--fox); color: #fff; border: 2px solid var(--ink); display: grid; place-items: center; font-family: var(--font-display); }
+.counts { font-size: var(--small-size); color: var(--ink-soft); }
+
+/* ===========================================
+   ACT 4 · VERDICTS, GUARDS, PIPELINE, DEFEATED BUGS
+   =========================================== */
+.act-tag.act4 { background: var(--bug); }
+.act-tag.act5 { background: var(--fox); }
+.s-decide .slide-content { align-items: center; text-align: center; gap: clamp(.6rem, 2.6vh, 1.4rem); }
+.s-decide h2 { font-size: var(--title-size); }
+.judges { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.8rem, 2.4vw, 2rem); width: min(88vw, 1050px); text-align: left; }
+.judge { display: flex; flex-direction: column; gap: .5em; padding: clamp(.7rem, 1.6vw, 1.2rem); font-size: var(--small-size); }
+.judge-head { font-family: var(--font-display); font-size: var(--h3-size); letter-spacing: .03em; }
+.judge-head small { font-family: var(--font-mono); font-size: .5em; color: var(--ink-soft); margin-left: .4em; letter-spacing: 0; }
+.judge .methods { color: #0b5cad; }
+.judge .ex { background: #f4efe2; border-left: 4px solid var(--ink-soft); padding: .35em .6em; }
+.judge .ex.gate { border-color: #6b6b6b; background: #ececec; }
+.vd { font-weight: 800; padding: .05em .4em; border: 2px solid currentColor; }
+.vd.ok { color: var(--pass); } .vd.unk { color: #6b6b6b; }
+.rollup { display: flex; gap: clamp(.6rem, 2vw, 1.6rem); flex-wrap: wrap; justify-content: center; font-size: var(--body-size); }
+.rollup span { background: #fff; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: .35em .8em; }
+.rollup i { font-style: normal; font-family: var(--font-display); letter-spacing: .04em; }
+.rollup .r-fail { color: var(--bug); } .rollup .r-pass { color: var(--pass); } .rollup .r-inc { color: #6b6b6b; }
+.s-decide .fox-peek { position: absolute; right: clamp(.5rem, 2vw, 2rem); bottom: clamp(.5rem, 3vh, 2rem); height: min(22vh, 180px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(-3deg); }
+.s-verdicts .slide-content, .s-guards .slide-content { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); grid-template-rows: 1fr auto; gap: clamp(.6rem, 2.6vw, 2.6rem); align-items: center; }
+.s-verdicts .punch { grid-column: 1 / -1; justify-self: center; }
+.verdicts { display: flex; flex-direction: column; gap: clamp(.35rem, 1.3vh, .8rem); }
+.v { display: grid; grid-template-columns: clamp(8.5rem, 15vw, 13rem) 1fr; gap: 1em; align-items: center; }
+.vstamp { font-family: var(--font-display); font-size: clamp(.9rem, 1.8vw, 1.5rem); white-space: nowrap; letter-spacing: .04em; text-align: center; padding: .15em .4em; border: .14em solid currentColor; transform: rotate(-4deg); background: rgba(255,255,255,.6); }
+.v.on .vstamp { animation: slam .45s var(--ease-pop) both; }
+@keyframes slam { from { transform: scale(2.2) rotate(-14deg); opacity: 0; } }
+.v p { font-size: var(--body-size); line-height: 1.3; }
+.v small { display: block; font-family: var(--font-mono); font-size: var(--small-size); color: var(--ink-soft); margin-top: .15em; }
+.v-pass .vstamp { color: var(--pass); } .v-fail .vstamp { color: var(--bug); } .v-block .vstamp { color: #b07d00; }
+.v-inc .vstamp { color: #6b6b6b; } .v-err .vstamp { color: #6741d9; }
+.refuse { display: flex; flex-direction: column; gap: .35em; font-size: var(--body-size); font-weight: 600; line-height: 1.3; }
+.refuse small { display: block; font-weight: 500; color: var(--ink-soft); font-size: var(--small-size); }
+.refuse code { font-family: var(--font-mono); font-size: .9em; background: #fff; border: 1px solid var(--ink); padding: 0 .3em; }
+.nope-btns { display: flex; gap: .5em; flex-wrap: wrap; }
+.nope-btns s { text-decoration: none; position: relative; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: .25em .9em; background: #fff; }
+.nope-btns s::after { content: ""; position: absolute; left: -6%; right: -6%; top: 50%; height: .22em; background: var(--bug); transform: rotate(-12deg); border-radius: 2px; }
+.s-pipe .slide-content { gap: clamp(.4rem, 1.6vh, 1rem); }
+.s-pipe h2 { font-size: var(--h2-size); display: flex; align-items: baseline; gap: .6em; flex-wrap: wrap; }
+.pipe-sub { font-family: var(--font-body); font-size: var(--small-size); letter-spacing: 0; color: var(--ink-soft); font-weight: 700; }
+.stage { border: var(--stroke) solid var(--ink); background: #fffdf7; box-shadow: 4px 4px 0 var(--ink); padding: .5em .7em; display: grid; grid-template-columns: 7.5em 1fr; gap: .7em; align-items: center; }
+.stage.loop { background: #fff6dd; }
+.stage > b { font-family: var(--font-display); font-weight: 400; font-size: var(--h3-size); letter-spacing: .03em; }
+.nodes { display: flex; flex-wrap: wrap; gap: .3em; }
+.node { font-family: var(--font-mono); font-size: clamp(.5rem, .85vw, .72rem); border: 1.5px solid var(--ink); background: #fff; padding: .12em .45em; border-radius: 4px; }
+.node.guard { background: #ffe3ea; border-color: var(--bug); color: #9c1747; font-weight: 700; }
+.node.jev { background: var(--fox); color: #fff; font-weight: 700; }
+.legend { display: flex; gap: .7em; align-items: center; flex-wrap: wrap; font-size: var(--small-size); font-weight: 600; }
+.s-defeat .slide-content { gap: clamp(.6rem, 3vh, 1.6rem); }
+.defeats { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(.6rem, 2vw, 1.6rem); }
+.d { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .4em; }
+.d img { height: min(30vh, 250px); width: auto; max-height: none; mix-blend-mode: multiply; transition: filter .6s .4s, transform .6s .4s; }
+.d.on img { filter: grayscale(1) opacity(.55); transform: rotate(-8deg) scale(.92); }
+.d { position: relative; }
+.d::after { content: "✕"; position: absolute; top: 2%; left: 50%; transform: translateX(-50%) scale(0); font-family: var(--font-display); color: var(--bug); font-size: clamp(4rem, 12vw, 9rem); line-height: 1; transition: transform .4s var(--ease-pop) .5s; pointer-events: none; }
+.d.on::after { transform: translateX(-50%) scale(1); }
+.d b { font-family: var(--font-display); font-weight: 400; font-size: var(--h3-size); letter-spacing: .03em; }
+.d span { font-size: var(--small-size); font-weight: 600; line-height: 1.35; }
+
+/* ===========================================
+   ACT 5 · DEMO, FRIDAY AGAIN, START, ENDING
+   =========================================== */
+.s-demo .slide-content { align-items: center; gap: clamp(.6rem, 2.4vh, 1.4rem); text-align: center; }
+.demo-title { font-size: clamp(2.4rem, 8vw, 7rem); }
+.devices { display: flex; gap: .7em; flex-wrap: wrap; justify-content: center; }
+.demo-frame { width: min(80vw, 1000px); aspect-ratio: 16 / 9; max-height: 58vh; background: var(--ink); display: grid; place-items: center; }
+.demo-frame video { width: 100%; height: 100%; object-fit: contain; }
+.demo-missing { display: none; color: var(--paper); font-weight: 700; font-size: var(--body-size); }
+.demo-frame.missing video { display: none; }
+.demo-frame.missing .demo-missing { display: block; }
+.s-again .slide-content { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(1rem, 3vw, 3rem); align-items: center; }
+.s-again .clock { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5.4rem); line-height: .9; }
+.s-again .clock span { color: var(--fox); }
+.again-steps { list-style: none; display: flex; flex-direction: column; gap: clamp(.35rem, 1.6vh, .9rem); font-size: var(--h3-size); font-weight: 600; margin-top: clamp(.6rem, 3vh, 1.6rem); }
+.again-steps li::before { content: "✓ "; color: var(--pass); font-weight: 800; }
+.merge-mini { font-family: var(--font-display); background: var(--pass); color: #fff; border: 2px solid var(--ink); padding: .05em .6em; box-shadow: 3px 3px 0 var(--ink); letter-spacing: .04em; }
+.s-again .scene { width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; }
+.s-again .scene img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.s-start .slide-content { gap: clamp(.8rem, 3.4vh, 2rem); }
+.steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(.7rem, 2vw, 1.6rem); align-items: stretch; }
+.s3 { padding: clamp(.8rem, 1.8vw, 1.4rem); display: flex; flex-direction: column; gap: .5em; }
+.s3 .num { font-family: var(--font-display); font-size: var(--h2-size); color: var(--fox); line-height: 1; }
+.s3 b { font-size: var(--h3-size); }
+.s3 code { font-family: var(--font-mono); font-size: var(--small-size); background: var(--ink); color: #f5efe0; padding: .5em .6em; border-radius: 4px; word-break: break-word; line-height: 1.45; }
+.s3 small { font-size: var(--small-size); color: var(--ink-soft); font-weight: 600; }
+.fox-corner { position: absolute; right: clamp(.5rem, 2vw, 2rem); bottom: clamp(.5rem, 3vh, 2rem); height: min(22vh, 180px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(3deg); }
+.s-end .art { position: absolute; inset: 0; }
+.s-end .art img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.s-end .art.fallback { display: grid; place-items: end center; }
+.s-end .art.fallback img { width: auto; height: 80%; object-fit: contain; }
+.s-end .end-block { position: absolute; left: clamp(1rem, 4vw, 4rem); top: clamp(1.4rem, 7vh, 4.4rem); display: flex; flex-direction: column; gap: var(--element-gap); align-items: flex-start; max-width: min(52vw, 680px); }
+.s-end .caption { font-size: var(--h3-size); }
+.s-end .fox-cap { background: var(--fox); color: #fff; }
+.tagline { font-size: clamp(2.4rem, 7.6vw, 7rem); color: var(--paper); -webkit-text-stroke: clamp(1.5px, .25vw, 4px) var(--ink); paint-order: stroke fill; text-shadow: var(--shadow) var(--shadow) 0 var(--ink); margin-top: .2em; }
+.tagline span { color: var(--fox); }
+
+/* ===========================================
+   NARROW SCREENS: stack two-column slides
+   =========================================== */
+@media (max-width: 760px) {
+  .s-meet .slide-content, .s-friday .slide-content, .s-tess .slide-content, .s-bottom .slide-content { grid-template-columns: 1fr; flex-direction: column; }
+  .s-meet .portrait, .s-tess .tess, .s-bottom .pile { height: 34vh; }
+  .board { height: 46vh; }
+}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+  <!-- ============ ACT 1 · WORKS ON MY PHONE ============ -->
+
+  <!-- 01 · Title. Beats: mobile dev / a little lazy / the story -->
+  <section class="slide s-title" data-id="01-title" data-beats="3" aria-label="Title">
+    <div class="art" id="title-art">
+      <img src="assets/scenes/title.png" alt="Steve asleep on his keyboard while a bug crawls out of his phone"
+           onerror="this.onerror=null; this.src='assets/steve/sleepy.png'; this.alt='Steve yawning'; this.parentElement.classList.add('fallback');">
+    </div>
+    <div class="title-block">
+      <h1>Lazy Steve<br>&amp; the <span class="fox">Fox</span></h1>
+      <span class="caption" data-beat="1">This is Steve. Mobile developer.</span>
+      <span class="stamp pop" data-beat="2" style="--tilt:-6deg">a little bit lazy</span>
+      <span class="sub" data-beat="3">How Scout tests Android &amp; iOS for you: for devs and testers</span>
+    </div>
+  </section>
+
+  <!-- 02 · Meet Steve. Beats: coding / excuses / self-testing / flossing -->
+  <section class="slide s-meet" data-id="02-meet-steve" data-beats="4" aria-label="Meet Steve">
+    <span class="act-tag">Act 1 · Works on my phone</span>
+    <div class="slide-content">
+      <div class="panel portrait"><img src="assets/steve/front.png" alt="Steve, full body"></div>
+      <div class="sheet">
+        <h2 class="name">Player 1: Steve <small>Class: Mobile Dev · Weapon: "Works on my phone"</small></h2>
+        <div class="stat" data-beat="1"><span>Coding</span><span class="bar"><i style="--v:90%"></i></span><span class="num">9</span></div>
+        <div class="stat" data-beat="2"><span>Excuses</span><span class="bar"><i style="--v:100%"></i></span><span class="num">10</span></div>
+        <div class="stat low" data-beat="3"><span>Self-testing</span><span class="bar"><i style="--v:10%"></i></span><span class="num">1</span></div>
+        <div class="bubble floss" data-beat="4">Testing? Like flossing. Sometimes. Later. Probably.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · Friday 6 PM. Beats: merge / tickets fall / 4 named bugs / verdict -->
+  <section class="slide s-friday" data-id="03-friday-6-p-m" data-beats="7" aria-label="Friday 6 PM">
+    <span class="act-tag">Act 1 · Works on my phone</span>
+    <div class="slide-content">
+      <div class="left">
+        <div class="clock">Friday <span>6:00 PM</span></div>
+        <div class="panel steve"><img src="assets/steve/smug.png" alt="Steve looking smug"></div>
+        <div class="merge-btn" data-beat="1">MERGE ✓</div>
+      </div>
+      <div class="panel board">
+        <div class="board-head"><span>BUGS · Sprint 42</span><span>auto-refresh</span></div>
+        <div class="ticket filler drop" data-beat="2" style="--spin:-14deg;--tilt:1deg"><span class="key">CA-5901</span><span>Crash on second launch (can't reproduce)</span><span class="sev">P2</span></div>
+        <div class="ticket filler drop" data-beat="2" style="--spin:9deg;--tilt:-1deg"><span class="key">CA-5902</span><span>Spinner never stops on slow network</span><span class="sev">P2</span></div>
+        <div class="ticket drop" data-beat="3" style="--spin:16deg;--tilt:-.6deg"><img class="bugi" src="assets/bugs/password.png" alt=""><span class="key">CA-5903</span><span>Password-manager popup covers "Log in"</span><span class="sev">P1</span></div>
+        <div class="ticket drop" data-beat="4" style="--spin:-11deg;--tilt:.8deg"><img class="bugi" src="assets/bugs/notification.png" alt=""><span class="key">CA-5904</span><span>Notification prompt eats the first tap</span><span class="sev">P1</span></div>
+        <div class="ticket drop" data-beat="5" style="--spin:13deg;--tilt:-1.2deg"><img class="bugi" src="assets/bugs/consent.png" alt=""><span class="key">CA-5905</span><span>Consent screen nobody remembered</span><span class="sev">P1</span></div>
+        <div class="ticket ios drop" data-beat="6" style="--spin:-18deg;--tilt:.5deg"><img class="bugi" src="assets/bugs/ios.png" alt=""><span class="key">CA-5906</span><span>Layout breaks on iPhone only</span><span class="sev">iOS</span></div>
+        <div class="caption verdict" data-beat="7">None of these are hard bugs. Nobody looked for them.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · Enter Tess. Beats: Tess slides in / 47 counter / the math / out of hands -->
+  <section class="slide s-tess" data-id="04-enter-tess" data-beats="4" aria-label="Enter Tess">
+    <span class="act-tag">Act 1 · Works on my phone</span>
+    <div class="slide-content">
+      <div class="panel tess slide-in" data-beat="1">
+        <img src="assets/tess/exhausted.png" alt="Tess the tester holding an Android phone and an iPhone"
+             onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:'Tess 📱📱'}))">
+      </div>
+      <div class="right">
+        <h2>Meet Tess. <span style="color:var(--mustard);-webkit-text-stroke:1px var(--ink)">The tester.</span></h2>
+        <div class="counter" data-beat="2"><span data-count-to="47">0</span><small>tickets reopened this sprint</small></div>
+        <div class="equation" data-beat="3">every fix × <b>2</b> platforms × <b>N</b> devices = by hand</div>
+        <span class="caption" data-beat="4">That doesn't scale. And Tess is running out of hands.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · Rock bottom. Beats: the thought / the clarification -->
+  <section class="slide s-bottom" data-id="05-rock-bottom" data-beats="2" aria-label="Rock bottom">
+    <span class="act-tag">Act 1 · Works on my phone</span>
+    <div class="slide-content">
+      <div class="panel pile"><img src="assets/steve/defeated.png" alt="Steve buried under paper tickets"></div>
+      <div class="right">
+        <div class="bubble thought" data-beat="1"><span class="thought">"There has to be a lazier way."</span></div>
+        <p class="note" data-beat="2">Not a way to <em>skip</em> testing.<br>A way to make testing happen without clicking through the app forty times.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ACT 2 · THE FOX ARRIVES ============ -->
+
+  <!-- 06 · The idea. Beats: taps like a user / checks / tells the truth / meet Scout / Android + iOS -->
+  <section class="slide s-idea" data-id="06-the-idea" data-beats="5" aria-label="The idea">
+    <span class="act-tag">Act 2 · The fox arrives</span>
+    <div class="slide-content">
+      <div class="left">
+        <h2>What if something explored the app <span class="hl">for him?</span></h2>
+        <ul class="wishes">
+          <li data-beat="1"><b>Taps around</b> like a real user</li>
+          <li data-beat="2"><b>Checks</b> exactly what it was asked to check</li>
+          <li data-beat="3"><b>Tells the truth</b>, even when the truth is <q>I'm not sure</q></li>
+        </ul>
+      </div>
+      <div class="right">
+        <div class="panel scene pop" data-beat="4" style="--tilt:2deg">
+          <img src="assets/scenes/fox-arrives.png" alt="Scout the fox bursting out of a phone screen while Steve looks amazed"
+               onerror="this.onerror=null; this.src='assets/fox/inspecting.png';">
+        </div>
+        <div class="meet" data-beat="4"><span class="caption">Meet Scout.</span> <span class="who">A curious fox who explores mobile apps</span></div>
+        <div class="chips" data-beat="5"><span class="chip android">Android</span><span class="chip ios">iOS</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · How the fox sees. Beats: the tree / the two drivers / it knows what it taps
+       Labels below are the real accessibility labels Scout observed on Twomi's Android Account tab. -->
+  <section class="slide s-sees" data-id="07-how-the-fox-sees" data-beats="4" data-flags="3:knows-on" aria-label="How the fox sees">
+    <span class="act-tag">Act 2 · The fox arrives</span>
+    <div class="slide-content">
+      <div class="phone" aria-hidden="true">
+        <div class="ph-screen">
+          <div class="ph-avatar"></div>
+          <div class="ph-row"><span class="ph-btn">Edit</span><span class="ph-btn gold">See plans</span></div>
+          <div class="ph-grid"><i></i><i></i><i></i><i></i></div>
+          <div class="ph-tabs"><span>Home</span><span>Buddies</span><span class="tgt">Create</span><span>Inbox</span><span>Account</span></div>
+        </div>
+      </div>
+      <div class="right">
+        <h2>The fox doesn't guess from pixels.</h2>
+        <pre class="tree panel slide-in" data-beat="1"><span class="dim">screen · com.torilab.twomi.uat</span>
+├─ button   <b>"Edit"</b>        enabled
+├─ button   <b>"See plans"</b>   enabled
+├─ control  <b>"Home"</b>
+├─ control  <b>"Buddies"</b>
+<span class="tgt-line">├─ control  <b>"Create"</b>      ← tap</span>
+├─ control  <b>"Inbox"</b>
+└─ control  <b>"Account"</b></pre>
+        <div class="drivers" data-beat="2">
+          <span class="chip android">Android · Appium + UiAutomator2</span>
+          <span class="chip ios">iOS · Appium + XCUITest</span>
+        </div>
+        <span class="caption knows" data-beat="3">When Scout taps "Create", it <u>knows</u> it's tapping Create.</span>
+        <div class="panel nameless" data-beat="4">
+          <span class="mono">button <b>"Button"</b> &times;8</span>
+          <span>No name, so the fox stops instead of guessing. <b>Name your controls.</b></span>
+        </div>
+      </div>
+      <img class="fox-peek" src="assets/fox/inspecting.png" alt="Scout inspecting a phone with a magnifying glass">
+    </div>
+  </section>
+
+  <!-- 08 · Observe, choose, act. Beats: observe / choose (real Jev answer) / act / loop
+       Jev numbers are from run runner-output/20261119-151055-012781 (Twomi, Android). -->
+  <section class="slide s-loop" data-id="08-observe-choose-act" data-beats="4" data-flags="4:loop-on" aria-label="Observe, choose, act">
+    <span class="act-tag">Act 2 · The fox arrives</span>
+    <div class="slide-content">
+      <div class="ring">
+        <div class="ring-track"></div>
+        <div class="station st-observe" data-beat="1"><b>Observe</b><small>read the screen</small></div>
+        <div class="station st-choose" data-beat="2"><b>Choose</b><small>Jev picks one action + one target</small></div>
+        <div class="station st-act" data-beat="3"><b>Act</b><small>look again, then tap</small></div>
+        <img class="runner" src="assets/fox/highfive.png" alt="">
+      </div>
+      <div class="right">
+        <div class="panel jev" data-beat="2">
+          <div class="jev-head"><span>Jev decision</span><span class="mono">392 ms · jev-1.14.0</span></div>
+          <div class="jev-q">Which action?</div>
+          <div class="pbar"><span>TAP</span><i style="--p:96%"></i><em>0.96</em></div>
+          <div class="pbar dim"><span>SWIPE_UP</span><i style="--p:2%"></i><em>0.02</em></div>
+          <div class="pbar dim"><span>SWIPE_DOWN</span><i style="--p:2%"></i><em>0.02</em></div>
+          <div class="jev-q">Which target? <small>(14 numbered controls)</small></div>
+          <div class="pbar"><span>[8] Create</span><i style="--p:100%"></i><em>1.00</em></div>
+        </div>
+        <div class="act-steps" data-beat="3"><span>still there?</span>→<span>same control?</span>→<span class="go">tap</span></div>
+        <span class="caption loop-cap" data-beat="4">…and again, until the goal is reached, or the fox knows it can't be.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 · One case, two phones. Beats: the case / two lanes / side by side
+       Real runs, 2026-11-30: Android saved case TC-5298-09 Passed; iOS driver session 20261130-163339-039628 Passed
+       with the same checks. Saved typed paths are Android-only, so iOS ran as a driver session.
+       compare_platform_runs needs a saved case on each platform with a shared scenario key. -->
+  <section class="slide s-two" data-id="09-one-case-two-phones" data-beats="3" aria-label="One case, two phones">
+    <span class="act-tag">Act 2 · The fox arrives</span>
+    <div class="slide-content">
+      <h2 class="two-title">One check. <span class="hl">Two phones.</span></h2>
+      <div class="lanes">
+        <div class="lane android" data-beat="2"><div class="mini-phone"><span>Android</span></div><small>saved case · <span class="pass">Passed</span></small></div>
+        <div class="panel case-card" data-beat="1">
+          <div class="mono case-id">TC-5298-09</div>
+          <div class="case-title">A change inside the text turns Save on</div>
+          <div class="case-cp"><span class="mono">control_state</span> "Save" is <b>enabled</b> <small>final · required</small></div>
+        </div>
+        <div class="lane ios" data-beat="2"><div class="mini-phone"><span>iOS</span></div><small>driver session · <span class="pass">Passed</span></small></div>
+      </div>
+      <div class="same" data-beat="2">Same checks · same dashboard · same evidence</div>
+      <div class="compare" data-beat="3">Saved on both? <span class="mono">compare_platform_runs</span> shows where Android and iOS behave differently</div>
+      <img class="tess-peek" src="assets/tess/relieved.png" alt="Tess, relieved">
+    </div>
+  </section>
+
+  <!-- ============ ACT 3 · TWO WAYS TO USE THE FOX ============ -->
+
+  <!-- 10 · Dev path: test from your editor. Beats: coding agent / MCP server / one sentence / phone moves + results
+       Tool and parameter names are Scout's real MCP API; 76 = tools the scout server reports. -->
+  <section class="slide s-dev s-editor" data-id="10-dev-path-test-from-your-editor" data-beats="4" aria-label="Dev path: test from your editor">
+    <span class="act-tag path-dev">Act 3 · Steve's path (Dev)</span>
+    <div class="slide-content">
+      <div class="panel scene" data-beat="1">
+        <img src="assets/scenes/editor-run.png" alt="Steve relaxing with coffee while the fox drives the phone next to his laptop"
+             onerror="this.onerror=null; this.src='assets/steve/smug.png';">
+      </div>
+      <div class="right">
+        <h2>Test from your editor.</h2>
+        <div class="chips" data-beat="2"><span class="chip">Claude Code</span><span class="chip">Codex</span><span class="chip fox-chip">+ scout-mcp · 76 tools</span></div>
+        <div class="bubble you" data-beat="3">"Open the app, sign in, and check the profile screen shows my name."</div>
+        <pre class="code panel" data-beat="3"><b>run_mobile_test_from_prompt</b>(
+  platform=<s>"Android"</s>,
+  package=<s>"com.torilab.twomi.uat"</s>,
+  serial=<s>"RFCTB15BTEW"</s>,
+  goal=<s>"Sign in; profile shows my name"</s>,
+  max_steps=<s>20</s>)</pre>
+        <div class="out" data-beat="4"><span class="chip">result.json</span><span class="chip">trace.json</span><span class="chip">screenshots</span><em>…without leaving the editor.</em></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · Dev path: driver mode. Beats: snapshot refs / tap by ref / refusal / never guesses
+       Error text is quoted from scout_mobile/driver.py; ref format from docs/mcp.md. -->
+  <!-- 11 · Real refs and checks from the iOS driver session 20261130-163339-039628 (iPhone 14 Pro Max, Twomi 1.20.0 UAT).
+       The STALE_REF reply is what Scout returns for a ref whose control left the screen. -->
+  <section class="slide s-dev s-driver" data-id="11-dev-path-driver-mode" data-beats="4" aria-label="Dev path: driver mode">
+    <span class="act-tag path-dev">Act 3 · Steve's path (Dev)</span>
+    <div class="slide-content">
+      <div class="left">
+        <h2>Driver mode: <span class="hl">you hold the leash.</span></h2>
+        <p class="lede">Your coding agent picks every step. Scout keeps the device, the guards and the evidence.</p>
+        <img class="fox-side" src="assets/fox/armscrossed.png" alt="Scout with arms crossed, refusing">
+      </div>
+      <div class="panel transcript">
+        <div class="tx" data-beat="1"><span class="call">mobile_snapshot()</span>
+          <span class="ret">@sda71c752a2:e3 &nbsp;button "Edit caption"<br>@sda71c752a2:e5 &nbsp;button "Delete"</span></div>
+        <div class="tx" data-beat="2"><span class="call">mobile_tap("@sda71c752a2:e3")</span>
+          <span class="ret ok">ok · the Edit caption screen comes back as a new snapshot</span></div>
+        <div class="tx" data-beat="3"><span class="call">mobile_tap("@sda71c752a2:e5")</span>
+          <span class="ret err">STALE_REF · "The control is no longer on screen."<br>suggestion: "Use the refs in the attached snapshot."</span>
+          <span class="ret err small">AMBIGUOUS_TARGET when several controls now match</span></div>
+        <div class="tx-source mono">iPhone · Twomi 1.20.0 · checks: "Edit caption" shown, "Save" enabled → <span class="pass">Passed</span></div>
+        <span class="stamp pop never" data-beat="4" style="--tilt:-7deg">Never guesses</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 · Dev path: self-test before the PR. Beats: the fox walked it / PR with evidence / proof
+       Evidence numbers are from the real run runner-output/20261120-092551-972081 (Samsung SM-S906E, 1.20.0-UAT). -->
+  <section class="slide s-dev s-pr" data-id="12-dev-path-self-test-before-the-pr" data-beats="3" aria-label="Dev path: self-test before the PR">
+    <span class="act-tag path-dev">Act 3 · Steve's path (Dev)</span>
+    <div class="slide-content">
+      <div class="left">
+        <h2>Self-test <span class="hl">before</span> the PR.</h2>
+        <img class="fox-side" data-beat="1" src="assets/fox/clipboard.png" alt="Scout writing on a clipboard">
+      </div>
+      <div class="panel pr" data-beat="2">
+        <div class="pr-head"><span class="pr-state">Open</span> feat(CA-5254): copy a trend, then generate</div>
+        <div class="pr-check"><span class="tick">✓</span> <b>Scout</b> · TC-5254-56 Copy a trend generate sends post · <span class="pass">Passed</span></div>
+        <ul class="pr-facts">
+          <li><span>Checkpoints</span><b>3 / 3 met</b> <small>"generating" seen · no error text (×2)</small></li>
+          <li><span>Run</span><b>8 steps · 30.8 s</b> <small>Samsung SM-S906E · build 1.20.0-UAT</small></li>
+          <li><span>Evidence</span><b>7 screenshots</b> <small>result.json · trace.json · jev-output.json</small></li>
+        </ul>
+      </div>
+      <span class="caption proof" data-beat="3">Lazy Steve, it turns out, is very good at attaching proof.</span>
+    </div>
+  </section>
+
+  <!-- 13 · Tester path: cases with checkpoints. Beats: Tess writes / checkpoints / scopes / done ≠ passed
+       Case and checkpoints are the saved TC-5298-10 (workspace Twomi UAT). -->
+  <section class="slide s-test s-cp" data-id="13-tester-path-cases-with-checkpoints" data-beats="4" aria-label="Tester path: cases with checkpoints">
+    <span class="act-tag path-test">Act 3 · Tess's path (Tester)</span>
+    <div class="slide-content">
+      <div class="panel tess-card" data-beat="1"><img src="assets/tess/counting.png" alt="Tess writing tally marks"></div>
+      <div class="right">
+        <h2>Cases with <span class="hl-t">checkpoints.</span></h2>
+        <div class="panel case-card wide" data-beat="1">
+          <div class="mono case-id">TC-5298-10 · CA-5298 LIVE</div>
+          <div class="case-title">Clearing the caption turns Save on</div>
+          <div class="stickers">
+            <span class="sticker" data-beat="2" style="--tilt:-2deg"><b>placeholder</b> text present: "Describe your video, add #hashtags" <small>final · required</small></span>
+            <span class="sticker" data-beat="2" style="--tilt:1.5deg"><b>save_on</b> control "Save" is enabled <small>final · required</small></span>
+          </div>
+        </div>
+        <div class="scopes" data-beat="3"><span><b>during_run</b> seen at least once</span><span><b>final</b> true on the last screen</span><span class="rule">up to 12 · at least 1 required</span></div>
+        <div class="done" data-beat="4"><span class="stamp">"DONE" ≠ PASSED</span><span>Passes only when the required checkpoints are actually seen.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 · Tester path: suites and regressions. Beats: suites / progress / Tess goes home
+       Suite sizes and latest statuses are real (dashboard, 30 Nov 2026). -->
+  <section class="slide s-test s-suite" data-id="14-tester-path-suites-and-regressions" data-beats="3" aria-label="Tester path: suites and regressions">
+    <span class="act-tag path-test">Act 3 · Tess's path (Tester)</span>
+    <div class="slide-content">
+      <div class="left">
+        <h2>Suites &amp; <span class="hl-t">regressions.</span></h2>
+        <div class="suites" data-beat="1">
+          <div class="suite panel"><b>CA-5298 LIVE</b><span>23 cases · Android</span></div>
+          <div class="suite panel"><b>CA-4797 Idol fanclub</b><span>79 cases · Android</span></div>
+        </div>
+      </div>
+      <div class="panel runs" data-beat="2">
+        <div class="runs-head">run_test_suite · CA-5298 LIVE <span class="mono">latest results</span></div>
+        <ol>
+          <li><span>TC-5298-08 Spaces only at the end leave Save off</span><i class="ok">Passed</i></li>
+          <li><span>TC-5298-10 Clearing the caption turns Save on</span><i class="ok">Passed</i></li>
+          <li><span>TC-5298-12 Saving keeps likes, comments and views</span><i class="blk">Blocked</i></li>
+          <li><span>TC-5298-14 An empty caption can be saved</span><i class="ok">Passed</i></li>
+          <li><span>TC-5298-15 New lines in the caption are kept</span><i class="ok">Passed</i></li>
+          <li><span>TC-5298-22 Going to the background keeps the typed text</span><i class="ok">Passed</i></li>
+        </ol>
+      </div>
+      <div class="home" data-beat="3"><img src="assets/tess/highfive.png" alt="Tess waving goodbye"><span class="caption">6:00 PM. Tess goes home on time.</span></div>
+    </div>
+  </section>
+
+  <!-- 15 · Tester path: sandbox and matrix. Beats: bad days / fixtures / matrix / happy / empty / error -->
+  <section class="slide s-test s-matrix" data-id="15-tester-path-sandbox-and-matrix" data-beats="6" aria-label="Tester path: sandbox and matrix">
+    <span class="act-tag path-test">Act 3 · Tess's path (Tester)</span>
+    <div class="slide-content">
+      <div class="top">
+        <h2>Servers have <span class="hl-t">bad days.</span></h2>
+        <div class="weather" data-beat="1">☁️⚡ 500 · timeouts · empty lists</div>
+      </div>
+      <div class="sandbox" data-beat="2"><span class="chip">real response</span><span class="arrow">→</span><span class="chip fx">fixture</span><small>Network sandbox (mitmproxy): synthetic responses, recorded mock hits as evidence</small></div>
+      <div class="doors-title" data-beat="3"><b>Scenario matrix:</b> one case, several doors <img src="assets/fox/front.png" alt="Scout"></div>
+      <div class="doors">
+        <div class="door happy" data-beat="4"><b>Happy path</b><span>list loads</span><small>checkpoint: items visible</small></div>
+        <div class="door empty" data-beat="5"><b>Empty</b><span>nothing to show</span><small>checkpoint: empty-state text</small></div>
+        <div class="door error" data-beat="6"><b>Error</b><span>server says 500</span><small>checkpoint: error message + retry</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 · They meet at the dashboard. Beats: one dashboard / evidence / human review
+       Screenshot and numbers: the local Scout dashboard, workspace "Twomi UAT", 30 Nov 2026. -->
+  <section class="slide s-meetup" data-id="16-they-meet-at-the-dashboard" data-beats="3" aria-label="They meet at the dashboard">
+    <span class="act-tag">Act 3 · Where Steve meets Tess</span>
+    <div class="slide-content">
+      <div class="panel dash"><img src="assets/real/dashboard-overview.jpg" alt="Scout dashboard: 104 test cases, 215 recorded runs, 2,439 evidence files"></div>
+      <div class="right">
+        <div class="panel scene small"><img src="assets/scenes/high-five.png" alt="Steve, Tess and the fox high-five in front of the dashboard"
+             onerror="this.onerror=null; this.src='assets/fox/highfive.png';"></div>
+        <ol class="callouts">
+          <li data-beat="1"><b>Every run, every step:</b> each Jev decision with its confidence and latency</li>
+          <li data-beat="2"><b>Evidence:</b> screenshots, recordings, network hits</li>
+          <li data-beat="3"><b>Human review:</b> "yes, I agree", or "look again"</li>
+        </ol>
+        <div class="counts mono">Twomi UAT today: 104 cases · 215 runs · 2,439 evidence files</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ACT 4 · THE FOX NEVER LIES ============ -->
+
+  <!-- 17 · How a verdict is decided. Beats: literal checks / Jev must cite a step / below 0.85 becomes not_observable / roll-up
+       Rules from scout_mobile/checkpoints.py (evaluate) and agent.py (checkpoint_outcome). Real examples:
+       run 20261130-104952-833485 (signed_in: satisfied, 0.92, step 12) and run 20261120-092252-901224
+       (message: Jev proposed satisfied at 0.62, recorded as not_observable). -->
+  <section class="slide s-decide" data-id="17-how-a-verdict-is-decided" data-beats="4" aria-label="How a verdict is decided">
+    <span class="act-tag act4">Act 4 · The fox never lies</span>
+    <div class="slide-content">
+      <h2>Who says <span class="hl">"Passed"?</span></h2>
+      <div class="judges">
+        <div class="panel judge" data-beat="1">
+          <div class="judge-head">Literal checks <small>no model</small></div>
+          <div class="mono methods">text_present · text_absent · text_matches · control_state</div>
+          <div class="ex mono">"Save" is enabled → <span class="vd ok">satisfied</span></div>
+        </div>
+        <div class="panel judge" data-beat="2">
+          <div class="judge-head">Judgment checks <small>Jev reads the screen text</small></div>
+          <div class="ex">"The signed-in app is shown"</div>
+          <div class="ex mono">Jev: satisfied · 0.92 · proof: step 12 → <span class="vd ok">satisfied</span></div>
+          <div class="ex mono gate" data-beat="3">Jev: satisfied · 0.62 · under 0.85 → <span class="vd unk">not_observable</span></div>
+        </div>
+      </div>
+      <div class="rollup" data-beat="4">
+        <span>any required <b>violated</b> → <i class="r-fail">Failed</i></span>
+        <span>all required <b>satisfied</b> → <i class="r-pass">Passed</i></span>
+        <span>anything else → <i class="r-inc">Inconclusive</i></span>
+      </div>
+      <img class="fox-peek" src="assets/fox/clipboard.png" alt="Scout checking a clipboard">
+    </div>
+  </section>
+
+  <!-- 18 · Five honest verdicts. Beats: intro / passed / failed / blocked / inconclusive / execution error / punchline
+       Examples are real runs from 20 and 30 Nov 2026 (runner-output/). -->
+  <section class="slide s-verdicts" data-id="18-five-honest-verdicts" data-beats="7" aria-label="Five honest verdicts">
+    <span class="act-tag act4">Act 4 · The fox never lies</span>
+    <div class="slide-content">
+      <div class="left">
+        <h2>Five <span class="hl">honest</span> verdicts.</h2>
+        <img class="fox-side" data-beat="1" src="assets/fox/stamping.png" alt="Scout slamming a rubber stamp">
+      </div>
+      <div class="verdicts">
+        <div class="v v-pass" data-beat="2"><span class="vstamp">Passed</span><p>The required checkpoints were <b>seen</b>.<small>TC-5254-56 · 3 of 3 checkpoints met</small></p></div>
+        <div class="v v-fail" data-beat="3"><span class="vstamp">Failed</span><p>The app did the <b>wrong thing</b>: a required checkpoint was violated.</p></div>
+        <div class="v v-block" data-beat="4"><span class="vstamp">Blocked</span><p>The <b>starting conditions</b> weren't there.<small>today: test video "Blue" not found · selector_missing</small></p></div>
+        <div class="v v-inc" data-beat="5"><span class="vstamp">Inconclusive</span><p>Finished, but <b>couldn't prove it</b>.<small>today, iOS: the ••• button had no accessibility name, so the fox stopped</small></p></div>
+        <div class="v v-err" data-beat="6"><span class="vstamp">Execution error</span><p>The <b>device or the model</b> failed, not the app.<small>today, iOS: XCUITest session could not start</small></p></div>
+      </div>
+      <span class="caption punch" data-beat="7">"I don't know" is an answer. A fake pass is not.</span>
+    </div>
+  </section>
+
+  <!-- 19 · The fox won't buy stuff. Beats: money controls / consent / app boundary / punchline -->
+  <section class="slide s-guards" data-id="19-the-fox-won-t-buy-stuff" data-beats="4" aria-label="The fox won't buy stuff">
+    <span class="act-tag act4">Act 4 · The fox never lies</span>
+    <div class="slide-content">
+      <div class="left">
+        <h2>The fox has <span class="hl">manners.</span></h2>
+        <img class="fox-side" src="assets/fox/armscrossed.png" alt="Scout with arms crossed">
+      </div>
+      <div class="right">
+        <div class="refuse" data-beat="1"><span class="nope-btns"><s>Buy coins</s><s>Subscribe</s><s>Transfer</s><s>Delete account</s></span><span>Never touches money or account deletion.</span></div>
+        <div class="refuse" data-beat="2"><span class="nope-btns"><s>I agree</s></span><span>Stops at consent and legal screens until a human says yes (<code>allow_consent</code>).</span></div>
+        <div class="refuse" data-beat="3"><span class="nope-btns"><s>Other app</s></span><span>Stays inside your app.<small>today: TestFlight's "What to Test" sheet opened over Twomi, so the run stopped as Blocked</small></span></div>
+        <span class="caption" data-beat="4">Testing should never cost real money.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 20 · The pipeline. Beats: setup / step loop with guards / teardown / pluggable
+       Node names and roles from `uv run scout nodes` (30 Nov 2026): 46 nodes, 17 guards. -->
+  <section class="slide s-pipe" data-id="20-the-pipeline" data-beats="4" aria-label="The pipeline">
+    <span class="act-tag act4">Act 4 · The fox never lies</span>
+    <div class="slide-content">
+      <h2>Every run is a <span class="hl">pipeline.</span> <small class="pipe-sub">46 nodes · 17 guards · <span class="mono">scout nodes</span></small></h2>
+      <div class="stage" data-beat="1"><b>Setup</b><div class="nodes"><span class="node">device_lease</span><span class="node guard">account_role</span><span class="node">sandbox</span><span class="node guard">app_installed</span><span class="node">lifecycle_prepare</span><span class="node">launch_app</span><span class="node guard">starting_conditions</span><span class="node">initial_checkpoints</span><span class="node guard">emulator_guard_initial</span><span class="node">deterministic_execution</span><span class="node">verification_only</span><span class="node">compose_goal</span></div></div>
+      <div class="stage loop" data-beat="2"><b>Every step ↻</b><div class="nodes"><span class="node guard">stop_request</span><span class="node guard">time_limit</span><span class="node">foreground</span><span class="node guard">credential_prompt</span><span class="node guard">app_boundary</span><span class="node">date_gate</span><span class="node guard">cycle_detector</span><span class="node guard">tutorial_guard</span><span class="node jev">decide</span><span class="node guard">tutorial_gesture</span><span class="node guard">authorize_gesture</span><span class="node">record_decision</span><span class="node">done</span><span class="node">blocked</span><span class="node guard">ios_alert_guard</span><span class="node guard">consent_guard</span><span class="node guard">consequential_control_guard</span><span class="node guard">repeat_guard</span><span class="node">evidence_barrier</span><span class="node">ground_target</span><span class="node">focus_field</span><span class="node">resolve_text</span><span class="node">perform_action</span><span class="node">settle</span><span class="node">step_checkpoints</span><span class="node">report_progress</span><span class="node guard">emulator_guard</span></div></div>
+      <div class="stage" data-beat="3"><b>Teardown</b><div class="nodes"><span class="node">evidence_drain</span><span class="node">lifecycle_restore</span><span class="node">execution_evidence</span><span class="node">sandbox_stop</span><span class="node">device_close</span><span class="node">pipeline_report</span><span class="node">device_lease_release</span></div></div>
+      <div class="legend" data-beat="4"><span class="node guard">guard</span><span class="node jev">decide = Jev</span><span>Inspect every node · swap or extend the unlocked ones with plugins</span></div>
+    </div>
+  </section>
+
+  <!-- 21 · The bugs, defeated. Beats: password popup / notification prompt / consent wall / repeat taps -->
+  <section class="slide s-defeat" data-id="21-the-bugs-defeated" data-beats="4" aria-label="The bugs, defeated">
+    <span class="act-tag act4">Act 4 · The fox never lies</span>
+    <div class="slide-content">
+      <h2>Remember Friday's bugs?</h2>
+      <div class="defeats">
+        <div class="d" data-beat="1"><img src="assets/bugs/password.png" alt="Password Popup bug"><b>Password popups</b><span>Autofill and credential providers off for the run, restored afterwards.</span></div>
+        <div class="d" data-beat="2"><img src="assets/bugs/notification.png" alt="Notification Prompt bug"><b>Notification prompts</b><span>Handled before they eat the first tap, and restored afterwards.</span></div>
+        <div class="d" data-beat="3"><img src="assets/bugs/consent.png" alt="Consent Wall bug"><b>Consent walls</b><span>Stopped, never clicked blindly.</span></div>
+        <div class="d" data-beat="4"><img src="assets/bugs/stale.png" alt="Stale Button bug"><b>Taps that do nothing</b><span>No screen change? The fox stops instead of looping forever.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ACT 5 · DEMO + CLOSE ============ -->
+
+  <!-- 22 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
+  <section class="slide s-demo" data-id="22-demo" data-beats="1" aria-label="Demo">
+    <span class="act-tag act5">Act 5 · Watch the fox work</span>
+    <div class="slide-content">
+      <h2 class="demo-title">Live <span class="hl">demo</span></h2>
+      <div class="devices"><span class="chip android">Samsung S22+ · Android 16 · Twomi 1.20.0</span><span class="chip ios">iPhone 14 Pro Max · iOS 27 · Twomi 1.20.0</span></div>
+      <div class="panel demo-frame" data-beat="1">
+        <video id="demo-video" src="assets/demo/fallback.mp4" muted playsinline preload="metadata"
+               onerror="this.closest('.demo-frame').classList.add('missing')"></video>
+        <div class="demo-missing">Fallback recording goes here: <span class="mono">assets/demo/fallback.mp4</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 23 · Friday 6 PM, again. Beats: finishes / fox walks both / green / merge / home -->
+  <section class="slide s-again" data-id="23-friday-6-p-m-again" data-beats="5" aria-label="Friday 6 PM, again">
+    <span class="act-tag act5">Act 5 · Friday, again</span>
+    <div class="slide-content">
+      <div class="left">
+        <div class="clock">Friday <span>6:00 PM</span></div>
+        <ol class="again-steps">
+          <li data-beat="1">Finishes the feature</li>
+          <li data-beat="2">The fox walks it on <b>Android</b> and <b>iOS</b></li>
+          <li data-beat="3"><span class="pass">Green</span>, with evidence</li>
+          <li data-beat="4"><span class="merge-mini">MERGE ✓</span></li>
+          <li data-beat="5"><b>…and he goes home.</b></li>
+        </ol>
+      </div>
+      <div class="panel scene"><img src="assets/scenes/friday-again.png" alt="Steve leaving the office on time while the fox gives a thumbs up next to two green phones"
+           onerror="this.onerror=null; this.src='assets/steve/happy.png';"></div>
+    </div>
+  </section>
+
+  <!-- 24 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
+  <section class="slide s-start" data-id="24-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
+    <span class="act-tag act5">Act 5 · Your own fox</span>
+    <div class="slide-content">
+      <h2>Want your own fox? <span class="hl">Three steps.</span></h2>
+      <div class="steps3">
+        <div class="panel s3" data-beat="1"><span class="num">1</span><b>Follow the checklist</b><code>docs/onboarding.md</code><small>uv, Node, adb · .env with your own UAT account</small></div>
+        <div class="panel s3" data-beat="2"><span class="num">2</span><b>Set up Appium</b><code>npm --prefix tooling/appium ci</code><small>iOS: appium driver install xcuitest + signing in .env</small></div>
+        <div class="panel s3" data-beat="3"><span class="num">3</span><b>Add Scout to your agent</b><code>claude mcp add --scope local scout -- uv run --directory /path/to/scout scout-mcp</code><small>then ask it to test something</small></div>
+      </div>
+      <img class="fox-corner" src="assets/fox/clipboard.png" alt="Scout with a clipboard">
+    </div>
+  </section>
+
+  <!-- 25 · Ending. Beats: still asleep / someone on watch / tagline -->
+  <section class="slide s-end" data-id="25-ending" data-beats="3" aria-label="Ending">
+    <div class="art"><img src="assets/scenes/ending.png" alt="Steve asleep at his desk while the fox keeps watch over two green phones"
+         onerror="this.onerror=null; this.src='assets/fox/onwatch.png'; this.parentElement.classList.add('fallback');"></div>
+    <div class="end-block">
+      <span class="caption">Steve is still lazy.</span>
+      <span class="caption" data-beat="1">Still asleep on Friday evenings.</span>
+      <span class="caption fox-cap" data-beat="2">But now, someone is on watch.</span>
+      <h1 class="tagline pop" data-beat="3" style="--tilt:-3deg">Be lazy.<br><span>Not careless.</span></h1>
+    </div>
+  </section>
+
+</main>
+
+<div class="progress" id="progress"></div>
+<div class="page-no" id="page-no">p. 1</div>
+<div class="subtitles" id="subtitles"></div>
+<div class="film-start" id="film-start">▶ Click to roll film</div>
+
+<script>
+/* ===========================================
+   DECK CONTROLLER: slides × beats, live and film modes
+   =========================================== */
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const params = new URLSearchParams(location.search);
+  const film = params.has('film') || params.has('autoplay');
+  const state = { slide: 0, beat: 0 };
+  const $ = id => document.getElementById(id);
+
+  const beatsOf = s => Number(s.dataset.beats || 0);
+
+  /* --- Render: slide classes, beat reveals, HUD --- */
+  function render() {
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === state.slide);
+      s.classList.toggle('past', i < state.slide);
+      s.setAttribute('aria-hidden', i === state.slide ? 'false' : 'true');
+    });
+    const cur = slides[state.slide];
+    cur.querySelectorAll('[data-beat]').forEach(el => {
+      const on = Number(el.dataset.beat) <= state.beat;
+      if (on && !el.classList.contains('on')) onReveal(el);
+      el.classList.toggle('on', on);
+    });
+    // data-flags="n:class" puts a class on the whole slide from beat n (for slide-wide effects).
+    slides.forEach((s, i) => (s.dataset.flags || '').split(',').filter(Boolean).forEach(f => {
+      const [n, cls] = f.split(':'); s.classList.toggle(cls, i === state.slide && state.beat >= Number(n));
+    }));
+    // Reset beats on other slides so revisiting replays them.
+    slides.forEach((s, i) => { if (i !== state.slide) s.querySelectorAll('[data-beat].on').forEach(el => el.classList.remove('on')); });
+    const total = slides.reduce((n, s) => n + beatsOf(s) + 1, 0);
+    const done = slides.slice(0, state.slide).reduce((n, s) => n + beatsOf(s) + 1, 0) + state.beat;
+    $('progress').style.width = (100 * done / Math.max(1, total - 1)) + '%';
+    $('page-no').textContent = `p. ${state.slide + 1} / ${slides.length}`;
+    if (!film) history.replaceState(null, '', `#${state.slide + 1}.${state.beat}`);
+  }
+
+  /* --- Per-element effects when a beat reveals it --- */
+  function onReveal(el) {
+    el.querySelectorAll('[data-count-to]').forEach(n => countUp(n, Number(n.dataset.countTo)));
+    el.querySelectorAll('video').forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
+  }
+  function countUp(node, to) {
+    const t0 = performance.now(), dur = 1100;
+    const step = t => { const p = Math.min(1, (t - t0) / dur); node.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  /* --- Navigation --- */
+  function next() {
+    if (state.beat < beatsOf(slides[state.slide])) state.beat++;
+    else if (state.slide < slides.length - 1) { state.slide++; state.beat = 0; }
+    render();
+  }
+  function prev() {
+    if (state.beat > 0) state.beat--;
+    else if (state.slide > 0) { state.slide--; state.beat = beatsOf(slides[state.slide]); }
+    render();
+  }
+  function go(slide, beat = 0) {
+    state.slide = Math.max(0, Math.min(slides.length - 1, slide));
+    state.beat = Math.max(0, Math.min(beatsOf(slides[state.slide]), beat));
+    render();
+  }
+
+  /* --- Live mode input: keyboard, clicker, click, swipe --- */
+  let typed = '';
+  if (!film) {
+    document.addEventListener('keydown', e => {
+      if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key) && !typed) { e.preventDefault(); next(); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+      else if (e.key === 'Home') go(0);
+      else if (e.key === 'End') go(slides.length - 1);
+      else if (e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      else if (e.key === 'c' || e.key === 'C') document.body.classList.toggle('show-captions');
+      else if (/^\d$/.test(e.key)) { typed += e.key; return; }
+      if (e.key === 'Enter' && typed) { go(Number(typed) - 1); }
+      typed = '';
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('a,button')) (e.clientX < innerWidth * 0.2 ? prev : next)(); });
+    let x0 = null;
+    document.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
+    document.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) (dx < 0 ? next : prev)(); x0 = null; });
+    // #slide.beat in the URL jumps there, on load and when edited by hand.
+    const fromHash = () => {
+      const m = location.hash.match(/^#(\d+)(?:\.(\d+))?$/);
+      if (m) go(Number(m[1]) - 1, Number(m[2] || 0)); else render();
+    };
+    addEventListener('hashchange', () => {
+      const m = location.hash.match(/^#(\d+)(?:\.(\d+))?$/);
+      if (m && (Number(m[1]) - 1 !== state.slide || Number(m[2] || 0) !== state.beat)) fromHash();
+    });
+    fromHash();
+    return;
+  }
+
+  /* ===========================================
+     FILM MODE: narration-timed playback for recording
+     =========================================== */
+  document.body.classList.add('film');
+  if (params.has('captions')) document.body.classList.add('show-captions');
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const WPM = 150, GAP_AFTER = 900;
+
+  async function loadSegments(id) {
+    try { const r = await fetch(`narration/${id}.txt`); if (r.ok) return (await r.text()).split(/\n\s*\n/).map(s => s.trim()).filter(Boolean); } catch {}
+    return null;
+  }
+  async function loadAudio(id) {
+    for (const ext of ['mp3', 'wav', 'm4a']) {
+      const a = new Audio(`narration/${id}.${ext}`);
+      const ok = await new Promise(res => { a.addEventListener('loadedmetadata', () => res(true), { once: true }); a.addEventListener('error', () => res(false), { once: true }); a.load(); });
+      if (ok) return a;
+    }
+    return null;
+  }
+  const words = s => s.split(/\s+/).filter(Boolean).length;
+
+  async function playSlide(i) {
+    go(i, 0);
+    const s = slides[i], id = s.dataset.id, beats = beatsOf(s);
+    const segs = (await loadSegments(id)) || Array(beats + 1).fill('');
+    const counts = segs.map(words), total = counts.reduce((a, b) => a + b, 0) || (beats + 1) * 8;
+    const audio = await loadAudio(id);
+    const duration = audio ? audio.duration * 1000 : total / WPM * 60000;
+    // Beat k fires when segment k has been spoken: cumulative word share of the duration.
+    const at = []; let acc = 0;
+    for (let k = 0; k < segs.length; k++) { at.push(acc / total * duration); acc += counts[k]; }
+    if (audio) audio.play();
+    const t0 = performance.now();
+    for (let k = 0; k < segs.length; k++) {
+      await sleep(Math.max(0, at[k] - (performance.now() - t0)));
+      if (k > 0 && k <= beats) go(i, k);
+      $('subtitles').textContent = segs[k] || '';
+    }
+    await sleep(Math.max(0, duration - (performance.now() - t0)));
+    // A slide with a playing video (the demo fallback) holds until the clip ends.
+    for (const v of s.querySelectorAll('video')) if (!v.paused && !v.ended) await new Promise(r => v.addEventListener('ended', r, { once: true }));
+    await sleep(GAP_AFTER);
+    $('subtitles').textContent = '';
+  }
+
+  $('film-start').addEventListener('click', async () => {
+    document.body.classList.add('playing');
+    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    for (let i = 0; i < slides.length; i++) await playSlide(i);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

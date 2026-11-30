@@ -1,0 +1,5 @@
+Steve, buried under tickets, has a thought.
+
+"There has to be a lazier way."
+
+Not a way to skip testing. A way to make testing happen without him clicking through the app forty times.

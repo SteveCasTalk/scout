@@ -1,0 +1,9 @@
+The fox works in a loop.
+
+Observe: read the current screen.
+
+Choose: a decision model called Jev picks one operation and one target from a numbered list.
+
+Act: Scout looks at the screen again, makes sure the target is still there, and only then taps.
+
+Then the loop starts over, until the goal is reached, or the fox knows it can't be.

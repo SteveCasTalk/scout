@@ -1,0 +1,7 @@
+So now, before Steve opens a pull request,
+
+the fox has already walked the feature.
+
+The PR comes with evidence: a result, a step by step trace, screenshots, and, when it's switched on, a screen recording.
+
+Lazy Steve, it turns out, is very good at attaching proof.

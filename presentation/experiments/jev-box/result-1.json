@@ -1,0 +1,174 @@
+{
+  "model": "jev-1.14.0",
+  "latency_ms": 513,
+  "usage": {
+    "input_tokens": 3524,
+    "output_tokens": 130
+  },
+  "image": {
+    "sent": "/private/tmp/claude-501/-Users-phucnguyen--claude-spares-spare-8KTtcF/4632f363-7579-475a-bbbc-15bc29b26261/scratchpad/jev_box/verify-email.jpg",
+    "original_px": [
+      1290,
+      2796
+    ]
+  },
+  "answers": {
+    "email_field_present": {
+      "noul": 0.99
+    },
+    "password_field_present": {
+      "noul": 0.02
+    },
+    "agree_button_enabled": {
+      "noul": 0.02
+    },
+    "email_field_box": {
+      "confidence": 0.93,
+      "box": {
+        "top": 0.4,
+        "bottom": 0.47,
+        "left": 0.08,
+        "right": 0.92
+      },
+      "tap_px": [
+        645,
+        1216
+      ],
+      "tap_pt_3x": [
+        215,
+        405
+      ],
+      "box_px": [
+        103,
+        1118,
+        1187,
+        1314
+      ]
+    },
+    "agree_button_box": {
+      "confidence": 0.93,
+      "box": {
+        "top": 0.88,
+        "bottom": 0.94,
+        "left": 0.05,
+        "right": 0.94
+      },
+      "tap_px": [
+        639,
+        2544
+      ],
+      "tap_pt_3x": [
+        213,
+        848
+      ],
+      "box_px": [
+        64,
+        2460,
+        1213,
+        2628
+      ]
+    },
+    "back_button_box": {
+      "confidence": 0.88,
+      "box": {
+        "top": 0.08,
+        "bottom": 0.12,
+        "left": 0.04,
+        "right": 0.16
+      },
+      "tap_px": [
+        129,
+        280
+      ],
+      "tap_pt_3x": [
+        43,
+        93
+      ],
+      "box_px": [
+        52,
+        224,
+        206,
+        336
+      ]
+    },
+    "password_field_box": {
+      "confidence": 0.17,
+      "box": {
+        "top": 0.43,
+        "bottom": 0.46,
+        "left": 0.05,
+        "right": 0.91
+      },
+      "tap_px": [
+        619,
+        1244
+      ],
+      "tap_pt_3x": [
+        206,
+        415
+      ],
+      "box_px": [
+        64,
+        1202,
+        1174,
+        1286
+      ]
+    }
+  },
+  "request": {
+    "model": "jev-latest",
+    "state": {
+      "screen": "b1d96fcb-6270-476f-bafd-2fb04f2b18d0",
+      "app": "Twomi (iOS) sign-in flow, phone screenshot"
+    },
+    "assets": {
+      "b1d96fcb-6270-476f-bafd-2fb04f2b18d0": {
+        "type": "image",
+        "format": "jpg",
+        "data_base64": "<verify-email.jpg>"
+      }
+    },
+    "questions": {
+      "email_field_present": {
+        "type": "noul",
+        "instructions": "Is there a text input field for typing an email address on `screen`?",
+        "criteria": {
+          "true": "An empty or filled text box where the user types their email address is visible.",
+          "false": "The screen has no text box for entering an email address."
+        }
+      },
+      "password_field_present": {
+        "type": "noul",
+        "instructions": "Is there a text input field for typing a password on `screen`?",
+        "criteria": {
+          "true": "A text box for entering a password is visible.",
+          "false": "The only text box on the screen is for an email address, or there is none."
+        }
+      },
+      "agree_button_enabled": {
+        "type": "noul",
+        "instructions": "Does the \"Agree and Continue\" button on `screen` look enabled?",
+        "criteria": {
+          "true": "The button is drawn in a solid, high-contrast color that invites a tap.",
+          "false": "The button is drawn faded or greyed out, as when a form is not complete yet."
+        }
+      },
+      "email_field_box": {
+        "type": "box",
+        "instructions": "Where is the text input field for typing an email address on `screen`?"
+      },
+      "agree_button_box": {
+        "type": "box",
+        "instructions": "Where is the \"Agree and Continue\" button on `screen`?"
+      },
+      "back_button_box": {
+        "type": "box",
+        "instructions": "Where is the round back-arrow button on `screen`?"
+      },
+      "password_field_box": {
+        "type": "box",
+        "instructions": "Where is the text input field for typing a password on `screen`?"
+      }
+    }
+  }
+}

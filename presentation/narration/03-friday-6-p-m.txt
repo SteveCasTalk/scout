@@ -1,0 +1,15 @@
+It's Friday, six p.m. Steve's feature works on his phone.
+
+He hits merge.
+
+And then the tickets start falling.
+
+A password manager popup covers the login button.
+
+A notification permission prompt eats the first tap.
+
+A consent screen nobody remembered.
+
+And a layout that only breaks on iPhone.
+
+None of these are hard bugs. They're just bugs nobody looked for.

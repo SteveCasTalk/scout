@@ -1,0 +1,9 @@
+The fox also has manners.
+
+It will not tap buy, subscribe, transfer, or delete account.
+
+It stops at consent and legal screens and waits for a human.
+
+It stays inside your app and won't wander into another one.
+
+Testing should never cost real money.
