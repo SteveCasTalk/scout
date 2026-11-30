@@ -55,6 +55,28 @@ def discover_ios() -> list[dict]:
     return devices
 
 
+KEYBOARD_DISMISS_KEYS = ('Done', 'Hide keyboard', 'Dismiss keyboard')
+SINGLE_LINE_FIELDS = {'XCUIElementTypeTextField', 'XCUIElementTypeSecureTextField'}
+
+
+def keyboard_keys(xml: str) -> set[str]:
+    """Identifiers and labels of the keys on the visible keyboard."""
+    keys = set()
+    for keyboard in ET.fromstring(xml).iter():
+        if keyboard.get('type', keyboard.tag) != 'XCUIElementTypeKeyboard' or keyboard.get('visible') == 'false':continue
+        for node in keyboard.iter():
+            if node.get('type', node.tag) in {'XCUIElementTypeKey', 'XCUIElementTypeButton'}:
+                keys.update(value for value in (node.get('name', ''), node.get('label', '')) if value)
+    return keys
+
+
+def dismiss_keys(keys: set[str], field_class: str) -> list[str]:
+    """Keys that close the keyboard without changing the text: a Done/Hide key, else Return for a single-line field."""
+    names = [key for key in KEYBOARD_DISMISS_KEYS if key in keys]
+    if not names and 'Return' in keys and field_class in SINGLE_LINE_FIELDS:names = ['Return']
+    return names
+
+
 class AppiumIOSDevice(AppiumAndroidDevice):
     """Share transport and polling primitives, with no Android command fallback."""
     backend = 'appium'
@@ -199,12 +221,23 @@ class AppiumIOSDevice(AppiumAndroidDevice):
     def suppress_credential_prompts(self):return nullcontext()
     def suppress_notification_prompt(self, package):return nullcontext()
 
-    def hide_keyboard(self):
-        if self._call(lambda driver: driver.is_keyboard_shown()):
-            # Some custom keyboards cannot be dismissed. Keep their observed UI
-            # rather than turning a keyboard-dismiss failure into navigation.
-            try:self._call(lambda driver: driver.hide_keyboard())
-            except DeviceError:pass
+    def hide_keyboard(self, field=None):
+        """Close the keyboard with a key it actually shows, so it stops covering the screen's controls.
+
+        WebDriverAgent only taps keys named in the request, and Appium's default name ('done') misses the plain
+        Return keyboard, which then stays open over buttons such as Log in. Keys are matched by their stable
+        identifier ('Return' whatever the keyboard language). Return is used only for the single-line field just
+        typed into: in a text view it would add a line break instead of closing the keyboard.
+        """
+        if not self._call(lambda driver: driver.is_keyboard_shown()):return
+        try:keys = keyboard_keys(self._call(lambda driver: driver.page_source))
+        except (DeviceError, ET.ParseError):return
+        names = dismiss_keys(keys, field.class_name if field is not None else '')
+        # Some custom keyboards cannot be dismissed. Keep their observed UI
+        # rather than turning a keyboard-dismiss failure into navigation.
+        if not names:return
+        try:self._call(lambda driver: driver.execute_script('mobile: hideKeyboard', {'keys': names}))
+        except DeviceError:pass
 
     def back(self):
         screen = self.observe()
@@ -236,8 +269,12 @@ class AppiumIOSDevice(AppiumAndroidDevice):
             if node.get('visible') == 'false':continue
             editable = kind in fields
             password = kind == 'XCUIElementTypeSecureTextField'
-            label = node.get('label', '') or node.get('name', '')
+            placeholder = node.get('placeholderValue', '') if editable else ''
+            label = node.get('label', '') or node.get('name', '') or placeholder
             value = node.get('value', '')
+            # XCUITest reports an empty field's placeholder as its value. Treat it as empty, so a blank password
+            # field never looks already filled (Jev then backs out instead of typing).
+            if placeholder and value == placeholder:value = ''
             # Editable values never enter public screen text; credential screens
             # are additionally withheld by the Agent's evidence guard.
             if not editable:

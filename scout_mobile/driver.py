@@ -435,7 +435,9 @@ class DriverSession:
             field_element, _ = self._focused_field(element, screen)
             if credential is not None:self.agent.credential_used = True
             self.device.type_text(field_element, value)
-            self._hide_keyboard()
+            # iOS picks a key the keyboard actually shows; Android checks the IME first so Back never navigates.
+            if self.platform == 'iOS':self.device.hide_keyboard(field_element)
+            else:self._hide_keyboard()
         reply = self._dispatch('TYPE_TEXT', screen, entry, act)
         if credential is None:self.typed_texts.append(text)
         return reply

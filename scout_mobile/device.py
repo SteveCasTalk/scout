@@ -493,7 +493,7 @@ class AndroidDevice:
     def terminate(self, package: str) -> None:
         self.command('shell', 'am', 'force-stop', package)
 
-    def hide_keyboard(self) -> None:
+    def hide_keyboard(self, field: Element | None = None) -> None:
         self.back()
 
     def back(self) -> None:

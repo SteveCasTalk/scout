@@ -202,3 +202,68 @@ class IOSRunnerTests(unittest.TestCase):
                 result=agent.run()
             self.assertEqual(result['status'],'Blocked')
             selector.assert_not_called()
+
+
+def keyboard(*keys):
+    """A visible keyboard as XCUITest reports it: keys carry a stable name and a localized label."""
+    inner = ''.join(f'<XCUIElementTypeKey type="XCUIElementTypeKey" name={quoteattr(name)} label={quoteattr(label)} visible="true"/>' for name, label in keys)
+    return f'<XCUIElementTypeKeyboard type="XCUIElementTypeKeyboard" visible="true"><XCUIElementTypeOther type="XCUIElementTypeOther">{inner}</XCUIElementTypeOther></XCUIElementTypeKeyboard>'
+
+
+class IOSKeyboardDismissTests(unittest.TestCase):
+    """After typing, the keyboard must close so it stops covering buttons such as Log in."""
+
+    def typed(self, field_kind, *keys):
+        d = device(node(field_kind, 'Password'), keyboard(*keys))
+        d.driver.is_keyboard_shown.return_value = True
+        field = d.observe().elements[0]
+        d.hide_keyboard(field)
+        return d.driver.execute_script
+
+    def test_plain_return_keyboard_closes_with_return_on_a_single_line_field(self):
+        # The live iPhone keyboard: Return is labeled "Nhập" in Vietnamese, but its name stays "Return".
+        call = self.typed('SecureTextField', ('q', 'q'), ('Return', 'Nhập'))
+        call.assert_called_once_with('mobile: hideKeyboard', {'keys': ['Return']})
+
+    def test_done_key_is_preferred_over_return(self):
+        call = self.typed('TextField', ('Return', 'Return'), ('Done', 'Done'))
+        call.assert_called_once_with('mobile: hideKeyboard', {'keys': ['Done']})
+
+    def test_text_view_never_gets_a_return_that_would_add_a_line_break(self):
+        call = self.typed('TextView', ('Return', 'return'))
+        call.assert_not_called()
+
+    def test_hidden_keyboard_is_left_alone(self):
+        d = device(node('TextField', 'Email'))
+        d.driver.is_keyboard_shown.return_value = False
+        d.hide_keyboard(d.observe().elements[0])
+        d.driver.execute_script.assert_not_called()
+
+    def test_a_failed_dismiss_does_not_fail_the_typed_step(self):
+        d = device(node('TextField', 'Email'), keyboard(('Return', 'Return')))
+        d.driver.is_keyboard_shown.return_value = True
+        d.driver.execute_script.side_effect = DeviceError('Did not know how to dismiss the keyboard.')
+        d.hide_keyboard(d.observe().elements[0])  # no exception
+
+
+class IOSPlaceholderTests(unittest.TestCase):
+    """XCUITest reports an empty field's placeholder as its value and as a separate placeholderValue."""
+
+    def test_empty_password_field_is_not_reported_as_filled(self):
+        d = device(node('SecureTextField', 'Password', value='Enter your password', placeholderValue='Enter your password'))
+        self.assertEqual(d.observe().elements[0].value, '')
+
+    def test_typed_value_is_kept(self):
+        d = device(node('TextField', 'Email', value='person@example.test', placeholderValue='Enter your email'))
+        self.assertEqual(d.observe().elements[0].value, 'person@example.test')
+
+    def test_unlabeled_field_is_named_by_its_placeholder(self):
+        # A custom field (JVFloatLabeledTextField) with no accessibility label, as in the Twomi sign-in screens.
+        d = device(node('TextField', '', value='Enter your email', placeholderValue='Enter your email'))
+        field = d.observe().elements[0]
+        self.assertEqual(field.label, 'Enter your email')
+        self.assertEqual(field.value, '')
+
+
+if __name__ == '__main__':
+    unittest.main()

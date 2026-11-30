@@ -165,7 +165,7 @@ class PerformAction(Node):
                 else:device.type_text(ctx.target,ctx.text_value)
                 # The Samsung IME covers the submit control while editing.
                 # Close it before the next observation so locators refer to tappable UI.
-                if op=='TYPE_TEXT':device.hide_keyboard()
+                if op=='TYPE_TEXT':device.hide_keyboard(ctx.target)
             phases['device_action_ms']=max(0,ctx.ms_since(ctx.action_started)-phases.get('host_input_pause_ms',0))
             return None
         started=time.perf_counter()
