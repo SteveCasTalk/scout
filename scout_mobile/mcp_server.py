@@ -43,7 +43,7 @@ mcp = FastMCP(PRODUCT_NAME, instructions=skill_import.INSTRUCTIONS)
 DEFAULT_PACKAGE = "com.wallet.walkthedog.uat"
 CASE_FIELDS = ("id", "revision", "goal", "steps", "expected")
 from .evidence import inventory as evidence_inventory, allowed as evidence_allowed
-EVIDENCE_FILES = {"result.json", "trace.json", "jev-output.json", "run-verification.json", "sandbox.json", "execution-evidence.json"}
+EVIDENCE_FILES = {"result.json", "trace.json", "jev-output.json", "run-verification.json", "sandbox.json", "execution-evidence.json", "design-comparison.json"}
 PENDING_MCP_RUNS: dict[str, dict[str, Any]] = {}
 PENDING_MCP_RUNS_LOCK = RLock()
 PENDING_MCP_RUN_TTL = 20 * 60
@@ -1445,6 +1445,41 @@ def record_run_verification(run_id: str, status: str, reason: str, evidence: lis
     path = directory / "run-verification.json"
     path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"run_id": run_id, "verification": record, "file": path.name}
+
+
+@mcp.tool()
+def list_design_screens(design: str) -> dict[str, Any]:
+    """List the phone screens (data-screen-label) and clickable flow or demo-state labels of a Claude Design prototype
+    export (.dc.html). Renders it in the local Google Chrome; nothing leaves this machine."""
+    from . import design_reference
+    return design_reference.list_screens(design)
+
+
+@mcp.tool(structured_output=False)  # Text plus two images: plain content, not a structured result.
+def prepare_design_comparison(run_id: str, screenshot: str, design: str, screen: str = '', clicks: list[str] | None = None,
+                              criteria: list[dict[str, str]] | None = None) -> list[Any]:
+    """Pair a run screenshot (NNN.png) with a design reference for you, the host model, to compare visually.
+    `design` is a PNG/JPEG, or a Claude Design export (.dc.html) rendered in the local Chrome: `clicks` presses flow or
+    demo-state labels first, and `screen` captures the phone screen whose data-screen-label is (or starts with) it.
+    Returns the checklist, then the app screenshot, then the design image. Look at both images, then call
+    record_design_comparison with one verdict per criterion. Default criteria: same_screen, layout, copy, controls,
+    visual_style. Nothing is sent to an external model; the design image is saved as design-NN.png evidence."""
+    from . import design_reference
+    directory = _run_directory(run_id)
+    comparison = design_reference.prepare(directory, screenshot, design, screen, clicks, criteria)
+    packet = {'run_id': run_id, **comparison, 'next': 'Compare the two images below, then call record_design_comparison.'}
+    return [json.dumps(packet, ensure_ascii=False, indent=1),
+            Image(data=(directory / screenshot).read_bytes(), format='png'),
+            Image(data=(directory / comparison['design']['image']).read_bytes(), format='png')]
+
+
+@mcp.tool()
+def record_design_comparison(run_id: str, comparison_id: str, verdicts: list[dict[str, Any]], summary: str = '') -> dict[str, Any]:
+    """Record your visual verdicts for a prepared design comparison: one {"id", "verdict": match | deviation |
+    not_comparable, "explanation"} per criterion. Overall is deviation if any criterion deviates, match if all match,
+    otherwise inconclusive. Stored in design-comparison.json as an independent assessment; the run status is unchanged."""
+    from . import design_reference
+    return design_reference.record(_run_directory(run_id), comparison_id, verdicts, summary)
 
 
 @mcp.tool()

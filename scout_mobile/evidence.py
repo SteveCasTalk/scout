@@ -2,7 +2,7 @@
 import json
 import re
 
-FILES={'result.json','trace.json','jev-output.json','run-verification.json','sandbox.json','execution-evidence.json'}
+FILES={'result.json','trace.json','jev-output.json','run-verification.json','sandbox.json','execution-evidence.json','design-comparison.json'}
 
 def declared_media(folder):
     try:
@@ -11,7 +11,7 @@ def declared_media(folder):
     except (OSError,ValueError,TypeError,KeyError):return set()
 
 def allowed(folder,name):
-    if name not in FILES and not re.fullmatch(r'\d{3}\.png|screen-recording-\d+\.mp4',name) and name not in declared_media(folder):return False
+    if name not in FILES and not re.fullmatch(r'\d{3}\.png|design-\d{2}\.png|screen-recording-\d+\.mp4',name) and name not in declared_media(folder):return False
     path=folder/name
     return not path.is_symlink() and path.is_file() and path.resolve().parent==folder.resolve() and (name not in declared_media(folder) or path.stat().st_size<=25_000_000)
 

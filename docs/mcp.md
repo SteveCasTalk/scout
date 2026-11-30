@@ -399,6 +399,31 @@ or a credential prompt.
 - Driver mode does not change Android autofill or notification settings. A recognized save-password sheet is
   dismissed the same way runs dismiss it.
 
+## Design comparison (judged by the host model)
+
+Scout pairs a run screenshot with a design reference and hands the visual judgment to the MCP host model.
+Nothing is sent to an external model.
+
+| Tool | What it does |
+|---|---|
+| `list_design_screens` | Lists the phone screens (`data-screen-label`) and clickable flow or demo-state labels of a Claude Design export (`*.dc.html`). |
+| `prepare_design_comparison` | Pairs a run screenshot (`NNN.png`) with a design and returns a checklist, the app screenshot and the design image. |
+| `record_design_comparison` | Stores the host model's verdict per criterion in `design-comparison.json`. |
+
+- **Design references.** A PNG or JPEG, or a Claude Design export: the `.dc.html` with its `support.js`,
+  `assets/` and `_ds/` beside it, as exported. Scout renders an export in the locally installed Google Chrome
+  (`SCOUT_CHROME_PATH` overrides the path), driven over its DevTools pipe with no extra packages. The export
+  folder is served on 127.0.0.1 only, in a throwaway browser profile. `clicks` presses flow or demo-state labels
+  first; `screen` captures the phone screen whose `data-screen-label` is, or starts with, that text (e.g. `V4`).
+  The rendered design is saved as `design-NN.png` evidence next to the run's screenshots.
+- **Criteria.** Default: `same_screen`, `layout`, `copy`, `controls`, `visual_style`. Pass your own (1–12, each
+  `{"id", "question"}`) to focus on what the ticket changes. User content (names, avatars, counts, dates,
+  thumbnails, video frames) is not a deviation; device chrome and the design canvas are ignored.
+- **Verdicts.** One per criterion: `match`, `deviation` or `not_comparable`, each with an explanation that
+  names the element. Overall is `deviation` if any criterion deviates, `match` if all match, otherwise
+  `inconclusive`. This is an independent assessment by the host model: it is recorded beside the run and
+  never changes the run's status.
+
 ## iOS
 
 Use `list_ios_devices`, then `run_mobile_test_from_prompt` with `platform="iOS"`

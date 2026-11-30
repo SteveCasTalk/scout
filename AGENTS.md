@@ -112,6 +112,11 @@ mobile testing workflow for this repository.
   request, poll until terminal status before reusing the device. Inspect the
   session after an uncertain start response; reuse the same `request_id` for
   an identical retry and a fresh ID for an intentional new execution.
+- To compare the app with a Claude Design prototype or design image, take the screenshot in a run
+  or driver session, use `list_design_screens` to find the matching screen, then
+  `prepare_design_comparison` and look at both images before `record_design_comparison`. Judge
+  structure, copy, control states and style, not user data. It is your independent assessment,
+  never Scout's verdict; name the element for every deviation.
 - Use `prepare_run_verification`, inspect the referenced safe screenshots,
   then `record_run_verification` for an independent assessment. Export evidence
   with `list_run_evidence`, `get_run_evidence`, or `export_run_evidence_bundle`. Use
