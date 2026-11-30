@@ -117,6 +117,10 @@ mobile testing workflow for this repository.
   `prepare_design_comparison` and look at both images before `record_design_comparison`. Judge
   structure, copy, control states and style, not user data. It is your independent assessment,
   never Scout's verdict; name the element for every deviation.
+- `draft_checkpoints_from_design` only suggests checkpoints from a prototype screen. A human must review
+  the drafts before they are saved: drop user data and copy the app need not show, delete `source`, promote
+  at least one to required, keep at most 12, then save with `create_test_case` or `update_test_case`. Never
+  save drafts unreviewed, and confirm them against an on-device run.
 - Use `prepare_run_verification`, inspect the referenced safe screenshots,
   then `record_run_verification` for an independent assessment. Export evidence
   with `list_run_evidence`, `get_run_evidence`, or `export_run_evidence_bundle`. Use

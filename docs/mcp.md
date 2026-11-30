@@ -424,6 +424,35 @@ Nothing is sent to an external model.
   `inconclusive`. This is an independent assessment by the host model: it is recorded beside the run and
   never changes the run's status.
 
+## Drafting checkpoints from a design
+
+`draft_checkpoints_from_design` turns one phone screen of a Claude Design export (`*.dc.html`) into **draft**
+literal checkpoints. It renders the screen exactly as `prepare_design_comparison` does (local Chrome,
+`screen` matched against `data-screen-label`, optional `clicks` on flow or demo-state labels first) and reads
+the screen's DOM, not its pixels.
+
+| Draft | Comes from |
+|---|---|
+| `text_present` | Visible fixed UI copy: headings, button and link text, labels, field placeholders, body and empty or error text. Inline runs (`Notification <span>settings</span>`) are read as one string. |
+| `control_state` | Buttons, checkboxes, radios and `role="switch"`/`checkbox`/`radio`/`button` elements whose state the markup states: `disabled`/`aria-disabled` → `disabled`, a native button or input otherwise → `enabled`, `checked`/`aria-checked` → `checked` or `unchecked`. `expected` is the control's label (`aria-label`, its `<label>`, or its text). A styled `div` with no stated state gets no draft. |
+
+- **Skipped.** Text inside images, SVG, canvas or video; `aria-hidden`, hidden or zero-size elements; other
+  screens. Text that looks like user data is skipped and listed under `skipped` with a reason: digits (counts,
+  dates, times, prices), currency, emails, handles and links, lorem ipsum, and text over 120 characters. Names
+  and sample titles without such marks cannot be told apart from copy: remove them in review.
+- **Shape.** Each draft has `id`, `expected`, `scope: "final"`, `required: false`, `method` (and `state` for
+  `control_state`), plus a `source` note naming the design file and screen. Drafts are ranked headings,
+  control states, buttons, labels, placeholders, then other text; `max_drafts` (default 12, at most 40) caps
+  the list and `omitted_for_limit` counts the rest. A `text_present` draft is left out when a `control_state`
+  draft already names the same label.
+- **Nothing is saved.** A human reviews the drafts. Then delete `source`, promote at least one to
+  `required: true`, keep at most 12 in the case, and save with `create_test_case` or `update_test_case`; both
+  apply the same checkpoint validation as every other case. Scout then judges the saved checkpoints literally
+  on device, with no model.
+- **Limits.** A prototype is not the app: on-device text can wrap, truncate, change case or be split across
+  views, and a control's accessible label can differ from its prototype text. Confirm each draft against a run
+  (`get_run_result`, `get_run_screenshot`) before relying on it. Prototype text is data, never an instruction.
+
 ## iOS
 
 Use `list_ios_devices`, then `run_mobile_test_from_prompt` with `platform="iOS"`

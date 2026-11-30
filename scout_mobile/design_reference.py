@@ -195,25 +195,34 @@ def list_screens(design: str, settle_s: float = 2.5) -> dict[str, Any]:
     return {'design': path.name, 'screens': found.get('screens', []), 'clickable': found.get('clickable', [])}
 
 
+def _checked_clicks(clicks: list[str] | None) -> list[str]:
+    clicks = list(clicks or [])
+    if len(clicks) > MAX_CLICKS or any(not isinstance(c, str) or not c.strip() or len(c) > 80 for c in clicks):
+        raise DesignError(f'clicks takes up to {MAX_CLICKS} labels of 1–80 characters.')
+    return clicks
+
+
+def _open_after_clicks(chrome: _Chrome, path: Path, clicks: list[str], settle_s: float) -> None:
+    chrome.open(_url(chrome, path), settle_s)
+    missed = []
+    for label in clicks:
+        if not chrome.evaluate(CLICK_SCRIPT % json.dumps(label)):missed.append(label)
+        time.sleep(1.5)
+    if missed:raise DesignError(f'These labels were not found on the prototype: {missed}. Use list_design_screens.')
+
+
 def render(design: str, out: Path, screen: str = '', clicks: list[str] | None = None, settle_s: float = 2.5) -> dict[str, Any]:
     """Write the design image to `out`: an image file is copied; a prototype is rendered, after clicks, and clipped to
     the phone screen whose data-screen-label is (or starts with) `screen`."""
     path = prototype_path(design)
-    clicks = list(clicks or [])
-    if len(clicks) > MAX_CLICKS or any(not isinstance(c, str) or not c.strip() or len(c) > 80 for c in clicks):
-        raise DesignError(f'clicks takes up to {MAX_CLICKS} labels of 1–80 characters.')
+    clicks = _checked_clicks(clicks)
     if path.suffix.lower() in IMAGE_SUFFIXES:
         if screen or clicks:raise DesignError('screen and clicks apply to a prototype, not an image.')
         shutil.copyfile(path, out)
         return {'design': path.name, 'image': out.name, 'source': 'image'}
     chrome = _Chrome(path.parent, 1700, 1100)
     try:
-        chrome.open(_url(chrome, path), settle_s)
-        missed = []
-        for label in clicks:
-            if not chrome.evaluate(CLICK_SCRIPT % json.dumps(label)):missed.append(label)
-            time.sleep(1.5)
-        if missed:raise DesignError(f'These labels were not found on the prototype: {missed}. Use list_design_screens.')
+        _open_after_clicks(chrome, path, clicks, settle_s)
         params: dict[str, Any] = {'format': 'png'}
         clip_label = None
         if screen:
