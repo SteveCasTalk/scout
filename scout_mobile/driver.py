@@ -27,6 +27,7 @@ from threading import Lock, RLock
 from typing import Any
 
 from .agent import Agent, RunConfig
+from .checkpoints import CONTROL_STATES, control_state, validate_checkpoints
 from .config import ROOT, named_account
 from .device import DeviceError, Element, Screen, TargetCovered
 from .execution_runtime import ExecutionBlocked, check_text_entry
@@ -58,9 +59,15 @@ DISMISS_LABEL = re.compile(r"(?:close(?: sheet)?|cancel|not now|skip|dismiss|don
 # Paywalls spend tickets, coins or money without saying "buy": upgrade/unlock-style controls, and a bare
 # "View now"-style call to action on a screen that shows exclusive or paid content.
 PAYWALL_ACTION = re.compile(r"\b(?:unlock|upgrade|go premium|see plans|top[ -]?up|recharge|redeem|(?:get|buy) (?:tickets?|coins?))\b", re.I)
-PAYWALL_CTA = re.compile(r"^\s*(?:view now|watch now|unlock now|join now|get access)\s*$", re.I)
+PAYWALL_CTA = re.compile(r"^\s*(?:view now|view more|watch now|unlock now|join now|get access)\s*$", re.I)
 PAYWALL_CONTEXT = re.compile(r"\b(?:exclusive|tickets?|premium|members? only|membership|paid|price|coins?)\b", re.I)
 REPLY_DETAILS = frozenset({'full', 'changes'})
+# In-session checks use the checkpoint methods that need no model, so a session can end with a real verdict.
+CHECK_METHODS = frozenset({'text_present', 'text_absent', 'control_state'})
+CHECK_ID = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
+MAX_CHECKS = 12
+MAX_BATCH = 20
+BATCH_OPS = frozenset({'tap', 'type', 'clear', 'swipe', 'back', 'wait', 'check', 'snapshot', 'find'})
 
 
 class DriverError(Exception):
@@ -122,6 +129,7 @@ class DriverSession:
             raise DriverError('INVALID_ARGS', 'reply_detail must be full or changes.', retry='never')
         self.reply_detail = reply_detail
         self.last_snapshot: Snapshot | None = None
+        self.checks: dict[str, dict[str, Any]] = {}
         # The account comes from the prompt (this session only), a named local account, or the default
         # SCOUT_TEST_EMAIL / SCOUT_TEST_PASSWORD, in that order. It is typed only through credential=email|password.
         try:email, password = validate_prompt_account(test_email, test_password)
@@ -192,9 +200,16 @@ class DriverSession:
         if self.ended is not None:return self.ended
         result: dict[str, Any] = {}
         try:
-            self.agent.stop_code = 'exploration_only'
-            note = f'Driver-mode exploration session: {self.actions} host-chosen action(s). {reason} This is exploration evidence, not a test verdict.'
-            try:result = self.agent.write_result('Inconclusive', note, None)
+            if self.checks:
+                # Checks are the session's assertions: the verdict comes from their latest results, like checkpoints.
+                note = (f'Driver-mode session: {self.actions} host-chosen action(s) and {len(self.checks)} check(s) evaluated by Scout '
+                        f'on the device screen. {reason} Actions were chosen by the MCP host; the checks are literal text and control-state checks.')
+                status = 'Passed'
+            else:
+                self.agent.stop_code = 'exploration_only'
+                note = f'Driver-mode exploration session: {self.actions} host-chosen action(s). {reason} This is exploration evidence, not a test verdict.'
+                status = 'Inconclusive'
+            try:result = self.agent.write_result(status, note, None)
             except (DeviceError, OSError, ValueError) as exc:result = {'status': 'Execution error', 'notes': f'Result could not be written: {exc}'}
         finally:
             self.agent.close_evidence()
@@ -205,7 +220,9 @@ class DriverSession:
         if self.platform == 'Android':
             typed = self.typed_path()
         self.ended = {'session_id': self.id, 'run_id': self.run_id, 'status': result.get('status'), 'reason_code': result.get('reason_code'),
-                      'actions': self.actions, 'steps': len(self.agent.history), 'typed_path': typed}
+                      'actions': self.actions, 'steps': len(self.agent.history), 'typed_path': typed,
+                      'checks': [{key: verdict.get(key) for key in ('id', 'method', 'expected', 'state', 'required', 'verdict', 'reason', 'attempts') if key in verdict}
+                                 for verdict in self.agent.checkpoint_verdicts.values()]}
         return self.ended
 
     def typed_path(self) -> dict[str, Any]:
@@ -217,6 +234,10 @@ class DriverSession:
                 draft['review'].append(f"Step {entry['step']}: acted in {entry['foreground']}; declare it under external_flows before this path can run.")
             if entry.get('twins', 1) > 1:
                 draft['review'].append(f"Step {entry['step']}: {entry.get('label')!r} had {entry['twins']} identical controls on screen; its selector is ambiguous until you narrow it.")
+        if self.checks:
+            # The session's checks become the case's checkpoints; replays evaluate them the same literal way.
+            draft['checkpoints'] = list(self.checks.values())
+            draft['review'].append('The session checks are included as checkpoints (during_run). Make the ones that must hold at the end final.')
         return draft
 
     # ----- observation -----------------------------------------------------------------------------------------
@@ -414,12 +435,16 @@ class DriverSession:
         recorded = self._record(entry, before, after)
         previous = self.last_snapshot
         snapshot = self._take(after, self.device.foreground())
+        return {'step': recorded['step'], 'page_changed': recorded['page_changed'], 'screenshot': recorded['screenshot'],
+                'snapshot': self._reply_snapshot(previous, snapshot)}
+
+    def _reply_snapshot(self, previous: Snapshot | None, snapshot: Snapshot) -> dict[str, Any]:
         data = self._snapshot_data(snapshot)
         if self.reply_detail == 'changes':
             # When most of the screen changed, listing every removed control costs more than the screen itself.
             changes = self._changes_data(previous, snapshot)
             if len(json.dumps(changes, ensure_ascii=False)) < len(json.dumps(data, ensure_ascii=False)):data = changes
-        return {'step': recorded['step'], 'page_changed': recorded['page_changed'], 'screenshot': recorded['screenshot'], 'snapshot': data}
+        return data
 
     def _element_entry(self, operation: str, element: Element, screen: Screen, ref: str) -> dict[str, Any]:
         twins = sum(identity(other) == identity(element) for other in screen.elements)
@@ -590,6 +615,136 @@ class DriverSession:
                                       details={'waited_ms': waited, 'polls': polls}, snapshot=data)
                 return {'waited_ms': waited, 'polls': polls, 'snapshot': data}
             time.sleep(poll_ms / 1000)
+
+    def check(self, check_id: str, method: str, expected: str, state: str | None = None, required: bool = True,
+              context_text: str = '', timeout_ms: int = 0, poll_ms: int = 250) -> dict[str, Any]:
+        """Scout judges one literal condition on a fresh screen and records it as a checkpoint verdict.
+
+        text_present / text_absent: case-insensitive substring of the screen text (control labels are not screen text).
+        control_state: the one control whose label is exactly `expected` is enabled, disabled, checked or unchecked.
+        context_text, when given, must be on screen for the check to count; otherwise the verdict is not_observable.
+        With timeout_ms, Scout polls until the condition holds or time runs out, then judges the last observation.
+        """
+        if self.ended is not None:raise DriverError('SESSION_ENDED', 'This session has ended.', 'Start a new session.', retry='never')
+        if not isinstance(check_id, str) or not CHECK_ID.fullmatch(check_id):
+            raise DriverError('INVALID_ARGS', 'id must be 1–40 letters, digits, underscores or hyphens.', retry='never')
+        if method not in CHECK_METHODS:
+            raise DriverError('INVALID_ARGS', 'method must be text_present, text_absent or control_state.', retry='never')
+        if not isinstance(expected, str) or not expected.strip() or len(expected) > 1000:
+            raise DriverError('INVALID_ARGS', 'expected must be 1–1000 characters.', retry='never')
+        if (method == 'control_state') != (state is not None) or (state is not None and state not in CONTROL_STATES):
+            raise DriverError('INVALID_ARGS', 'control_state needs state enabled, disabled, checked or unchecked; other methods take no state.', retry='never')
+        if type(required) is not bool or not isinstance(context_text, str) or len(context_text) > 240:
+            raise DriverError('INVALID_ARGS', 'required must be true or false and context_text at most 240 characters.', retry='never')
+        if not 0 <= timeout_ms <= 30000 or not 50 <= poll_ms <= 5000:
+            raise DriverError('INVALID_ARGS', 'timeout_ms must be 0–30000 and poll_ms 50–5000.', retry='never')
+        if self.agent.redact(expected) != expected or self.agent.redact(context_text) != context_text:
+            raise DriverError('INVALID_ARGS', 'Checks cannot contain a credential or an email address.', retry='never')
+        definition = {'id': check_id, 'expected': expected.strip(), 'scope': 'during_run', 'required': required, 'method': method,
+                      **({'state': state} if state else {})}
+        if check_id not in self.checks:
+            if len(self.checks) >= MAX_CHECKS:
+                raise DriverError('INVALID_ARGS', f'A session records at most {MAX_CHECKS} checks; re-check an existing id instead.', retry='never')
+            try:validate_checkpoints([*self.checks.values(), definition])
+            except ValueError as exc:raise DriverError('INVALID_ARGS', str(exc), retry='never') from None
+        elif {k: v for k, v in self.checks[check_id].items()} != definition:
+            raise DriverError('INVALID_ARGS', f'Check {check_id!r} was defined differently earlier; use a new id for a different check.', retry='never')
+        deadline = time.monotonic() + timeout_ms / 1000
+        polls = 0
+        while True:
+            screen, foreground = self._fresh()
+            polls += 1
+            verdict, reason, observed = self._judge(definition, screen, foreground, context_text)
+            if verdict == 'satisfied' or time.monotonic() >= deadline:break
+            time.sleep(poll_ms / 1000)
+        entry = self._record({'operation': 'CHECK', 'check_id': check_id, 'method': method, 'label': self.agent.redact(definition['expected'])[:200],
+                              'verdict': verdict}, screen, screen)
+        attempts = self.agent.checkpoint_verdicts.get(check_id, {}).get('attempts', 0) + 1
+        self.checks[check_id] = definition
+        self.agent.checkpoints = list(self.checks.values())
+        self.agent.checkpoint_verdicts[check_id] = {**definition, 'verdict': verdict, 'confidence': 1.0 if verdict in {'satisfied', 'violated'} else 0.0,
+                                                    'reason': reason, 'evidence_steps': [entry['step']], 'observed': observed[:2000], 'attempts': attempts}
+        return {'id': check_id, 'verdict': verdict, 'reason': reason, 'attempts': attempts, 'polls': polls, 'step': entry['step'],
+                'screenshot': entry['screenshot'], 'snapshot': self._reply_snapshot(self.last_snapshot, self._take(screen, foreground))}
+
+    def _judge(self, definition: dict[str, Any], screen: Screen, foreground: str, context_text: str) -> tuple[str, str, str]:
+        text = self.agent.redact(screen.text)
+        if not self._in_app(foreground, screen):
+            return 'not_observable', 'The target app was not in front, so the check could not be judged.', text
+        if context_text and context_text.casefold() not in text.casefold():
+            return 'not_observable', f'The context text {context_text!r} was not on screen, so this is not the screen the check is about.', text
+        if definition['method'] == 'control_state':
+            elements = self.agent.public_screen(screen)['elements']
+            holds = control_state(elements, definition['expected'], definition['state'])
+            observed = json.dumps(elements, ensure_ascii=False)
+            if holds is None:return 'not_observable', 'No single control has exactly that label (or it is not checkable).', observed
+            return ('satisfied' if holds else 'violated'), f'Exact {definition["state"]} check on the observed control.', observed
+        if not text.strip():
+            return 'not_observable', 'Screen text was unavailable.', text
+        found = definition['expected'].casefold() in text.casefold()
+        satisfied = found if definition['method'] == 'text_present' else not found
+        return ('satisfied' if satisfied else 'violated'), 'Literal case-insensitive text check on the observed screen.', text
+
+    def _target_ref(self, step: dict[str, Any]) -> str:
+        """A batch step names its control by `ref`, or by exact `label` or resource `id` on the current screen."""
+        if step.get('ref'):return str(step['ref'])
+        label, resource = step.get('label'), step.get('id')
+        if not label and not resource:raise DriverError('INVALID_ARGS', 'This step needs ref, label or id.', retry='never')
+        screen, foreground = self._fresh()
+        self._require_in_app(screen, foreground)
+        snapshot = self._take(screen, foreground)
+        matches = [e for e in screen.elements if (not label or e.label.casefold() == str(label).casefold()) and (not resource or e.resource_id == resource)]
+        if len(matches) != 1:
+            raise DriverError('STALE_REF' if not matches else 'AMBIGUOUS_TARGET',
+                              f'{len(matches)} controls match {label or resource!r} on the current screen.', 'Use a ref from the attached snapshot.',
+                              details={'reason': 'label_absent' if not matches else 'label_ambiguous'}, snapshot=self._snapshot_data(snapshot))
+        return f'@{snapshot.id}:e{matches[0].index}'
+
+    def batch(self, steps: list[dict[str, Any]], until_text: str | None = None) -> dict[str, Any]:
+        """Run up to MAX_BATCH steps in order, each guarded and recorded like a single call; stop at the first failure,
+        or as soon as `until_text` is on screen. Only the final screen is returned."""
+        if self.ended is not None:raise DriverError('SESSION_ENDED', 'This session has ended.', 'Start a new session.', retry='never')
+        if not isinstance(steps, list) or not 1 <= len(steps) <= MAX_BATCH or not all(isinstance(step, dict) for step in steps):
+            raise DriverError('INVALID_ARGS', f'steps must be a list of 1–{MAX_BATCH} objects.', retry='never')
+        if until_text is not None and (not isinstance(until_text, str) or not until_text.strip() or len(until_text) > 240):
+            raise DriverError('INVALID_ARGS', 'until_text must be 1–240 characters.', retry='never')
+        for index, step in enumerate(steps):
+            if step.get('op') not in BATCH_OPS:
+                raise DriverError('INVALID_ARGS', f'Step {index}: op must be one of {", ".join(sorted(BATCH_OPS))}.', retry='never')
+        start = self.last_snapshot
+        results: list[dict[str, Any]] = []
+        stopped = None
+        for index, step in enumerate(steps):
+            op = step['op']
+            try:
+                if op == 'tap':reply = self.tap(self._target_ref(step))
+                elif op == 'type':reply = self.type(self._target_ref(step), step.get('text'), step.get('credential'))
+                elif op == 'clear':reply = self.clear(self._target_ref(step))
+                elif op == 'swipe':reply = self.swipe(str(step.get('direction', '')), self._target_ref(step) if (step.get('ref') or step.get('label') or step.get('id')) else None)
+                elif op == 'back':reply = self.back()
+                elif op == 'wait':reply = self.wait(step.get('text'), step.get('absent_text'), int(step.get('timeout_ms', 5000)), int(step.get('poll_ms', 250)))
+                elif op == 'check':reply = self.check(step.get('check_id', ''), step.get('method', ''), step.get('expected', ''), step.get('state'),
+                                                      step.get('required', True), step.get('context_text', ''), int(step.get('timeout_ms', 0)), int(step.get('poll_ms', 250)))
+                elif op == 'find':reply = self.find(step.get('query', ''))
+                else:reply = self.snapshot()
+            except DriverError as exc:
+                results.append({'index': index, 'op': op, 'ok': False, 'code': exc.code, 'message': exc.message})
+                exc.details = {**exc.details, 'failed_step': index, 'results': results}
+                if exc.snapshot is None and self.last_snapshot is not None:exc.snapshot = self._snapshot_data(self.last_snapshot)
+                raise
+            except (TypeError, ValueError) as exc:
+                results.append({'index': index, 'op': op, 'ok': False, 'code': 'INVALID_ARGS', 'message': str(exc)[:200]})
+                raise DriverError('INVALID_ARGS', f'Step {index}: {str(exc)[:200]}', retry='never', details={'failed_step': index, 'results': results}) from None
+            summary = {'index': index, 'op': op, 'ok': True}
+            for key in ('step', 'page_changed', 'verdict', 'id', 'matches'):
+                if key in reply:summary[key] = reply[key]
+            results.append(summary)
+            if until_text and self.last_snapshot is not None and until_text.casefold() in self.agent.redact(self.last_snapshot.screen.text).casefold():
+                stopped = 'until_text'
+                break
+        final = self._reply_snapshot(start, self.last_snapshot) if self.last_snapshot is not None else None
+        return {'completed': len(results), 'total': len(steps), 'stopped': stopped or ('all_steps' if len(results) == len(steps) else None),
+                'results': results, 'snapshot': final}
 
     def screenshot(self) -> tuple[str, bytes]:
         if self.ended is not None:raise DriverError('SESSION_ENDED', 'This session has ended.', 'Start a new session.', retry='never')

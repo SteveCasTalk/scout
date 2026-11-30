@@ -1686,6 +1686,34 @@ def mobile_wait(session_id: str, text: str | None = None, absent_text: str | Non
 
 
 @mcp.tool()
+def mobile_check(session_id: str, id: str, method: Literal['text_present', 'text_absent', 'control_state'], expected: str,
+                 state: Literal['enabled', 'disabled', 'checked', 'unchecked'] | None = None, required: bool = True,
+                 context_text: str = '', timeout_ms: int = 0, poll_ms: int = 250) -> dict[str, Any]:
+    """Have Scout judge one condition on a fresh screen and record it as a checkpoint: satisfied, violated or
+    not_observable. No model is used. text_present/text_absent: case-insensitive substring of the screen text
+    (control labels are not screen text). control_state: the one control labeled exactly `expected` is in `state`.
+    context_text: text that proves this is the right screen; when it is missing the verdict is not_observable, so
+    absence on the wrong screen never counts as a failure. timeout_ms polls until the condition holds.
+    Re-checking the same id records a new attempt; the latest verdict counts. A session with checks ends Passed,
+    Failed or Inconclusive from its required checks (at most 12), and they become the typed draft's checkpoints."""
+    from . import driver
+    return driver.call(session_id, 'check', 'check', id, method, expected, state, required, context_text, timeout_ms, poll_ms)
+
+
+@mcp.tool()
+def mobile_batch(session_id: str, steps: list[dict[str, Any]], until_text: str | None = None) -> dict[str, Any]:
+    """Run up to 20 steps in one call. Each step is {"op": ...} with that tool's arguments: tap/clear (ref, or an
+    exact label, or a resource id), type (+ text or credential), swipe (direction, optional target), back,
+    wait (text or absent_text, timeout_ms), check (check_id, method, expected, state, context_text, timeout_ms),
+    find (query), snapshot. Every step is guarded and recorded like a single call. The batch stops at the first
+    failure (ok false; error.details lists the results so far) or as soon as `until_text` is on screen. Only the final
+    screen is returned. A label or id target is resolved on the screen as it is when that step runs and must match
+    exactly one control; otherwise the step fails closed."""
+    from . import driver
+    return driver.call(session_id, 'batch', 'batch', steps, until_text)
+
+
+@mcp.tool()
 def mobile_screenshot(session_id: str) -> Image:
     """Capture the current screen as evidence and return it. Screens with credential fields or values are withheld."""
     from . import driver

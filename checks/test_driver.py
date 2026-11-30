@@ -380,6 +380,9 @@ class DriverTests(unittest.TestCase):
         for label in ('View Now', 'Upgrade', 'See plans'):
             self.assertEqual(driver.call(session, 'tap', 'tap', self.ref(reply, label))['error']['code'], 'CONSEQUENTIAL_CONTROL', label)
         self.assertFalse(any(call[0] == 'tap' for call in fake.calls))
+        # Twomi UAT (2026-11-30): "Unlock exclusive content and enjoy more! · View More" on an exclusive video.
+        more, _ = self.start(screen(button('View More'), text='Fienza · Unlock exclusive content\nand enjoy more! · View More'), serial='fake-3')
+        self.assertEqual(driver.call(more['data']['session_id'], 'tap', 'tap', self.ref(more, 'View More'))['error']['code'], 'CONSEQUENTIAL_CONTROL')
         free, _ = self.start(screen(button('View Now'), text='Recipes · View Now'), serial='fake-2')
         self.assertTrue(driver.call(free['data']['session_id'], 'tap', 'tap', self.ref(free, 'View Now'))['ok'])
 
@@ -411,6 +414,91 @@ class DriverTests(unittest.TestCase):
         with self.assertRaises(driver.DriverError) as raised:
             driver.screenshot(reply['data']['session_id'])
         self.assertIn('text field has focus', raised.exception.message)
+
+    def result_of(self, session):
+        ended = driver.end(session)['data']
+        return ended, json.loads((self.root / 'runner-output' / ended['run_id'] / 'result.json').read_text())
+
+    def test_satisfied_checks_end_the_session_passed_with_checkpoint_evidence(self):
+        reply, fake = self.start(screen(button('Elsa'), text='Elsa · Just now · Scout timestamp test'))
+        session = reply['data']['session_id']
+        checked = driver.call(session, 'check', 'check', 'just_now', 'text_present', 'Just now', None, True, 'Scout timestamp test')
+        self.assertEqual(checked['data']['verdict'], 'satisfied')
+        ended, result = self.result_of(session)
+        self.assertEqual((result['status'], result['reason_code']), ('Passed', 'verified'))
+        self.assertEqual(result['checkpoint_results'][0]['verdict'], 'satisfied')
+        self.assertEqual(ended['typed_path']['checkpoints'][0]['method'], 'text_present')
+        self.assertEqual(ended['checks'][0]['verdict'], 'satisfied')
+
+    def test_violated_required_check_fails_the_session(self):
+        reply, fake = self.start(screen(button('Elsa'), text='Elsa · 2026-11-27 · Scout timestamp test'))
+        session = reply['data']['session_id']
+        self.assertEqual(driver.call(session, 'check', 'check', 'no_raw_date', 'text_absent', '2026-11-27', None, True, 'Scout timestamp test')['data']['verdict'], 'violated')
+        _, result = self.result_of(session)
+        self.assertEqual((result['status'], result['reason_code']), ('Failed', 'assertion_violated'))
+
+    def test_missing_context_is_not_observable_never_a_failure(self):
+        reply, fake = self.start(screen(button('Home'), text='Home · Short videos'))
+        session = reply['data']['session_id']
+        checked = driver.call(session, 'check', 'check', 'just_now', 'text_present', 'Just now', None, True, 'Scout timestamp test')
+        self.assertEqual(checked['data']['verdict'], 'not_observable')
+        _, result = self.result_of(session)
+        self.assertEqual(result['status'], 'Inconclusive')
+        self.assertNotEqual(result['reason_code'], 'exploration_only')
+
+    def test_control_state_and_recheck_keeps_the_latest_verdict(self):
+        login = lambda enabled: Element('1', 'control', 'Login', '', 'android.view.View', '', (0, 0, 100, 50), ('TAP',) if enabled else (), False, enabled=enabled)
+        disabled = Screen('<hierarchy/>', [login(False)], 'Enter your password · Login', 'a', 1080, 2400)
+        enabled = Screen('<hierarchy/>', [login(True)], 'Enter your password · Login', 'b', 1080, 2400)
+        reply, fake = self.start(disabled)
+        session = reply['data']['session_id']
+        self.assertEqual(driver.call(session, 'check', 'check', 'login_enabled', 'control_state', 'Login', 'enabled')['data']['verdict'], 'violated')
+        fake.current = enabled
+        again = driver.call(session, 'check', 'check', 'login_enabled', 'control_state', 'Login', 'enabled')['data']
+        self.assertEqual((again['verdict'], again['attempts']), ('satisfied', 2))
+        redefined = driver.call(session, 'check', 'check', 'login_enabled', 'control_state', 'Login', 'disabled')
+        self.assertEqual(redefined['error']['code'], 'INVALID_ARGS')
+        self.assertEqual(self.result_of(session)[1]['status'], 'Passed')
+
+    def test_check_polls_until_the_condition_holds(self):
+        frames = iter([screen(button('Home'), text='Loading')] * 2 + [screen(button('Home'), text='Welcome back')] * 10)
+        reply, fake = self.start(screen(button('Home'), text='Loading'))
+        fake.observe = lambda retries=2: next(frames)
+        checked = driver.call(session := reply['data']['session_id'], 'check', 'check', 'welcome', 'text_present', 'welcome', None, True, '', 3000, 50)
+        self.assertEqual(checked['data']['verdict'], 'satisfied')
+        self.assertGreaterEqual(checked['data']['polls'], 3)
+
+    def test_checks_cannot_carry_credentials(self):
+        reply, _ = self.start(screen(button('Home'), text='Home'))
+        refused = driver.call(reply['data']['session_id'], 'check', 'check', 'email', 'text_present', 'tester@example.com')
+        self.assertEqual(refused['error']['code'], 'INVALID_ARGS')
+
+    def test_batch_runs_steps_by_label_and_stops_at_until_text(self):
+        feed = [screen(button('Next'), text=f'Video {name}') for name in ('A', 'B', 'Exclusive C', 'D')]
+        reply, fake = self.start(feed[0])
+        fake.queue.extend(feed[1:])
+        session = reply['data']['session_id']
+        steps = [{'op': 'swipe', 'direction': 'up'}] * 5
+        done = driver.call(session, 'batch', 'batch', steps, 'Exclusive')['data']
+        self.assertEqual((done['completed'], done['stopped']), (2, 'until_text'))
+        self.assertIn('Exclusive C', done['snapshot'].get('text', ''))
+        fake.queue[:] = [screen(button('Done'), text='Next tapped')]  # Drop the frame the stopped batch never reached.
+        tapped = driver.call(session, 'batch', 'batch', [{'op': 'tap', 'label': 'next'}, {'op': 'check', 'check_id': 'tapped', 'method': 'text_present', 'expected': 'Next tapped'}])
+        self.assertTrue(tapped['ok'], tapped)
+        self.assertEqual([r['op'] for r in tapped['data']['results']], ['tap', 'check'])
+        self.assertEqual(tapped['data']['results'][1]['verdict'], 'satisfied')
+
+    def test_batch_stops_at_the_first_failure_and_reports_what_ran(self):
+        reply, fake = self.start(screen(button('Add'), button('Add', bounds=(0, 100, 100, 150)), button('Buy now'), text='Cart'))
+        session = reply['data']['session_id']
+        failed = driver.call(session, 'batch', 'batch', [{'op': 'snapshot'}, {'op': 'tap', 'label': 'Buy now'}, {'op': 'back'}])
+        self.assertEqual(failed['error']['code'], 'CONSEQUENTIAL_CONTROL')
+        self.assertEqual(failed['error']['details']['failed_step'], 1)
+        self.assertEqual([r['ok'] for r in failed['error']['details']['results']], [True, False])
+        self.assertFalse(any(call[0] in {'tap', 'back'} for call in fake.calls))
+        twins = driver.call(session, 'batch', 'batch', [{'op': 'tap', 'label': 'Add'}])
+        self.assertEqual(twins['error']['code'], 'AMBIGUOUS_TARGET')
+        self.assertEqual(driver.call(session, 'batch', 'batch', [{'op': 'launch'}])['error']['code'], 'INVALID_ARGS')
 
     def test_unknown_session_and_ended_session(self):
         self.assertEqual(driver.call('dmissing', 'snapshot', 'snapshot')['error']['code'], 'SESSION_NOT_FOUND')

@@ -272,6 +272,8 @@ snapshot-and-ref design of agent-desktop.
 | `mobile_snapshot` / `mobile_find` | Observes the screen. Controls come back with refs such as `@s1a2b3c4d5:e3`, plus page text and the foreground app. `include_bounds=true` adds bounds and class. |
 | `mobile_tap`, `mobile_type`, `mobile_clear`, `mobile_swipe`, `mobile_back` | Performs one action, waits for the screen to settle, and returns the settled screen as a new snapshot. |
 | `mobile_wait` | Polls until `text` appears or `absent_text` disappears. Use it instead of sleeping. On a `TIMEOUT` error it also returns the last snapshot. |
+| `mobile_check` | Scout judges one condition on a fresh screen (`text_present`, `text_absent` or `control_state`) and records it as a checkpoint. No model is used. |
+| `mobile_batch` | Runs up to 20 steps in one call, each guarded and recorded like a single call. Stops at the first failure or when `until_text` appears. |
 | `mobile_screenshot` | Captures the screen as evidence, following the same privacy policy as runs. |
 | `mobile_session_end` | Writes `result.json` and `trace.json`, releases the device, and returns a typed-path draft (Android). |
 | `mobile_list_sessions` | Lists the active sessions. |
@@ -321,6 +323,31 @@ Rules for credentials and app boundaries:
   the sheet or overlay showing it (Close, Cancel, Not now, Skip, Done, Got it).
 - `allowed_packages` declares up to five other apps the user approved acting in, such as a helper package the
   app opens for search. Store checkout, Google Play services and credential managers can never be allowed.
+
+**Checks and verdicts.** `mobile_check` turns a driver session into a test: Scout, not the host,
+decides whether a condition holds on a fresh screen.
+- `text_present` / `text_absent`: case-insensitive substring of the screen text. Control labels are not
+  screen text; use `control_state` for a control.
+- `control_state`: the one control labeled exactly `expected` is `enabled`, `disabled`, `checked` or
+  `unchecked`.
+- `context_text`: text that proves this is the screen the check is about. When it is missing the verdict
+  is `not_observable`, so absence on the wrong screen never counts as a failure.
+- `timeout_ms`: poll until the condition holds, then judge the last observation.
+- Re-checking an id records another attempt, and the latest verdict counts. A session records at most
+  12 checks.
+
+A session with checks ends `Passed` (every required check satisfied), `Failed` (a required check
+violated) or `Inconclusive`, with the checks in `result.json` as checkpoint results, which the
+dashboard shows like any run's checkpoints. A session without checks stays `exploration_only`. The
+typed-path draft includes the checks as checkpoints.
+
+**Batches.** `mobile_batch` takes up to 20 steps, each `{"op": ...}` with that tool's arguments
+(`tap`, `type`, `clear`, `swipe`, `back`, `wait`, `check`, `find`, `snapshot`). A step can name its
+control by `ref`, or by an exact `label` or resource `id` resolved on the screen as it is when that step
+runs; it must match exactly one control or the step fails closed. The batch stops at the first failure
+(`ok: false`, with `error.details.failed_step` and the results so far) or as soon as `until_text` is on
+screen. Only the final screen is returned. Example: up to 15 swipes until an exclusive video appears is one
+call: `steps: [{"op": "swipe", "direction": "up"}, ...], until_text: "Exclusive"`.
 
 **Smaller replies.** With `reply_detail="changes"` on `mobile_session_start`, each action's reply
 lists only what changed since the last snapshot: added, changed and removed controls, plus text that

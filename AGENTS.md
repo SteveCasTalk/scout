@@ -58,7 +58,11 @@ mobile testing workflow for this repository.
   `mobile_wait`, then `mobile_session_end`). Act only on refs from the latest
   snapshot, take a new snapshot after `STALE_REF` or `AMBIGUOUS_TARGET`, retry
   only when `disposition.retry` is `safe`, and always end the session so the
-  device lease is released. Its evidence is exploration-only, never a verdict.
+  device lease is released. Without checks its evidence is exploration-only. Record
+  what the ticket expects with `mobile_check` (Scout judges it, with `context_text`
+  for the right screen); the session then ends Passed, Failed or Inconclusive from
+  those checks. Use `mobile_batch` for repetitive steps such as swiping until a text
+  appears.
 - For exploration, use `run_mobile_test_from_prompt` with the selected
   `platform`, `package`, `serial`, a concise goal, and a bounded `max_steps`.
   Ground navigation steps in observed controls. Inspect `get_run_result` and
