@@ -226,7 +226,12 @@ def draft_path(trace: list[dict[str, Any]], package: str, texts: list[str] | Non
         known = before.split(' · ')
         fresh = [item for item in screen.split(' · ') if len(item) >= 4 and not item.replace(',', '').replace('.', '').isdigit() and item not in known]
         if fresh and operation not in {'TYPE_TEXT', 'CLEAR_TEXT'}:
-            action.update(wait_text=fresh[0][:240], timeout_ms=10000)
+            # Text with digits is usually data that changes between runs (counts, dates, usage), so prefer stable copy.
+            stable = [item for item in fresh if not any(char.isdigit() for char in item)]
+            if stable:
+                action.update(wait_text=stable[0][:240], timeout_ms=10000)
+            else:
+                review.append(f'Step {step}: every new text on screen contains numbers (e.g. {fresh[0][:60]!r}); add a stable wait_text by hand.')
         actions.append(action)
         before = screen or before
     if pending:

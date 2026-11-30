@@ -293,6 +293,7 @@ pipeline. Each guard has its own error code:
 | Guard | Error code |
 |---|---|
 | Action outside the target app | `APP_BOUNDARY` |
+| Paywall or upgrade: unlock, upgrade, see plans, top up, redeem, get or buy tickets or coins, and a bare "View now"-style button on a screen showing exclusive or paid content. | `CONSEQUENTIAL_CONTROL` |
 | Consent or legal action. Stricter than in runs: on a screen showing terms or consent text, any agree, accept, consent or continue-style control is refused, including an "I have read and agree" checkbox. | `CONSENT_REQUIRED` |
 | Purchase, transfer, subscription, withdrawal or account deletion | `CONSEQUENTIAL_CONTROL` |
 | iOS system alert | `IOS_ALERT` |
@@ -313,8 +314,24 @@ Rules for credentials and app boundaries:
 - Android System UI (lock screen, notification shade) counts as outside the app, even when the
   app is still reported as the foreground app. Its controls are refused with `APP_BOUNDARY`.
 - `mobile_back` is the one action allowed while another app is in front.
+- On an Android runtime permission dialog, `mobile_tap` accepts only its answer buttons: a deny-style
+  button ("Don't allow") always, and a grant ("Allow", "While using the app") only with
+  `allow_consent`. Other controls there return `PERMISSION_CHOICE` or `APP_BOUNDARY`.
+- A visible "swipe up" instruction blocks taps (`SWIPE_INSTRUCTION`), except on controls that dismiss
+  the sheet or overlay showing it (Close, Cancel, Not now, Skip, Done, Got it).
 - `allowed_packages` declares up to five other apps the user approved acting in, such as a helper package the
   app opens for search. Store checkout, Google Play services and credential managers can never be allowed.
+
+**Smaller replies.** With `reply_detail="changes"` on `mobile_session_start`, each action's reply
+lists only what changed since the last snapshot: added, changed and removed controls, plus text that
+appeared or disappeared, and a count of unchanged controls. When most of the screen changed and the
+full snapshot is the smaller reply, the full snapshot is returned instead (it has `elements`, not `changes`). Unchanged controls keep their earlier refs,
+which still resolve by identity; a control whose state changed comes back with a new ref.
+`mobile_snapshot` always returns the complete screen.
+
+**Withheld screenshots.** `mobile_screenshot` says why a screen is withheld: a focused text field (the
+keyboard can show personal suggestions), a text field after a credential was typed in this session,
+or a credential prompt.
 
 **Sessions and evidence.**
 - A session holds the device lease, so no other Scout run can use the device until `mobile_session_end`, or

@@ -343,6 +343,75 @@ class DriverTests(unittest.TestCase):
         both, _ = self.start(screen(button('Other')), test_email='prompt.user@example.com', test_password='Prompt-789', account='qa_owner')
         self.assertEqual(both['error']['code'], 'INVALID_ARGS')
 
+    def permission_dialog(self, allow_consent=False, serial='fake-1'):
+        dialog = screen(button('Allow Twomi UAT to send you notifications?', 'com.android.permissioncontroller:id/grant_dialog'),
+                        button('Allow', 'com.android.permissioncontroller:id/permission_allow_button'),
+                        button('Don’t allow', 'com.android.permissioncontroller:id/permission_deny_button'),
+                        text='Allow Twomi UAT to send you notifications? · Allow · Don’t allow')
+        reply, fake = self.start(screen(button('Login')), serial=serial, allow_consent=allow_consent)
+        fake.package = 'com.google.android.permissioncontroller'
+        fake.current = dialog
+        return reply['data']['session_id'], driver.call(reply['data']['session_id'], 'snapshot', 'snapshot'), fake
+
+    def test_permission_dialog_accepts_deny_and_needs_consent_to_grant(self):
+        session, snap, fake = self.permission_dialog()
+        self.assertFalse(snap['data']['in_app'])
+        self.assertEqual(driver.call(session, 'tap', 'tap', self.ref(snap, 'Allow'))['error']['code'], 'PERMISSION_CHOICE')
+        self.assertEqual(driver.call(session, 'tap', 'tap', self.ref(snap, 'Allow Twomi UAT to send you notifications?'))['error']['code'], 'APP_BOUNDARY')
+        fake.queue.append(screen(button('Login')))
+        denied = driver.call(session, 'tap', 'tap', self.ref(snap, 'Don’t allow'))
+        self.assertTrue(denied['ok'], denied)
+        self.assertEqual(fake.calls[-1][1].label, 'Don’t allow')
+        self.assertEqual(driver.sessions()[0]['actions'], 1)
+        session, snap, fake = self.permission_dialog(allow_consent=True, serial='fake-2')
+        self.assertTrue(driver.call(session, 'tap', 'tap', self.ref(snap, 'Allow'))['ok'])
+
+    def test_dismiss_controls_pass_the_swipe_instruction_guard(self):
+        # Twomi's "What's new" sheet (2026-11-27) shows "Swipe up for more" next to its Close button.
+        reply, fake = self.start(screen(button('Close'), button('Next'), text="WHAT'S NEW · Swipe up for more · Next"))
+        session = reply['data']['session_id']
+        self.assertEqual(driver.call(session, 'tap', 'tap', self.ref(reply, 'Next'))['error']['code'], 'SWIPE_INSTRUCTION')
+        self.assertTrue(driver.call(session, 'tap', 'tap', self.ref(reply, 'Close'))['ok'])
+
+    def test_paywall_and_upgrade_controls_are_refused(self):
+        # Twomi's exclusive video (2026-11-27): "View Now" on "Exclusive Content" spends tickets.
+        reply, fake = self.start(screen(button('View Now'), button('Upgrade'), button('See plans'), text='mimi · Exclusive Content · View Now'))
+        session = reply['data']['session_id']
+        for label in ('View Now', 'Upgrade', 'See plans'):
+            self.assertEqual(driver.call(session, 'tap', 'tap', self.ref(reply, label))['error']['code'], 'CONSEQUENTIAL_CONTROL', label)
+        self.assertFalse(any(call[0] == 'tap' for call in fake.calls))
+        free, _ = self.start(screen(button('View Now'), text='Recipes · View Now'), serial='fake-2')
+        self.assertTrue(driver.call(free['data']['session_id'], 'tap', 'tap', self.ref(free, 'View Now'))['ok'])
+
+    def test_changes_reply_lists_only_what_changed_and_old_refs_still_work(self):
+        reply, fake = self.start(screen(button('Comments'), button('Like, 0 likes'), button('Share'), text='emma · 0'), reply_detail='changes')
+        self.assertEqual(reply['data']['reply_detail'], 'changes')
+        session = reply['data']['session_id']
+        share = self.ref(reply, 'Share')
+        fake.queue.append(screen(button('Comments'), button('Like, 1 likes'), button('Share'), button('Close sheet'), text='emma · 1 · Comments'))
+        tapped = driver.call(session, 'tap', 'tap', self.ref(reply, 'Like, 0 likes'))
+        changes = tapped['data']['snapshot']['changes']
+        self.assertEqual(sorted(n['label'] for n in changes['added']), ['Close sheet', 'Like, 1 likes'])
+        self.assertEqual([r['label'] for r in changes['removed']], ['Like, 0 likes'])
+        self.assertEqual(changes['unchanged'], 2)
+        self.assertIn('1', changes['text_added'])
+        self.assertNotIn('elements', tapped['data']['snapshot'])
+        self.assertTrue(driver.call(session, 'tap', 'tap', share)['ok'], 'An unchanged control keeps its earlier ref.')
+
+    def test_changes_reply_falls_back_to_the_full_screen_when_that_is_smaller(self):
+        # Twomi's promo popup (2026-11-27) replaced the whole screen; listing every removed control was the larger reply.
+        reply, fake = self.start(screen(*[button(f'Control {i}') for i in range(15)]), reply_detail='changes')
+        fake.queue.append(screen(button('Not now'), button('Create my world')))
+        tapped = driver.call(reply['data']['session_id'], 'tap', 'tap', self.ref(reply, 'Control 3'))
+        self.assertIn('elements', tapped['data']['snapshot'])
+        self.assertNotIn('changes', tapped['data']['snapshot'])
+
+    def test_withheld_screenshot_says_why(self):
+        reply, fake = self.start(screen(field('Write a comment', focused=True)))
+        with self.assertRaises(driver.DriverError) as raised:
+            driver.screenshot(reply['data']['session_id'])
+        self.assertIn('text field has focus', raised.exception.message)
+
     def test_unknown_session_and_ended_session(self):
         self.assertEqual(driver.call('dmissing', 'snapshot', 'snapshot')['error']['code'], 'SESSION_NOT_FOUND')
 
@@ -455,6 +524,16 @@ class DraftPathTests(unittest.TestCase):
         self.assertEqual(draft['execution']['required_capabilities'], ['target_gestures', 'text_entry'])
         self.assertTrue(any('failed' in line for line in draft['review']))
         self.assertTrue(any('SWIPE_UP' in line for line in draft['unsupported']))
+
+    def test_wait_text_prefers_stable_copy_over_numbers(self):
+        trace = [{'step': 0, 'operation': 'OBSERVE', 'screen': {'text': 'Search'}},
+                 {'step': 1, 'operation': 'TAP', 'label': 'Wi-Fi data usage', 'screen': {'text': 'Data usage · 23.12 GB used Oct 30 – Nov 27 · Wi-Fi'}},
+                 {'step': 2, 'operation': 'TAP', 'label': 'Usage', 'screen': {'text': '24 GB · 3 days'}}]
+        draft = draft_path(trace, PACKAGE)
+        first, second = draft['execution']['actions']
+        self.assertEqual(first['wait_text'], 'Data usage')
+        self.assertNotIn('wait_text', second)
+        self.assertTrue(any('contains numbers' in line for line in draft['review']))
 
 
 if __name__ == '__main__':

@@ -17,6 +17,7 @@ Each session writes a normal run folder (`runner-output/<run_id>`): per-action s
 """
 from __future__ import annotations
 import atexit
+import json
 import re
 import secrets
 import time
@@ -49,6 +50,17 @@ TEXT_LIMIT = 4000
 NEVER_ALLOWED = frozenset({'com.android.vending', CREDENTIAL_MANAGER, 'com.google.android.gms'})
 SYSTEM_UI = 'com.android.systemui:'
 DENY_LABEL = re.compile(r"(?:don[’']t allow|do not allow|deny|cancel|not now|later|許可しない|キャンセル)", re.I)
+# Android runtime permission dialogs: a deny-style choice is always allowed there; granting needs allow_consent.
+PERMISSION_CONTROLLERS = frozenset({'com.google.android.permissioncontroller', 'com.android.permissioncontroller'})
+ALLOW_PERMISSION = re.compile(r"(?:allow|allow all|while using the app|only this time|allow only while using the app)", re.I)
+# A swipe-up instruction never blocks closing the sheet or overlay that shows it.
+DISMISS_LABEL = re.compile(r"(?:close(?: sheet)?|cancel|not now|skip|dismiss|done|got it|back|no thanks|maybe later|later|x|×)", re.I)
+# Paywalls spend tickets, coins or money without saying "buy": upgrade/unlock-style controls, and a bare
+# "View now"-style call to action on a screen that shows exclusive or paid content.
+PAYWALL_ACTION = re.compile(r"\b(?:unlock|upgrade|go premium|see plans|top[ -]?up|recharge|redeem|(?:get|buy) (?:tickets?|coins?))\b", re.I)
+PAYWALL_CTA = re.compile(r"^\s*(?:view now|watch now|unlock now|join now|get access)\s*$", re.I)
+PAYWALL_CONTEXT = re.compile(r"\b(?:exclusive|tickets?|premium|members? only|membership|paid|price|coins?)\b", re.I)
+REPLY_DETAILS = frozenset({'full', 'changes'})
 
 
 class DriverError(Exception):
@@ -96,7 +108,8 @@ class Snapshot:
 class DriverSession:
     def __init__(self, platform: str, package: str, serial: str, adb: str = 'adb', title: str = '',
                  allow_consent: bool = False, appium_url: str = '', allowed_packages: list[str] | None = None,
-                 project: str = 'General', ticket_key: str = '', account: str = '', test_email: str = '', test_password: str = ''):
+                 project: str = 'General', ticket_key: str = '', account: str = '', test_email: str = '', test_password: str = '',
+                 reply_detail: str = 'full'):
         if platform not in {'Android', 'iOS'}:raise DriverError('INVALID_ARGS', 'Platform must be Android or iOS.', retry='never')
         if not PACKAGE.fullmatch(package or ''):raise DriverError('INVALID_ARGS', 'package must be a valid app package or bundle ID.', retry='never')
         extra = list(dict.fromkeys(item.strip() for item in (allowed_packages or [])))
@@ -105,6 +118,10 @@ class DriverSession:
         if any(item in NEVER_ALLOWED for item in extra):
             raise DriverError('INVALID_ARGS', 'Store checkout and credential managers can never be allowed packages.', retry='never')
         self.allowed_packages = extra
+        if reply_detail not in REPLY_DETAILS:
+            raise DriverError('INVALID_ARGS', 'reply_detail must be full or changes.', retry='never')
+        self.reply_detail = reply_detail
+        self.last_snapshot: Snapshot | None = None
         # The account comes from the prompt (this session only), a named local account, or the default
         # SCOUT_TEST_EMAIL / SCOUT_TEST_PASSWORD, in that order. It is typed only through credential=email|password.
         try:email, password = validate_prompt_account(test_email, test_password)
@@ -212,7 +229,33 @@ class DriverSession:
             for position, index in enumerate(members):snapshot.twins[index] = (position, len(members))
         self.snapshots[snapshot.id] = snapshot
         while len(self.snapshots) > MAX_SNAPSHOTS:self.snapshots.pop(next(iter(self.snapshots)))
+        self.last_snapshot = snapshot
         return snapshot
+
+    def _changes_data(self, previous: Snapshot | None, snapshot: Snapshot) -> dict[str, Any]:
+        """Only what changed since the snapshot the host last saw. Unchanged controls keep their earlier refs, which
+        resolve by identity; a control whose state changed comes back with a new ref."""
+        full = self._snapshot_data(snapshot)
+        if previous is None:return full
+        state = lambda e: (e.value, e.checked, e.focused, e.enabled)
+        before = {}
+        for element in previous.screen.elements:before.setdefault(identity(element), []).append(state(element))
+        added, changed, seen = [], [], set()
+        for element, node in zip(snapshot.screen.elements, full['elements']):
+            key = identity(element)
+            seen.add(key)
+            if key not in before:added.append(node)
+            elif state(element) not in before[key]:changed.append(node)
+        removed = [{k: v for k, v in (('role', key[0]), ('label', self.agent.redact(key[3])), ('id', key[2])) if v}
+                   for key in before if key not in seen]
+        old_text = set(self.agent.redact(previous.screen.text).split(' · '))
+        new_text = full['text'].split(' · ')
+        changes = {'added': added, 'changed': changed, 'removed': removed,
+                   'unchanged': len(full['elements']) - len(added) - len(changed),
+                   'text_added': [item for item in new_text if item and item not in old_text][:40],
+                   'text_removed': [item for item in old_text if item and item not in set(new_text)][:40]}
+        data = {key: value for key, value in full.items() if key not in {'elements', 'text', 'text_truncated'}}
+        return {**data, 'detail': 'changes', 'since_snapshot': previous.id, 'changes': changes}
 
     def _snapshot_data(self, snapshot: Snapshot, include_bounds: bool = False) -> dict[str, Any]:
         public = self.agent.public_screen(snapshot.screen)
@@ -314,7 +357,7 @@ class DriverSession:
         if element.resource_id.startswith(SYSTEM_UI):
             raise DriverError('APP_BOUNDARY', 'That control belongs to Android System UI (lock screen or notification shade), not the app.',
                               'Ask the user to unlock the device or close the shade, then take a new snapshot.', retry='after_user_action')
-        if operation == 'TAP' and SWIPE_INSTRUCTION.search(screen.text):
+        if operation == 'TAP' and SWIPE_INSTRUCTION.search(screen.text) and not DISMISS_LABEL.fullmatch(label.strip()):
             raise DriverError('SWIPE_INSTRUCTION', 'A swipe-up instruction is visible; the controls behind it may be covered.', 'Swipe up first (mobile_swipe direction=up).')
         if self.platform == 'iOS' and not agent.config.allow_consent and self.device.has_alert(screen) and not DENY_LABEL.fullmatch(label.strip()):
             raise DriverError('IOS_ALERT', 'An iOS system alert needs an explicit permission choice.', 'Ask the user; start the session with allow_consent only when they authorize accepting it.', retry='never')
@@ -326,6 +369,9 @@ class DriverSession:
                               'Ask the user; start a session with allow_consent=true only when they authorize accepting it.', retry='never')
         if RISKY.search(label):
             raise DriverError('CONSEQUENTIAL_CONTROL', f'Scout never touches purchase, transfer, subscription, withdrawal or account-deletion controls: {agent.redact(label)}', retry='never')
+        if PAYWALL_ACTION.search(label) or (PAYWALL_CTA.fullmatch(label) and PAYWALL_CONTEXT.search(screen.text)):
+            raise DriverError('CONSEQUENTIAL_CONTROL', f'This control can spend money, tickets or coins (paywall or upgrade): {agent.redact(label)}',
+                              'Ask the user; Scout does not open paid content or plans in driver mode.', retry='never')
         if agent.repeated_without_progress(operation, element, screen):
             raise DriverError('NO_PROGRESS', f'{operation} on {agent.redact(label)!r} already produced no screen change.', 'Choose a different action or wait for the screen.', retry='never')
 
@@ -366,7 +412,13 @@ class DriverSession:
         self.actions += 1
         after = self.device.wait_for_change(before, SETTLE_SECONDS.get(operation, 4))
         recorded = self._record(entry, before, after)
-        data = self._snapshot_data(self._take(after, self.device.foreground()))
+        previous = self.last_snapshot
+        snapshot = self._take(after, self.device.foreground())
+        data = self._snapshot_data(snapshot)
+        if self.reply_detail == 'changes':
+            # When most of the screen changed, listing every removed control costs more than the screen itself.
+            changes = self._changes_data(previous, snapshot)
+            if len(json.dumps(changes, ensure_ascii=False)) < len(json.dumps(data, ensure_ascii=False)):data = changes
         return {'step': recorded['step'], 'page_changed': recorded['page_changed'], 'screenshot': recorded['screenshot'], 'snapshot': data}
 
     def _element_entry(self, operation: str, element: Element, screen: Screen, ref: str) -> dict[str, Any]:
@@ -375,14 +427,33 @@ class DriverSession:
                 'class_name': element.class_name, 'target_bounds': list(element.bounds), 'twins': twins,
                 'foreground': self.snapshots[self.parse_ref(ref).group(1)].foreground}
 
+    def _permission_dialog(self, screen: Screen, foreground: str) -> bool:
+        return (self.platform == 'Android' and foreground in PERMISSION_CONTROLLERS
+                and not any(e.resource_id.startswith(SYSTEM_UI) for e in screen.elements))
+
+    def _permission_choice(self, element: Element) -> str:
+        """On an Android permission dialog only its answer buttons are tappable: deny always, grant with allow_consent."""
+        label = element.label.strip()
+        if DENY_LABEL.fullmatch(label):return 'deny'
+        if ALLOW_PERMISSION.fullmatch(label):
+            if self.agent.config.allow_consent:return 'allow'
+            raise DriverError('PERMISSION_CHOICE', f'Granting an Android permission ({label}) needs explicit authorization.',
+                              "Tap the deny-style button (Don't allow), or ask the user and start a session with allow_consent=true.", retry='never')
+        raise DriverError('APP_BOUNDARY', 'On an Android permission dialog only its Allow or Deny buttons can be tapped.',
+                          "Tap Don't allow, or mobile_back.", retry='never')
+
     def tap(self, ref: str) -> dict[str, Any]:
-        screen, foreground = self._begin(ref)
+        screen, foreground = self._begin(ref, in_app=False)
+        permission = self._permission_dialog(screen, foreground)
+        if not permission:self._require_in_app(screen, foreground)
         element, _ = self.resolve(ref, screen, foreground)
         if 'TAP' not in element.operations:
             hint = 'Use mobile_type for text fields.' if element.role == 'textbox' else 'This control is disabled or not tappable.'
             raise DriverError('UNSUPPORTED_ACTION', f'{element.role} does not support TAP.', hint, retry='never')
-        self.guard('TAP', element, screen)
-        return self._dispatch('TAP', screen, self._element_entry('TAP', element, screen, ref), lambda: self.device.tap(element, screen))
+        entry = self._element_entry('TAP', element, screen, ref)
+        if permission:entry['permission_choice'] = self._permission_choice(element)
+        else:self.guard('TAP', element, screen)
+        return self._dispatch('TAP', screen, entry, lambda: self.device.tap(element, screen))
 
     def _focused_field(self, element: Element, screen: Screen) -> tuple[Element, Screen]:
         """On Android, focus the field first and confirm the intended field took focus (as the pipeline does)."""
@@ -526,7 +597,13 @@ class DriverSession:
         step = len(self.agent.history)
         name = self.agent.screenshot(screen, step)
         if name is None:
-            raise DriverError('SCREENSHOT_WITHHELD', 'This screen is withheld from evidence by the privacy policy (credential fields or values).', retry='never')
+            if any(e.focused and e.sensitive for e in screen.elements):
+                why, hint = 'a text field has focus, and the keyboard can show personal suggestions', 'Move focus off the field (close the sheet or keyboard), then retry.'
+            elif self.agent.credential_used:
+                why, hint = 'a credential was typed in this session, and this screen shows a text field or an email address', 'Start a new session after signing in to capture screens with text fields.'
+            else:
+                why, hint = 'it shows a credential prompt or a configured credential', ''
+            raise DriverError('SCREENSHOT_WITHHELD', f'This screen is withheld from evidence because {why}.', hint, retry='never')
         self.agent.history.append({'step': step, 'driver': True, 'operation': 'OBSERVE', 'note': 'host screenshot', 'elapsed_ms': self.agent.elapsed_ms(),
                                    'screen': self.agent.public_screen(screen), 'screenshot': name, 'after_fingerprint': screen.fingerprint})
         self.agent._save_partial_trace()
@@ -550,11 +627,12 @@ def _expire() -> None:
 
 def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str = '', allow_consent: bool = False, launch: bool = True,
           allowed_packages: list[str] | None = None, project: str = 'General', ticket_key: str = '', account: str = '',
-          test_email: str = '', test_password: str = '') -> dict[str, Any]:
+          test_email: str = '', test_password: str = '', reply_detail: str = 'full') -> dict[str, Any]:
     _expire()
     try:
         session = DriverSession(platform, package, serial, adb, title, allow_consent, allowed_packages=allowed_packages,
-                                project=project, ticket_key=ticket_key, account=account, test_email=test_email, test_password=test_password)
+                                project=project, ticket_key=ticket_key, account=account, test_email=test_email, test_password=test_password,
+                                reply_detail=reply_detail)
         snapshot = session.start(launch)
     except DriverError as exc:
         return exc.envelope('session_start')
@@ -562,7 +640,7 @@ def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str
         return DriverError('DEVICE_ERROR', str(exc)[:500], 'Check the device and Appium setup (docs/appium-trial.md, docs/ios-appium.md).', retry='never').envelope('session_start')
     with _REGISTRY:_SESSIONS[session.id] = session
     return ok('session_start', {'session_id': session.id, 'run_id': session.run_id, 'platform': platform, 'package': package, 'device': serial,
-                                'allow_consent': allow_consent, 'allowed_packages': session.allowed_packages, 'account': session.account or ('from prompt' if session.account_source == 'prompt' else 'default'),
+                                'allow_consent': allow_consent, 'allowed_packages': session.allowed_packages, 'account': session.account or ('from prompt' if session.account_source == 'prompt' else 'default'), 'reply_detail': session.reply_detail,
                                 'snapshot': snapshot})
 
 
