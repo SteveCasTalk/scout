@@ -17,9 +17,19 @@ from urllib.parse import urlparse
 
 from .device import AndroidDevice, DeviceError, Element, Screen, tap_point
 
+# UiAutomator2 waits up to this long for the app to go idle before every command (SCOUT_APPIUM_IDLE_TIMEOUT_MS
+# overrides it). Reads during an animation are slow either way (about 500 ms on a Galaxy S22), and an app that never
+# goes idle paid the whole wait on every read, so Scout confirms the screen has settled itself (settle_budget_seconds).
+# On the Twomi comment sheet a tap's wait went from 1178 ms (1000 ms idle, first changed read) to 1089 ms, with
+# the settled screen returned in 8 of 8 transitions.
+DEFAULT_IDLE_TIMEOUT_MS = 0
+
 
 class AppiumAndroidDevice(AndroidDevice):
     backend = 'appium'
+    # UiAutomator2 reads do not wait for idle by default (DEFAULT_IDLE_TIMEOUT_MS), so confirm a changed screen
+    # has stopped changing before returning it.
+    settle_budget_seconds = 1.0
 
     def __init__(self, serial: str, adb: str = 'adb', server_url: str = 'http://127.0.0.1:4723', idle_timeout_ms: int | None = None):
         super().__init__(serial, adb)
@@ -28,9 +38,13 @@ class AppiumAndroidDevice(AndroidDevice):
             raise ValueError('The Appium trial requires a local HTTP server URL without credentials.')
         self.server_url = server_url.rstrip('/')
         configured = getenv('SCOUT_APPIUM_IDLE_TIMEOUT_MS', '')
-        self.idle_timeout_ms = idle_timeout_ms if idle_timeout_ms is not None else int(configured) if configured else 1000
+        self.idle_timeout_ms = idle_timeout_ms if idle_timeout_ms is not None else int(configured) if configured else DEFAULT_IDLE_TIMEOUT_MS
         if self.idle_timeout_ms is not None and (type(self.idle_timeout_ms) is not int or not 0 <= self.idle_timeout_ms <= 10000):
             raise ValueError('Appium idle timeout must be 0–10000 milliseconds.')
+        if self.idle_timeout_ms >= 1000:
+            # UiAutomator2's own idle wait already settles the screen; confirming again only added a read
+            # (1504 ms against 1178 ms per tap with a 1000 ms idle wait). Keep the earlier first-change behaviour.
+            self.settle_budget_seconds = 0.0
         self._driver = None
         self.session_start_ms = 0
         self._system_bars: list[tuple[int, int, int, int]] | None = None
@@ -177,15 +191,24 @@ class AppiumAndroidDevice(AndroidDevice):
         return bars
 
     def tap(self, element: Element, screen: Screen | None = None) -> None:
-        point = tap_point(element, screen, self.system_bars()) if screen is not None else element.center
-        if point != element.center:
-            # The centre is covered (floating bar, system navigation): tap the uncovered point instead of click().
-            x, y = point
-            self._pointer_sequence([{'type': 'pointerMove', 'duration': 0, 'x': x, 'y': y, 'origin': 'viewport'},
-                                    {'type': 'pointerDown', 'button': 0}, {'type': 'pause', 'duration': 60}, {'type': 'pointerUp', 'button': 0}])
+        """Tap the control with one native click at the point a tap would reach.
+
+        With the screen just read (the runner and driver mode re-observe before every tap), the control's bounds are
+        current, so finding it again by XPath only added a second hierarchy dump (about 200 ms on a Galaxy S22)
+        before the click. UiAutomator's element click is itself a click at the element's visible centre, so a
+        coordinate click on the observed bounds is the same touch. Without a screen, the XPath lookup still
+        confirms the observed control is there before it is clicked.
+        """
+        if screen is None:
+            target = self._element(element)
+            self._call(lambda _: target.click())
             return
-        target = self._element(element)
-        self._call(lambda _: target.click())
+        # Uncovered controls keep their centre; a covered centre (floating bar, system navigation) moves to a free point.
+        self._click_at(*tap_point(element, screen, self.system_bars()))
+
+    def _click_at(self, x: int, y: int) -> None:
+        # One UiAutomator2 click gesture: about 40 ms, against about 105 ms for an equivalent W3C pointer sequence.
+        self._call(lambda driver: driver.execute_script('mobile: clickGesture', {'x': int(x), 'y': int(y)}))
 
     def type_text(self, element: Element, value: str) -> None:
         if not value or len(value) > 200:
@@ -194,7 +217,8 @@ class AppiumAndroidDevice(AndroidDevice):
             # The observed value is the field's placeholder: the field is empty and clearing could never remove it.
             self.last_text_entry = {'clear': 'hint only'}
         elif element.value:
-            self.last_text_entry = {'clear': self.clear_text(element)}
+            # The hint was just ruled out; clear_text() would look the field up again to ask the same question.
+            self.last_text_entry = {'clear': self._clear_value(element)}
             # Clearing can move or relabel the field, so act on what is on screen now.
             boxes = [item for item in self.observe().elements if item.role == 'textbox']
             element = boxes[0] if len(boxes) == 1 else element
@@ -227,6 +251,9 @@ class AppiumAndroidDevice(AndroidDevice):
         """Compose fields can silently ignore a driver clear, so confirm it and finish with key events if needed."""
         if element.value and self._shows_hint(element):
             return 'hint only'
+        return self._clear_value(element)
+
+    def _clear_value(self, element: Element) -> str:
         for _ in range(2):
             target = self._element(element)
             self._call(lambda _: target.clear())

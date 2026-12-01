@@ -57,6 +57,28 @@ Results record `automation_backend` and Appium session startup milliseconds in
 device info. Observation timings include `page_source_ms` in the local trace.
 The dashboard accepts and displays backend metadata when runs are imported.
 
+## Per-operation timing harness
+
+`scripts.benchmark_device_speed` times every device operation a step pays for: screen read (ADB and Appium,
+split into page source and parse), the driver-mode snapshot (read + foreground package), screenshots, and the
+XPath re-lookup of an observed control. It writes JSON to `runner-output/benchmarks/`.
+
+```sh
+.venv/bin/python -m scripts.benchmark_device_speed --serial DEVICE_SERIAL --samples 6
+```
+
+Add `--tap-text "EXACT TEXT"` to also time tap dispatch (UiAutomator2 click gesture against a W3C pointer tap).
+The text must match exactly one node that neither it nor any ancestor marks clickable, such as a sheet heading,
+so the tap reaches nothing; the harness re-reads the screen afterwards and warns if it changed. Without the flag
+it taps, types and launches nothing. Numbers cover device and transport latency only, not model time, settle
+waits or rendering.
+
+Reference (Galaxy S22, Twomi UAT comment sheet, 6 samples, 2026-12-01): Appium read 162 ms, ADB read 2454 ms,
+snapshot 202 ms, screenshot 574 ms (Appium) / 501 ms (ADB), XPath re-lookup 190 ms, click gesture 42 ms,
+W3C pointer tap 116 ms. Since that measurement an Android tap on a just-read screen is a coordinate click
+gesture on the observed bounds (42 ms), not a re-lookup and element click (232 ms).
+The reads above were taken with the then-default 1000 ms idle wait on a still screen, where it costs nothing.
+
 ## Read-only speed comparison
 
 Keep the device on one stable screen, with no other automation running:
@@ -70,12 +92,29 @@ startup measured separately. It prints medians, ranges, element counts, and the
 number of distinct screen fingerprints. It performs no taps, saves no screen
 content, and calls no model. A changing screen, different element coverage,
 batch ordering, or a small sample size limits comparisons. This is not a full
-test-run benchmark. The default idle wait is 1000 ms, based on emulator and physical-device trials.
-Reducing waits further may change observation reliability.
-For a controlled comparison, `--idle-timeout-ms 1000` sets Appium's idle wait
-to one second. Runs can use the equivalent `SCOUT_APPIUM_IDLE_TIMEOUT_MS=1000`;
-leaving that variable unset uses 1000 ms. Set 10000 to try a longer wait. Startup and source
-timings should always be measured separately on a warm session.
+test-run benchmark. Startup and source timings should always be measured separately on a warm session.
+
+### Idle wait and settle check
+
+UiAutomator2 can wait for the app to go idle before every command (`waitForIdleTimeout`). Scout's default is
+0 ms (since 2026-12-01; it was 1000 ms). Instead, after an action `wait_for_change` keeps reading the
+screen once it changes until two reads match, for at most one second, so a half-animated screen is not returned
+and an app that never goes idle no longer pays the wait on every read.
+
+Measured on a Galaxy S22 (Twomi UAT comment sheet, 8 open/close transitions each):
+
+| Setting | Tap + wait for the next screen | Settled screen returned |
+| --- | ---: | ---: |
+| 1000 ms idle, first changed read (before) | about 1410 ms (232 ms tap + 1178 ms wait) | 8/8 |
+| 0 ms idle + settle check (default) | 1044 ms median | 8/8 |
+
+An earlier probe on the same screen saw the first changed read still mid-animation in 2 of 6 transitions with a
+1000 ms idle wait, and in 5 of 6 with 0 ms. Reads during an animation are slow at any setting (about 500 ms),
+so most of a transition's time is the app's own animation.
+
+`SCOUT_APPIUM_IDLE_TIMEOUT_MS` (0–10000) overrides the default, for example from `.env`. At 1000 or more the
+settle check is off, because UiAutomator2's own wait already settles the screen; this reproduces the earlier
+behaviour exactly. With `--idle-timeout-ms`, the observation benchmark compares settings.
 
 Contract checks: `.venv/bin/python -m unittest discover -s checks`.
 

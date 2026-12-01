@@ -9,7 +9,7 @@ Install uv and Python 3.11 or newer, then install the project dependencies once:
     cd /path/to/scout
     uv sync
 
-Install the Appium server and UiAutomator2 driver once using [Appium setup](appium-trial.md). The runner starts the installed local server on demand. Appium is the default; set `SCOUT_ANDROID_DRIVER=adb` only to explicitly choose the native ADB backend. The ADB backend supports `target_gestures` swipes but not `tap_burst` or `DRAG`, and `uiautomator dump` cannot observe continuously animating screens (Appium with `SCOUT_APPIUM_IDLE_TIMEOUT_MS=0` can).
+Install the Appium server and UiAutomator2 driver once using [Appium setup](appium-trial.md). The runner starts the installed local server on demand. Appium is the default; set `SCOUT_ANDROID_DRIVER=adb` only to explicitly choose the native ADB backend. The ADB backend supports `target_gestures` swipes but not `tap_burst` or `DRAG`, and `uiautomator dump` cannot observe continuously animating screens (Appium can: its idle wait defaults to 0 ms and Scout confirms the screen has settled itself; see [Appium setup](appium-trial.md#idle-wait-and-settle-check)).
 
 Copy .env.example to .env if needed and set TYPESAFE_API_KEY. Set SCOUT_TEST_EMAIL and SCOUT_TEST_PASSWORD locally when running authentication tests. To select a non-default ADB executable, set ADB_PATH in .env. MCP host-provided text does not require `TEXT_MODEL_API_KEY`; that key is for standalone runner use. Keep passwords and other credentials in the local credential provider, not in `enter_text`.
 

@@ -526,6 +526,12 @@ class AndroidDevice:
         time.sleep(milliseconds/1000)
         self.launch(package)
 
+    # After the first changed read, keep reading for up to this long until two reads match, so a half-animated
+    # screen is not returned. 0 for ADB: `uiautomator dump` already waits for the UI to go idle, and a read costs
+    # about 2.4 s. Backends that read without waiting for idle set a budget.
+    settle_budget_seconds=0.0
+    settle_poll_seconds=.1
+
     def wait_for_change(self,previous:Screen,timeout:float=4) -> Screen:
         deadline=time.monotonic()+timeout
         started=time.perf_counter()
@@ -543,7 +549,23 @@ class AndroidDevice:
             last=self.observe()
             count+=1
             observe_ms+=self.last_observation_timings.get('total_ms',0)
+        settle_reads=0
+        settled=None
+        if self.settle_budget_seconds>0 and last.fingerprint!=previous.fingerprint:
+            # Bounded on its own clock: a change seen just before the deadline still gets confirmed, and a screen
+            # that never stops changing (a live counter) costs at most the budget.
+            settle_deadline=time.monotonic()+self.settle_budget_seconds
+            settled=False
+            while time.monotonic()<settle_deadline:
+                time.sleep(self.settle_poll_seconds)
+                current=self.observe()
+                settle_reads+=1
+                observe_ms+=self.last_observation_timings.get('total_ms',0)
+                settled=current.fingerprint==last.fingerprint
+                last=current  # The newest read, so element bounds are as fresh as possible.
+                if settled:break
         self.last_wait_timings={'polls':count,'observe_total_ms':observe_ms,'total_ms':round((time.perf_counter()-started)*1000)}
+        if settled is not None:self.last_wait_timings.update(settle_reads=settle_reads,settled=settled)
         return last
 
     def wait_for_content(self,timeout:float=20) -> Screen:
