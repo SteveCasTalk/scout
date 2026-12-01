@@ -16,6 +16,7 @@ import { RunRecordings } from './run-recordings';
 import { SandboxEvidence } from './sandbox';
 import { FlowCanvas } from './flow-canvas';
 import { StatusChip, prefersReducedMotion, runStartedAt } from './studio-ui';
+import { Mascot } from './mascot';
 
 const date = (s: string) => new Date(s).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const bytes = (n: number) => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
@@ -167,7 +168,7 @@ export function RunPage(props: RunPageProps) {
                             ? <RunRecordings files={[shown]}/>
                             : <div className="file-preview sx-file-preview"><FileText size={44} aria-hidden="true"/><h2>{shown.name}</h2><a href={`/api/evidence/${shown.id}`} download>Download file <Download size={14} aria-hidden="true"/></a></div>
                         : <div className="sx-empty">
-                            <img src="/mascot/clipboard.png" alt="" aria-hidden="true" className="sx-mascot sx-bob"/>
+                            <Mascot pose="clipboard" className="sx-mascot"/>
                             <h2>The evidence belongs here</h2>
                             <p>Attach a device recording, screenshot, or log.<br/>PNG, JPEG, WebP, MP4, WebM, MOV, MP3, WAV, TXT, JSON · Up to 25 MB</p>
                             <button type="button" className="sx-btn sx-btn-ghost" onClick={() => fileInput.current?.click()} disabled={props.uploading}><Upload size={14} aria-hidden="true"/>{props.uploading ? 'Uploading…' : 'Attach evidence'}</button>

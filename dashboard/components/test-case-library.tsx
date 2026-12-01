@@ -9,6 +9,7 @@ import { DesignBadge, useDesignOutcomes } from './design-comparison';
 import { Chevron, ProportionBar, STATUS_ORDER, StatusChip, runStartedAt, useCountUp } from './studio-ui';
 import { Button } from '@/components/ui/button';
 import type { Evidence, Run, TestCase, ReviewNote } from '@/lib/contracts';
+import { Mascot } from './mascot';
 
 type Props = {
     cases: TestCase[];
@@ -125,7 +126,7 @@ export function TestCaseLibrary(props: Props) {
 
     return <div className="studio-library sx-library">
         {latestStrip && <section className="sx-card sx-latest sx-rise" aria-label="Latest suite run">
-            <img src="/mascot/highfive.png" alt="" aria-hidden="true" className="sx-mascot sx-wave"/>
+            <Mascot pose="highfive" className="sx-mascot"/>
             <div className="sx-latest-text"><b>{latestStrip.title}</b><span>{latestStrip.text} <time dateTime={latestStrip.when}>{date(latestStrip.when)}</time></span></div>
             {latestStrip.attention && <button type="button" className="sx-btn sx-btn-ghost sx-btn-pill" onClick={() => pickFilter('Needs attention')}>Show what needs attention</button>}
         </section>}
@@ -178,7 +179,7 @@ export function TestCaseLibrary(props: Props) {
             })}
         </div>
         {!visible.length && <div className="case-filter-empty sx-empty sx-open">
-            <img src="/mascot/clipboard.png" alt="" aria-hidden="true" className="sx-mascot sx-bob"/>
+            <Mascot pose="clipboard" className="sx-mascot"/>
             <h3>No cases with this outcome</h3>
             <p>Choose another outcome to see cases matching your search and project filters.</p>
             <Button variant="outline" onClick={() => pickFilter('All cases')}>Show all outcomes</Button>

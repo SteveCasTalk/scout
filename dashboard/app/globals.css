@@ -832,8 +832,6 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:16px}button,a,input,textar
 .studio-workspace .sx-pop-late { animation-delay: .4s; }
 .studio-workspace .sx-fade { animation: sx-fade .35s ease both; }
 .studio-workspace .sx-open:not([hidden]) { animation: sx-open .28s cubic-bezier(.2,.8,.2,1) both; }
-.studio-workspace .sx-bob { animation: sx-bob 3.2s ease-in-out infinite; }
-.studio-workspace .sx-wave { transform-origin: 50% 90%; animation: sx-wave 1.6s ease-in-out .6s 2; }
 .studio-workspace .sx-pulse { animation: sx-pulse 2.4s ease-in-out 1s 3; }
 .studio-workspace .sx-chev { flex: none; color: var(--sx-muted); transition: transform .22s ease; }
 .studio-workspace .sx-chev-open { transform: rotate(90deg); }
@@ -846,7 +844,6 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:16px}button,a,input,textar
 .studio-workspace .sx-brand small { font-size: 12px; font-weight: 400; color: #a9bccd; letter-spacing: 0; margin-top: 2px; }
 .studio-workspace .sx-logo { width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--sx-fox); overflow: hidden; display: grid; place-items: center; }
 .studio-workspace .sx-logo img { width: 44px; height: 44px; object-fit: cover; }
-.studio-workspace .sx-brand:hover .sx-logo img { animation: sx-bob 1.2s ease-in-out infinite; }
 .studio-workspace [data-slot=sidebar-menu] { padding: 0 14px; }
 .studio-workspace [data-slot=sidebar-menu-button] { height: 40px; padding: 0 12px; border-radius: 9px; color: #c8d5e1; transition: background .15s ease; }
 .studio-workspace [data-slot=sidebar-menu-button]:hover { background: rgba(255,255,255,.08); color: #fff; }
@@ -1154,7 +1151,6 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:16px}button,a,input,textar
 .scout-docs .docs-brand{font-size:21px;letter-spacing:-.4px;font-weight:700;gap:12px}
 .scout-docs .docs-logo{width:38px;height:38px;border-radius:11px;background:#f6efe4;overflow:hidden}
 .scout-docs .docs-logo img{object-fit:cover;transition:transform .3s ease}
-.scout-docs .docs-brand:hover .docs-logo img{animation:sx-bob 1.2s ease-in-out infinite}
 .docs-brand-tag{font-size:12px;font-weight:600;letter-spacing:.3px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.12);color:#d7e2ec}
 .scout-docs .docs-header-nav{gap:6px;color:#b9c9d7;font-size:14px;align-items:center;align-self:center}
 .scout-docs .docs-header-nav a{padding:7px 12px;border-radius:9px;transition:background .15s ease,color .15s ease}
@@ -1190,7 +1186,7 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:16px}button,a,input,textar
 .scout-docs .docs-hero h1{margin:0 0 10px}
 .scout-docs .docs-lead{font-size:21px;font-weight:500;color:#2b3a48;margin:0 0 10px}
 .docs-hero-text{font-size:15.5px;line-height:1.6;color:var(--docs-muted);margin:0}
-.docs-hero-fox{position:relative;height:190px;width:auto;object-fit:contain;flex:none;transform-origin:50% 90%;animation:sx-wave 1.6s ease-in-out .5s 2}
+.docs-hero-fox{position:relative;height:190px;flex:none}.docs-hero-fox>img{height:190px;width:auto}
 .scout-docs .docs-start-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 12px}
 .scout-docs .docs-start-cards>a{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--docs-line);border-radius:16px;padding:22px;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
 .scout-docs .docs-start-cards>a:hover{transform:translateY(-3px);border-color:#cfe3da;background:#fff;box-shadow:0 10px 28px rgba(12,32,54,.08)}
@@ -1249,10 +1245,28 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:16px}button,a,input,textar
 .scout-docs .docs-footer{border-top:1px solid var(--docs-line)}
 .scout-docs .docs-footer a{color:var(--docs-accent)}
 .scout-docs .docs-empty{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;border:1px dashed #d6dee5;border-radius:16px;padding:18px}
-.scout-docs .docs-empty img{border-radius:12px;background:#f6efe4;object-fit:cover;object-position:top;animation:sx-bob 3.4s ease-in-out infinite}
+.scout-docs .docs-empty-fox{border-radius:12px;background:#f6efe4}.scout-docs .docs-empty-fox>img{object-fit:cover;object-position:top}
 .scout-docs .docs-empty button{background:var(--docs-accent)}
 .scout-docs .docs-search-results{gap:12px}
-@media(max-width:1050px){.docs-hero{padding:26px}.docs-hero-fox{height:150px}}
+@media(max-width:1050px){.docs-hero{padding:26px}.docs-hero-fox,.docs-hero-fox>img{height:150px}}
 @media(max-width:760px){.scout-docs .docs-header{height:60px}.scout-docs .docs-sidebar{top:60px}.docs-hero{flex-direction:column;align-items:flex-start}.docs-hero-fox{display:none}.scout-docs .docs-start-cards{grid-template-columns:1fr}.scout-docs .docs-main .docs-article{padding:4px 18px 14px}.docs-brand-tag{display:none}}
 .scout-docs .sx-rise{animation:sx-rise .5s cubic-bezier(.2,.8,.2,1) both}
 @media(prefers-reduced-motion:reduce){.scout-docs *{animation:none!important;transition:none!important}}
+
+/* ===========================================================================
+   Scout the fox: the drawing itself moves. A Mascot stacks the base drawing with
+   matching frames from the same art; each frame shows only for its beat.
+   =========================================================================== */
+.mascot{position:relative;display:inline-block;flex:none;overflow:hidden;line-height:0;vertical-align:middle}
+.mascot>img{display:block;max-width:none}
+.mascot>.mascot-frame{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
+.sx-mascot.mascot>img{width:100%;height:100%;object-fit:cover;object-position:top}
+.mascot-blink{animation:mascot-blink 4.6s linear 1.2s infinite}
+.mascot-blink-slow{animation:mascot-blink 6.4s linear 2.6s infinite}
+.mascot-wag{animation:mascot-wag 5s linear .8s infinite}
+.mascot-wave{animation:mascot-flip 4.2s linear .4s infinite}
+.mascot-write{animation:mascot-flip 3.4s linear .6s infinite}
+@keyframes mascot-blink{0%,91%{opacity:0}91.5%,95%{opacity:1}95.5%,100%{opacity:0}}
+@keyframes mascot-wag{0%,62%{opacity:0}62.5%,70%{opacity:1}70.5%,76%{opacity:0}76.5%,84%{opacity:1}84.5%,100%{opacity:0}}
+@keyframes mascot-flip{0%,6%{opacity:0}6.5%,14%{opacity:1}14.5%,22%{opacity:0}22.5%,30%{opacity:1}30.5%,38%{opacity:0}38.5%,46%{opacity:1}46.5%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.mascot>.mascot-frame{display:none}}

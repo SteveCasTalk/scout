@@ -4,6 +4,7 @@ import { readStoredItem } from '@/lib/browser-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { brand } from '@/lib/brand';
+import { Mascot } from '@/components/mascot';
 import { FlaskConical, Files, Play, Plus, ArrowUpRight, CircleDot, Search, ArrowLeft, Film, FileText, Pencil, RefreshCw, CheckCircle2, XCircle, Clock3, Layers, Workflow, ChartNoAxesCombined, Settings, BookOpen, Trash2, Eraser, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
@@ -451,7 +452,7 @@ export default function Dashboard() {
         <Sidebar>
             <SidebarHeader>
                 <Link className="brand sx-brand" href="/">
-                    <span className="sx-logo"><img src="/mascot/fox-head.png" alt="" width="44" height="44"/></span>
+                    <span className="sx-logo"><Mascot pose="head" width={44} height={44}/></span>
                     <span>{brand.name}<small>Studio</small></span>
                 </Link>
                 <div className="workspace"><span className="project-icon"><Layers size={17}/></span><div className="workspace-picker"><Choice value={selectedWorkspace?.name || ''} onChange={name => { const match = workspaces.find(item => item.name === name); if (match) switchWorkspace(match.id); }} items={workspaces.map(item => item.name)} label="Select workspace"/><small>{workspaceCases.length} tests · {workspaceRuns.length} runs</small></div><Button size="icon" variant="ghost" aria-label="Create workspace" title="Create workspace" onClick={() => { setWorkspaceName(''); setFormError(''); setWorkspaceDialog(true); }}><Plus size={17}/></Button></div>
@@ -459,7 +460,7 @@ export default function Dashboard() {
             <SidebarContent><div className="nav-label">WORKSPACE</div><SidebarMenu>{nav.map(({ label, icon: Icon }) => <SidebarMenuItem key={label}><SidebarMenuButton isActive={view === label || (label === 'Test cases' && view === 'Canvas')} onClick={() => go(label)}><Icon /><span>{label}</span>{label === 'Test cases' && <span className="nav-count">{workspaceCases.length}</span>}</SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu><div className="nav-label">RESOURCES</div><SidebarMenu><SidebarMenuItem><SidebarMenuButton asChild><Link href="/docs"><BookOpen/><span>Documentation</span></Link></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarContent>
             <SidebarFooter>
                 <div className={`sx-runner${localRunnerReady ? ' is-ready' : ''}`} role="status" title="Device connection">
-                    <img src="/mascot/onwatch.png" alt="" aria-hidden="true" className="sx-bob"/>
+                    <Mascot pose="watch" width={46} height={60}/>
                     <span><b>{localRunnerReady ? 'Device runner ready' : 'Device runner offline'}</b>{localRunnerReady ? 'Your local runner is connected.' : 'Start the local bridge to run mobile tests.'}</span>
                 </div>
                 <div className="profile"><span>{brand.initials}</span><div>{brand.name}<small>{selectedWorkspace?.name || 'Private testing workspace'}</small></div></div>
@@ -560,7 +561,7 @@ function Empty({ title, text, children }: {
     children?: React.ReactNode;
 }) {
     return <div className="empty sx-empty">
-        <img src="/mascot/clipboard.png" alt="" aria-hidden="true" className="sx-mascot sx-bob"/>
+        <Mascot pose="clipboard" className="sx-mascot"/>
         <h2>{title}</h2>
         <p className="empty-copy">{text}</p>
         {children}

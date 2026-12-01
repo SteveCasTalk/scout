@@ -4,6 +4,7 @@ import { Columns2 } from 'lucide-react';
 import type { Evidence } from '@/lib/contracts';
 import { designOutcome, parseDesignComparisons, type DesignComparison, type DesignCriterion, type DesignOutcome } from '@/lib/design-comparison';
 import { ExpandRow, ProportionBar, VerdictChip } from './studio-ui';
+import { Mascot } from './mascot';
 
 const VERDICT_LABEL = { match: 'Match', deviation: 'Deviation', not_comparable: 'Not comparable' } as const;
 const VERDICT_TONE = { match: 'good', deviation: 'bad', not_comparable: 'warn' } as const;
@@ -64,7 +65,7 @@ export function DesignComparisonCard({ state, focus, onCriterion }: { state: Des
     const items = state.items?.slice().reverse();
     return <section className="sx-card sx-design-card sx-rise" aria-label="Design comparison">
         <header className="sx-design-card-head">
-            <img src="/mascot/clipboard.png" alt="" aria-hidden="true" className="sx-mascot sx-bob"/>
+            <Mascot pose="clipboard" className="sx-mascot"/>
             <div><b>Design comparison</b><span>{items ? items.length > 1 ? `${items.length} comparisons · newest first` : items.length === 1 ? 'Independent visual assessment' : 'No comparisons' : 'Independent visual assessment'}</span></div>
         </header>
         {state.error && <p role="alert" className="sx-design-note">{state.error}</p>}

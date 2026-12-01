@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Copy, Info, Layers, Menu, Rocket, Search, Smartphone, Terminal, X } from 'lucide-react';
 import { documentation, documentationSearchText, type DocBlock, type DocSection } from '@/lib/documentation';
 import { brand } from '@/lib/brand';
+import { Mascot } from './mascot';
 
 function CodeExample({ block }: { block: Extract<DocBlock, { kind: 'code' }> }) {
   const [copied, setCopied] = useState(false);
@@ -128,7 +129,7 @@ export function Documentation() {
     <a className="docs-skip" href="#docs-content">Skip to documentation</a>
     <header className="docs-header">
       <button type="button" className="docs-menu-toggle" aria-label={menuOpen ? 'Close documentation menu' : 'Open documentation menu'} aria-expanded={menuOpen} aria-controls="docs-sidebar" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? <X size={21}/> : <Menu size={21}/>}</button>
-      <Link href="/" className="docs-brand"><span className="docs-logo" aria-hidden="true"><img src="/mascot/fox-head.png" width="34" height="34" alt=""/></span>{brand.name}<span className="docs-brand-tag">Docs</span></Link>
+      <Link href="/" className="docs-brand"><span className="docs-logo" aria-hidden="true"><Mascot pose="head" width={38} height={38}/></span>{brand.name}<span className="docs-brand-tag">Docs</span></Link>
       <nav className="docs-header-nav" aria-label="Documentation shortcuts">{[['home', 'Home'], ['driver', 'Driver mode'], ['design', 'Design'], ['mcp', 'MCP'], ['sandbox', 'Sandbox']].map(([id, label]) => <a href={`#${id}`} key={id} className={topicId === id && !searching ? 'active' : undefined} onClick={event => navigate(event, id)}>{label}</a>)}</nav>
       <Link href="/" className="docs-back">Workspace <ArrowUpRight size={15}/></Link>
     </header>
@@ -141,11 +142,11 @@ export function Documentation() {
       </aside>
       <div className={`docs-reading-layout ${!section || searching ? 'docs-home-layout' : ''}`}>
         <main id="docs-content" className="docs-main">
-          {searching ? <><h1>Search results</h1><p className="docs-lead" role="status">{sections.length} topics matching “{query}”</p><div className="docs-search-results">{sections.map(item => <TopicLink section={item} navigate={navigate} key={item.id}/>)}</div>{!sections.length && <div className="docs-empty"><img src="/mascot/clipboard.png" alt="" aria-hidden="true" width="72" height="72"/><p>Try checkpoints, iOS, driver, design, sandbox, or a tool name.</p><button type="button" onClick={() => setQuery('')}>Clear search</button></div>}</> : !section ? <>
+          {searching ? <><h1>Search results</h1><p className="docs-lead" role="status">{sections.length} topics matching “{query}”</p><div className="docs-search-results">{sections.map(item => <TopicLink section={item} navigate={navigate} key={item.id}/>)}</div>{!sections.length && <div className="docs-empty"><Mascot pose="clipboard" className="docs-empty-fox" width={72} height={72}/><p>Try checkpoints, iOS, driver, design, sandbox, or a tool name.</p><button type="button" onClick={() => setQuery('')}>Clear search</button></div>}</> : !section ? <>
             <section className="docs-hero sx-rise">
               <div><p className="docs-eyebrow">Android &amp; iOS testing</p><h1>{brand.name} docs</h1><p className="docs-lead">{brand.tagline}</p>
                 <p className="docs-hero-text">A fox explores your app, {brand.name} judges every check against the real screen, and the evidence stays with the result.</p></div>
-              <img className="docs-hero-fox" src="/mascot/highfive.png" alt="" aria-hidden="true" width="190" height="250"/>
+              <Mascot pose="highfive" className="docs-hero-fox" width={145} height={190}/>
             </section>
             <div className="docs-start-cards">{([
               ['quick-start', Rocket, `Get started with ${brand.name}`, 'Prepare your device, define your first case, and review its saved result.'],
