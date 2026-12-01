@@ -513,7 +513,7 @@ body.film { cursor: none; }
 .counts { font-size: var(--small-size); color: var(--ink-soft); }
 
 /* ===========================================
-   ACT 4 · VERDICTS, GUARDS, PIPELINE, DEFEATED BUGS
+   ACT 4 · VERDICTS, GUARDS
    =========================================== */
 .act-tag.act4 { background: var(--bug); }
 .act-tag.act5 { background: var(--fox); }
@@ -550,27 +550,6 @@ body.film { cursor: none; }
 .nope-btns { display: flex; gap: .5em; flex-wrap: wrap; }
 .nope-btns s { text-decoration: none; position: relative; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: .25em .9em; background: #fff; }
 .nope-btns s::after { content: ""; position: absolute; left: -6%; right: -6%; top: 50%; height: .22em; background: var(--bug); transform: rotate(-12deg); border-radius: 2px; }
-.s-pipe .slide-content { gap: clamp(.4rem, 1.6vh, 1rem); }
-.s-pipe h2 { font-size: var(--h2-size); display: flex; align-items: baseline; gap: .6em; flex-wrap: wrap; }
-.pipe-sub { font-family: var(--font-body); font-size: var(--small-size); letter-spacing: 0; color: var(--ink-soft); font-weight: 700; }
-.stage { border: var(--stroke) solid var(--ink); background: #fffdf7; box-shadow: 4px 4px 0 var(--ink); padding: .5em .7em; display: grid; grid-template-columns: 7.5em 1fr; gap: .7em; align-items: center; }
-.stage.loop { background: #fff6dd; }
-.stage > b { font-family: var(--font-display); font-weight: 400; font-size: var(--h3-size); letter-spacing: .03em; }
-.nodes { display: flex; flex-wrap: wrap; gap: .3em; }
-.node { font-family: var(--font-mono); font-size: clamp(.5rem, .85vw, .72rem); border: 1.5px solid var(--ink); background: #fff; padding: .12em .45em; border-radius: 4px; }
-.node.guard { background: #ffe3ea; border-color: var(--bug); color: #9c1747; font-weight: 700; }
-.node.jev { background: var(--fox); color: #fff; font-weight: 700; }
-.legend { display: flex; gap: .7em; align-items: center; flex-wrap: wrap; font-size: var(--small-size); font-weight: 600; }
-.s-defeat .slide-content { gap: clamp(.6rem, 3vh, 1.6rem); }
-.defeats { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(.6rem, 2vw, 1.6rem); }
-.d { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .4em; }
-.d img { height: min(30vh, 250px); width: auto; max-height: none; mix-blend-mode: multiply; transition: filter .6s .4s, transform .6s .4s; }
-.d.on img { filter: grayscale(1) opacity(.55); transform: rotate(-8deg) scale(.92); }
-.d { position: relative; }
-.d::after { content: "✕"; position: absolute; top: 2%; left: 50%; transform: translateX(-50%) scale(0); font-family: var(--font-display); color: var(--bug); font-size: clamp(4rem, 12vw, 9rem); line-height: 1; transition: transform .4s var(--ease-pop) .5s; pointer-events: none; }
-.d.on::after { transform: translateX(-50%) scale(1); }
-.d b { font-family: var(--font-display); font-weight: 400; font-size: var(--h3-size); letter-spacing: .03em; }
-.d span { font-size: var(--small-size); font-weight: 600; line-height: 1.35; }
 
 /* ===========================================
    ACT 5 · DEMO, FRIDAY AGAIN, START, ENDING
@@ -1337,37 +1316,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 26 · The pipeline. Beats: setup / step loop with guards / teardown / pluggable
-       Node names and roles from `uv run scout nodes` (30 Nov 2026): 46 nodes, 17 guards. -->
-  <section class="slide s-pipe" data-id="26-the-pipeline" data-beats="4" aria-label="The pipeline">
-    <span class="act-tag act4">Act 5 · Under the hood</span>
-    <div class="slide-content">
-      <h2>Every run is a <span class="hl">pipeline.</span> <small class="pipe-sub">46 nodes · 17 guards · <span class="mono">scout nodes</span></small></h2>
-      <div class="stage" data-beat="1"><b>Setup</b><div class="nodes"><span class="node">device_lease</span><span class="node guard">account_role</span><span class="node">sandbox</span><span class="node guard">app_installed</span><span class="node">lifecycle_prepare</span><span class="node">launch_app</span><span class="node guard">starting_conditions</span><span class="node">initial_checkpoints</span><span class="node guard">emulator_guard_initial</span><span class="node">deterministic_execution</span><span class="node">verification_only</span><span class="node">compose_goal</span></div></div>
-      <div class="stage loop" data-beat="2"><b>Every step ↻</b><div class="nodes"><span class="node guard">stop_request</span><span class="node guard">time_limit</span><span class="node">foreground</span><span class="node guard">credential_prompt</span><span class="node guard">app_boundary</span><span class="node">date_gate</span><span class="node guard">cycle_detector</span><span class="node guard">tutorial_guard</span><span class="node jev">decide</span><span class="node guard">tutorial_gesture</span><span class="node guard">authorize_gesture</span><span class="node">record_decision</span><span class="node">done</span><span class="node">blocked</span><span class="node guard">ios_alert_guard</span><span class="node guard">consent_guard</span><span class="node guard">consequential_control_guard</span><span class="node guard">repeat_guard</span><span class="node">evidence_barrier</span><span class="node">ground_target</span><span class="node">focus_field</span><span class="node">resolve_text</span><span class="node">perform_action</span><span class="node">settle</span><span class="node">step_checkpoints</span><span class="node">report_progress</span><span class="node guard">emulator_guard</span></div></div>
-      <div class="stage" data-beat="3"><b>Teardown</b><div class="nodes"><span class="node">evidence_drain</span><span class="node">lifecycle_restore</span><span class="node">execution_evidence</span><span class="node">sandbox_stop</span><span class="node">device_close</span><span class="node">pipeline_report</span><span class="node">device_lease_release</span></div></div>
-      <div class="legend" data-beat="4"><span class="node guard">guard</span><span class="node jev">decide = Jev</span><span>Inspect every node · swap or extend the unlocked ones with plugins</span></div>
-    </div>
-  </section>
-
-  <!-- 27 · The bugs, defeated. Beats: password popup / notification prompt / consent wall / repeat taps -->
-  <section class="slide s-defeat" data-id="27-the-bugs-defeated" data-beats="4" aria-label="The bugs, defeated">
-    <span class="act-tag act4">Act 5 · Under the hood</span>
-    <div class="slide-content">
-      <h2>Remember Friday's bugs?</h2>
-      <div class="defeats">
-        <div class="d" data-beat="1"><img src="assets/bugs/password.png" alt="Password Popup bug"><b>Password popups</b><span>Autofill and credential providers off for the run, restored afterwards.</span></div>
-        <div class="d" data-beat="2"><img src="assets/bugs/notification.png" alt="Notification Prompt bug"><b>Notification prompts</b><span>Handled before they eat the first tap, and restored afterwards.</span></div>
-        <div class="d" data-beat="3"><img src="assets/bugs/consent.png" alt="Consent Wall bug"><b>Consent walls</b><span>Stopped, never clicked blindly.</span></div>
-        <div class="d" data-beat="4"><img src="assets/bugs/stale.png" alt="Stale Button bug"><b>Taps that do nothing</b><span>No screen change? The fox stops instead of looping forever.</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ ACT 6 · DEMO + CLOSE ============ -->
-
-  <!-- 28 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
-  <section class="slide s-demo" data-id="28-demo" data-beats="1" aria-label="Demo">
+  <!-- 26 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
+  <section class="slide s-demo" data-id="26-demo" data-beats="1" aria-label="Demo">
     <span class="act-tag act5">Act 6 · Watch the fox work</span>
     <div class="slide-content">
       <h2 class="demo-title">Live <span class="hl">demo</span></h2>
@@ -1380,8 +1330,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 29 · Friday 6 PM, again. Beats: finishes / fox walks both / green / merge / home -->
-  <section class="slide s-again" data-id="29-friday-6-p-m-again" data-beats="5" aria-label="Friday 6 PM, again">
+  <!-- 27 · Friday 6 PM, again. Beats: finishes / fox walks both / green / merge / home -->
+  <section class="slide s-again" data-id="27-friday-6-p-m-again" data-beats="5" aria-label="Friday 6 PM, again">
     <span class="act-tag act5">Act 6 · Friday, again</span>
     <div class="slide-content">
       <div class="left">
@@ -1399,8 +1349,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 30 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
-  <section class="slide s-start" data-id="30-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
+  <!-- 28 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
+  <section class="slide s-start" data-id="28-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
     <span class="act-tag act5">Act 6 · Your own fox</span>
     <div class="slide-content">
       <h2>Want your own fox? <span class="hl">Three steps.</span></h2>
@@ -1413,8 +1363,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 31 · Ending. Beats: still asleep / someone on watch / tagline -->
-  <section class="slide s-end" data-id="31-ending" data-beats="3" aria-label="Ending">
+  <!-- 29 · Ending. Beats: still asleep / someone on watch / tagline -->
+  <section class="slide s-end" data-id="29-ending" data-beats="3" aria-label="Ending">
     <div class="art"><img src="assets/scenes/ending.png" alt="Steve asleep at his desk while the fox keeps watch over two green phones"
          onerror="this.onerror=null; this.src='assets/fox/onwatch.png'; this.parentElement.classList.add('fallback');"></div>
     <div class="end-block">

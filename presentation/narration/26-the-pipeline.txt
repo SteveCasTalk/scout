@@ -1,9 +1,0 @@
-Under the hood, every run is a pipeline.
-
-Setup: take the device, prepare the app, check the starting conditions.
-
-Then the step loop, with guards in front of every action.
-
-Then teardown: collect evidence, restore the device, release it.
-
-Every node can be inspected, and many can be swapped or extended with plugins.

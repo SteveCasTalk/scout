@@ -60,22 +60,20 @@ Split screen: **Steve's path (Dev)** on the left, **Tess's path (Tester)** on th
 | 23 | They meet: dashboard | Steve and Tess high-five over the dashboard | Runs, per-step Jev decisions (probabilities, confidence, latency), evidence, human review; second opinions sit beside Scout's verdict and never overwrite it |
 | 24 | One prompt, the whole story | Steve’s one-line prompt; four phases (Understand, Write, Prove, Report) reveal one per click; every stage is a button that opens its details (what it does, Scout tools, where you decide, marked with a raised hand); a mustard “you get” strip | The CA-5254 + Winter Memories breakdown: setup, story, design, cases (import dry run), design checks, driver-mode exploration, suite on Android then iOS, design comparison, platform comparison, triage, report. Human gates: device, import, drafted checks, spending taps, Jira posts. AC9 (Android only) and AC1 (both phones) are real results from 30 Nov–1 Dec |
 
-## Act 5 — Under the hood (≈2 min)
+## Act 5 — Under the hood (≈1 min)
 
 | # | Slide | Visual / animation | What it says (precise) |
 |---|---|---|---|
 | 25 | The fox won't buy stuff | Fox refuses to tap "Buy coins" / "I agree" and crosses its arms | Guards: purchases, transfers, subscriptions, account deletion, consent, app boundary, iOS alerts |
-| 26 | The pipeline | A conveyor belt of nodes: setup → step loop → teardown, guards light up as the fox passes | Every run is a pipeline of inspectable, pluggable nodes (`scout nodes`) |
-| 27 | The bugs, defeated | Each Act 1 bug gets its counter: popups auto-silenced and restored, prompts handled, repeats detected | Autofill/credential providers disabled and restored, notification permission handled, repeat-action detection |
 
 ## Act 6 — Live demo (≈4 min) + close (≈1 min)
 
 | # | Slide | Visual / animation | What it says (precise) |
 |---|---|---|---|
-| 28 | Demo | Live: saved case on Android + driver session on iOS → dashboard. Pre-recorded MP4 fallback | Run from the real repo |
-| 29 | Before / after | Steve's Friday 6pm, redone: merge → green evidence → he leaves on time | |
-| 30 | Start in 3 steps | Fox holding a 3-item checklist | `docs/onboarding.md` → Appium setup → add `scout-mcp` to your agent |
-| 31 | Ending | Steve asleep again, but the fox is on watch with the clipboard | **Be lazy. Not careless.** |
+| 26 | Demo | Live: saved case on Android + driver session on iOS → dashboard. Pre-recorded MP4 fallback | Run from the real repo |
+| 27 | Before / after | Steve's Friday 6pm, redone: merge → green evidence → he leaves on time | |
+| 28 | Start in 3 steps | Fox holding a 3-item checklist | `docs/onboarding.md` → Appium setup → add `scout-mcp` to your agent |
+| 29 | Ending | Steve asleep again, but the fox is on watch with the clipboard | **Be lazy. Not careless.** |
 
 ---
 
@@ -95,7 +93,7 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
   - **Live mode:** presenter advances with arrow keys / clicker; each slide's animations play as "beats" on click.
   - **Film mode:** `?autoplay` plays every slide on a timeline synced to a per-slide narration script + voice track (TTS), then recorded to MP4.
 - **Language:** English.
-- **Demo:** live on real Android + iOS, with a pre-recorded MP4 fallback embedded in slide 28.
+- **Demo:** live on real Android + iOS, with a pre-recorded MP4 fallback embedded in slide 26.
 - **Art style:** **comic / manga** (bold ink lines, screentone, light color wash). Reference sheet: `assets/style-test/steve-comic.png`. Every later asset is generated with this sheet attached.
 
 - **Narration:** you generate the audio with your own voice box from `NARRATION.md` / `narration/*.txt`. Save each audio file next to its text file with the same name.
@@ -136,7 +134,7 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
 - **iOS demo device:** your physical iPhone 14 Pro Max ("PhucNK", paired, Developer Mode), with Twomi UAT `com.twomi.app.uat` 1.20.0 built locally from the accessibility branch.
 
 ## Deck status (2026-11-30)
-- `index.html` contains all 31 slides. Every slide's beat count matches its `narration/*.txt`, and each was checked at 1280×720 with every beat revealed.
+- `index.html` contains all 29 slides. Every slide's beat count matches its `narration/*.txt`, and each was checked at 1280×720 with every beat revealed.
 - Real data used:
   - slide 7: Twomi Android accessibility labels
   - slide 8: Jev decision from run `20261119-151055-012781`
@@ -147,10 +145,9 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
   - slide 15: today's Blocked, Inconclusive and Execution error runs
   - slide 12: CA-5254 AC1, AC9 and AC11 checkpoints from the Twomi UAT workspace
   - slide 16: design comparison `65c055df7ac1` from run `20261201-094455-024842` (prototype vs app screenshot)
-  - slide 26: `scout nodes` (46 nodes, 17 guards)
   - slides 10, 11 and 13: the iOS sign-in case, run `20261130-110453-708697` (Passed) and `20261130-110251-571787` (Inconclusive, loop stopped)
-- Narration changes: slide 18 (screen recording is opt-in), slide 27 (real phones, not an emulator; saved case on Android, driver session on iOS), slide 9 (the same checks, run the way each platform supports today) and slide 7 (a new fourth beat: name your controls).
-- Real iOS data: slide 17 (driver session refs and checks), slide 15 (the unnamed `•••` Inconclusive) and slide 27 (Twomi 1.20.0).
+- Narration changes: slide 18 (screen recording is opt-in), slide 26 (real phones, not an emulator; saved case on Android, driver session on iOS), slide 9 (the same checks, run the way each platform supports today) and slide 7 (a new fourth beat: name your controls).
+- Real iOS data: slide 17 (driver session refs and checks), slide 15 (the unnamed `•••` Inconclusive) and slide 26 (Twomi 1.20.0).
 - Still to add: `assets/demo/fallback.mp4` (the recorded demo run). Slide 1's title art was regenerated with a natural sleeping pose. Optional: regenerate `assets/scenes/friday-again.png`, whose wall clock reads about 12:00 rather than 6:00.
 
 ## Still open

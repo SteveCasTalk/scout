@@ -9,7 +9,7 @@ Save each audio file next to its text file with the same name and `.wav` or `.mp
 - `[beat]` marks where an animation fires. The voice box can ignore it; it is stripped from the `.txt` files.
   In the `.txt` files a beat becomes a paragraph break, so you get a natural pause.
 - Acronyms are already spelled out for speech ("M C P", "X C U I Test", "UI Automator 2"). If the voice box mispronounces "Appium" or "Jev", respell them as "APP-ee-um" and "Jev" (rhymes with "rev").
-- Total: about 2,050 words, roughly 11 to 12 minutes of voice. With pauses for animations and the demo clip, the film should come to about 14 to 15 minutes.
+- Total: about 2,000 words, roughly 11 to 12 minutes of voice. With pauses for animations and the demo clip, the film should come to about 14 to 15 minutes.
 
 ---
 
@@ -88,20 +88,14 @@ Now put it all together. Steve types one sentence: run the full pipeline against
 ### 25 · The fox won't buy stuff
 The fox also has manners. [beat] It will not tap buy, subscribe, transfer, or delete account. [beat] On test builds it accepts consent screens, unless you tell it not to. [beat] It stays inside your app and won't wander into another one. [beat] Testing should never cost real money.
 
-### 26 · The pipeline
-Under the hood, every run is a pipeline. [beat] Setup: take the device, prepare the app, check the starting conditions. [beat] Then the step loop, with guards in front of every action. [beat] Then teardown: collect evidence, restore the device, release it. [beat] Every node can be inspected, and many can be swapped or extended with plugins.
-
-### 27 · The bugs, defeated
-Remember Steve's Friday bugs? [beat] Password manager popups: Scout turns autofill off for the run, and puts it back afterwards. [beat] Notification prompts: handled before they eat the first tap. [beat] Consent screens: stopped, never clicked blindly. [beat] And if an action doesn't change the screen, Scout notices it's repeating itself and stops instead of looping forever.
-
-### 28 · Demo
+### 26 · Demo
 Enough slides. Let's watch the fox work. [beat] This is Custom Avatar, on real phones: an Android and an iPhone. The same check on both: a saved case on Android, a driver session on iOS, and both results land in the dashboard.
 
-### 29 · Friday, 6 p.m., again
+### 27 · Friday, 6 p.m., again
 Same Steve. Same Friday. Same six p.m. [beat] He finishes the feature. [beat] The fox walks it on Android and iOS. [beat] Green, with evidence. [beat] He hits merge, [beat] and he goes home.
 
-### 30 · Start in three steps
+### 28 · Start in three steps
 Want your own fox? Three steps. [beat] One: follow the onboarding checklist in the docs folder. [beat] Two: set up Appium for Android, and X C U I Test if you're on iOS. [beat] Three: add Scout's M C P server to your coding agent, and ask it to test something.
 
-### 31 · Ending
+### 29 · Ending
 Steve is still lazy. [beat] He's still asleep on his keyboard on Friday evenings. [beat] But now, someone is on watch. [beat] Be lazy. Not careless.

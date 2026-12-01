@@ -1,9 +1,0 @@
-Remember Steve's Friday bugs?
-
-Password manager popups: Scout turns autofill off for the run, and puts it back afterwards.
-
-Notification prompts: handled before they eat the first tap.
-
-Consent screens: stopped, never clicked blindly.
-
-And if an action doesn't change the screen, Scout notices it's repeating itself and stops instead of looping forever.
