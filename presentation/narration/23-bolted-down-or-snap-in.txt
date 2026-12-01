@@ -1,0 +1,7 @@
+Some blocks are bolted down. Some snap in and out.
+
+Thirty seven are locked: the safety guards for consent, purchases, credentials and leaving the app, and the blocks that own the phone, the sandbox and the app's state. No plugin can remove or replace them.
+
+Nine blocks are swappable. A plugin can insert a new block, replace one, or remove one. Even the brain, decide.
+
+And whatever a new brain picks, the guards after it still check every move. A broken plugin fails when the line is assembled, before a phone is touched.

@@ -9,7 +9,7 @@ Save each audio file next to its text file with the same name and `.wav` or `.mp
 - `[beat]` marks where an animation fires. The voice box can ignore it; it is stripped from the `.txt` files.
   In the `.txt` files a beat becomes a paragraph break, so you get a natural pause.
 - Acronyms are already spelled out for speech ("M C P", "X C U I Test", "UI Automator 2"). If the voice box mispronounces "Appium" or "Jev", respell them as "APP-ee-um" and "Jev" (rhymes with "rev").
-- Total: about 1,660 words (1658), roughly 11 minutes of voice. With pauses for animations and the demo clip, the film should come to about 14 minutes.
+- Total: about 2,080 words (2083), roughly 14 minutes of voice. With pauses for animations and the demo clip, the film should come to about 17 minutes.
 
 ---
 
@@ -67,14 +67,32 @@ And this is where Steve and Tess meet. [beat] One dashboard. Every run, every st
 ### 18 · One prompt, the whole story
 Now put it all together. Steve types one sentence: run the full pipeline against this story, and here is the design. [beat] First, understand. Pick the phone and the account, read the ticket's acceptance criteria, and find each one's screen in the prototype. [beat] Then write. The criteria become saved cases, and the design drafts exact checks for them. Tess reviews before anything is saved. [beat] Then prove. The agent taps through each case in driver mode while Scout judges every check, runs the suite on Android and iOS, and compares each screen with the design. [beat] Then report. Every failure is sorted into an app bug, a setup problem, or a gap in Scout, and it all lands in one page to share. [beat] One sentence in. A saved suite, a verdict for every criterion on every phone, and a report out. And a hand on the wheel at every step that spends, posts, or saves.
 
-### 19 · Demo
+### 19 · A factory of blocks
+Before the demo, let's open the fox up. Inside, Scout is a factory. [beat] A test idea goes in: a saved case, a prompt, or your coding agent in driver mode. [beat] It rides a line of blocks. Each block does one job. [beat] And out the other end comes evidence: a verdict, every step, and the screenshots that prove it.
+
+### 20 · One block, one job
+Here is one block. It's called settle. Its job: wait for the screen to change, take the screenshot, and write the step down. [beat] Every block has one of seven roles. Resource, perception, guard, decision, action, verification, or reporting. [beat] And every block says what it needs and what it gives. The factory checks that every block fits before it touches a phone.
+
+### 21 · Eight floors
+The factory has eight floors. Configuration at the bottom, then the phone drivers, the rules, the model, side services like the network sandbox, the engine, the application, and on top, the doors: the command line, the M C P server, and the dashboard bridge. [beat] The rule is simple. A block may use its own floor, or the floors below. Never up. [beat] A test enforces it, so the building can't quietly tangle.
+
+### 22 · The conveyor
+Every run rides the same conveyor, in three parts. [beat] Setup, twelve blocks, once: take the phone, check the app is installed, launch it, and check the starting conditions. [beat] Then the step loop, twenty seven blocks, every step. Look. Guard. Decide. Check the choice. Act. Settle. Verify. Round and round, until the goal is reached, or the fox knows it can't be. [beat] Teardown, seven blocks, always: collect the evidence, put the phone back the way we found it, and let it go.
+
+### 23 · Bolted down, or snap in
+Some blocks are bolted down. Some snap in and out. [beat] Thirty seven are locked: the safety guards for consent, purchases, credentials and leaving the app, and the blocks that own the phone, the sandbox and the app's state. No plugin can remove or replace them. [beat] Nine blocks are swappable. A plugin can insert a new block, replace one, or remove one. Even the brain, decide. [beat] And whatever a new brain picks, the guards after it still check every move. A broken plugin fails when the line is assembled, before a phone is touched.
+
+### 24 · Off the line
+So what comes off the line? [beat] A result, with a verdict, and the checkpoints behind it. [beat] The trace of every step, with its screenshot. And in unattended runs, every Jev decision, with its probabilities. [beat] And a pipeline report: every block that ran, in order, and how long it took. Passed only when every required checkpoint is satisfied. Not a claim. Proof.
+
+### 25 · Demo
 Enough slides. Let's watch the fox work. [beat] This is Custom Avatar, on real phones: an Android and an iPhone. The same check on both: a saved case on Android, a driver session on iOS, and both results land in the dashboard.
 
-### 20 · Friday, 6 p.m., again
+### 26 · Friday, 6 p.m., again
 Same Steve. Same Friday. Same six p.m. [beat] He finishes the feature. [beat] The fox walks it on Android and iOS. [beat] Green, with evidence. The pull request carries the result, the trace, screenshots, and a recording when it's on. [beat] Lazy Steve, it turns out, is very good at attaching proof. [beat] He hits merge, [beat] and he goes home.
 
-### 21 · Start in three steps
+### 27 · Start in three steps
 Want your own fox? Three steps. [beat] One: follow the onboarding checklist in the docs folder. [beat] Two: set up Appium for Android, and X C U I Test if you're on iOS. [beat] Three: add Scout's M C P server to your coding agent, and ask it to test something.
 
-### 22 · Ending
+### 28 · Ending
 Steve is still lazy. [beat] He's still asleep on his keyboard on Friday evenings. [beat] But now, someone is on watch. [beat] Be lazy. Not careless.

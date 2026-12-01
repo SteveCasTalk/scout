@@ -1,0 +1,7 @@
+Every run rides the same conveyor, in three parts.
+
+Setup, twelve blocks, once: take the phone, check the app is installed, launch it, and check the starting conditions.
+
+Then the step loop, twenty seven blocks, every step. Look. Guard. Decide. Check the choice. Act. Settle. Verify. Round and round, until the goal is reached, or the fox knows it can't be.
+
+Teardown, seven blocks, always: collect the evidence, put the phone back the way we found it, and let it go.
