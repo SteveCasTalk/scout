@@ -17,7 +17,7 @@ export const documentation: DocSection[] = [
     summary: 'An evidence-first workspace for testing mobile apps with an LLM, a device runner, and human review.',
     blocks: [
       { kind: 'text', text: `${brand.name} turns a testing goal into a repeatable case, executes it on an Android or iOS device, and saves the observations behind the result. The dashboard brings cases, suites, run history, checkpoints, screenshots, recordings, logs, and reviews together.` },
-      { kind: 'text', text: `${brand.name} is the platform: the case library, automation, verification, network sandbox, scenario matrices, evidence, and review tools. The current runner uses Jev for action selection and classification, and Appium for device control. The name ${brand.name} reflects a curious fox that explores apps and investigates results.` },
+      { kind: 'text', text: `${brand.name} is the platform: the case library, automation, verification, network sandbox, scenario matrices, evidence, and review tools. The current runner uses Jev for action selection and classification, and Appium for device control. A coding agent can also drive the phone step by step in driver mode, and compare a screen with a Claude Design prototype. The name ${brand.name} reflects a curious fox that explores apps and investigates results.` },
       { kind: 'list', title: 'Our testing philosophy', items: [
         'Explore before defining a test. Base steps on observed screens and transitions; do not invent navigation or selectors.',
         'Define success before execution. Turn each acceptance criterion into a specific, observable checkpoint.',
@@ -26,7 +26,7 @@ export const documentation: DocSection[] = [
         'Keep people in the review loop. Retain Jev’s original decisions alongside human acceptance, disputes, and explanations.',
         'Make runs reproducible. Save the accepted definition, fixture, starting conditions, device details, and revision with each result.'
       ] },
-      { kind: 'callout', title: 'What verification can establish', text: 'The runner verifies accessible UI text and control states. Screenshots and recordings support human inspection. UI success alone does not prove backend correctness, pixel-perfect rendering, or release readiness.' }
+      { kind: 'callout', title: 'What verification can establish', text: 'The run verdict comes from accessible UI text and control states. Screenshots and recordings support human inspection, and a design comparison is a separate visual opinion shown beside the verdict. UI success alone does not prove backend correctness, pixel-perfect rendering, or release readiness.' }
     ]
   },
   {
@@ -43,7 +43,10 @@ export const documentation: DocSection[] = [
         ['Evidence / canvas', 'Captured screens, recordings, traces, and diagnostics. The canvas inside a case shows its observed execution flow.'],
         ['Sandbox scenario', 'A saved network fixture describing scoped HTTP responses or WebSocket behavior.'],
         ['Scenario matrix / batch', 'One base case with multiple fixture variants and variant-specific expectations. A batch is one execution of selected variants.'],
-        ['Review', 'A timestamped human decision about a checkpoint. It is retained separately from Jev’s original verdict.']
+        ['Review', 'A timestamped human decision about a checkpoint. It is retained separately from Jev’s original verdict.'],
+        ['Driver session', 'A run where the coding agent chooses each action (tap, type, swipe) and records checks as it goes. It appears in the dashboard as a Driver session run.'],
+        ['Typed execution', 'Fixed steps saved on a case (REQUIRE, TAP, OBSERVE, SWIPE, TYPE_TEXT…) that run without a model choosing actions.'],
+        ['Design comparison', 'The host model’s judgment of a run screenshot against a Claude Design screen or image. Shown as a Design badge beside the status; it never changes the verdict.']
       ] }
     ]
   },
@@ -55,12 +58,13 @@ export const documentation: DocSection[] = [
         'The host LLM reads the request, acceptance criteria, existing case history, and the canonical test template. It proposes steps and observable checkpoints based on app exploration.',
         'MCP tools or the dashboard accept a definition and an explicit device. Saved-library execution freezes the selected revision before device actions.',
         'The local runner launches the app and checks structured starting conditions. Missing or uncertain prerequisites produce Blocked.',
-        'The runner observes the native hierarchy. TypeSafe’s Jev model selects an indexed operation and target from available choices; the runner re-observes the target before acting.',
+        'The runner observes the native hierarchy. Something then chooses each action: TypeSafe’s Jev model picks an indexed operation and target, a typed execution follows its saved steps, or in driver mode the coding agent picks from the latest snapshot. The runner re-observes the target before acting.',
         'Appium executes the interaction. UiAutomator2 handles Android; XCUITest handles iOS. ADB remains an Android support tool for discovery, diagnostics, settings, and recording.',
         'Checkpoint verification evaluates accessible observations as the run proceeds or ends. The navigation model reporting DONE does not by itself produce Passed.',
         'The result and available evidence are saved locally and synced to the dashboard. A reviewer can investigate and accept or dispute the original decisions.'
       ] },
       { kind: 'code', title: 'System boundaries', language: 'Architecture', code: 'User / host LLM\n  → MCP tools or dashboard\n  → local Python bridge and runner\n  → Jev action selection ↔ native observations\n  → Appium → Android / iOS app\n  → checkpoint verification\n  → local artifacts → dashboard records + evidence\n  → human review' },
+      { kind: 'callout', title: 'The walker is not the judge', text: 'Whoever chooses the actions never grades the run. Jev reporting DONE, or the agent finishing in driver mode, is a claim; Scout judges the checkpoints against what was actually on screen.' },
       { kind: 'text', text: 'The dashboard does not directly operate a USB device. The bridge runs on the computer connected to the device. ARTEMIS may be used when exploring apps during development, but it is not the Scout runtime runner.' }
     ]
   },
@@ -73,9 +77,9 @@ export const documentation: DocSection[] = [
         'Start the dashboard and local bridge on the same computer. Open the dashboard using its active local URL and complete its development sign-in.',
         'Create or select a workspace. In Test cases, create a case with a project, optional suite/ticket, platform, and Android package or iOS bundle ID.',
         'Explore the app, then enter the goal, verified navigation steps, expected outcome, starting conditions, and required checkpoints. Keep credentials in local configuration.',
-        'Select Run, choose the intended device, and review starting conditions and consent. Relaunch reopens the app but keeps login and app data.',
+        'Select Run, choose the intended device, and review starting conditions. Consent prompts are accepted by default on test builds; untick the box when consent is what you are testing. Relaunch reopens the app but keeps login and app data.',
         'Watch progress and supply user-authorized ordinary text if requested. Stop requests take effect at an action boundary.',
-        'Open the saved run. Review the outcome reason, checkpoint decisions, canvas, recording when available, logs, device information, and notes.'
+        'Open the saved run. The summary card gives the status and reason; What was checked lists each checkpoint; the Evidence viewer shows the screens. Logs, device information, notes and the canvas are under More about this run.'
       ] },
       { kind: 'callout', title: 'Before a regression', text: 'Read case dependencies and arrange execution order. Ordinary suites stop at the first non-passing outcome. Android and iOS suites execute separately.' }
     ]
@@ -134,18 +138,82 @@ export const documentation: DocSection[] = [
     summary: 'One case library connects organization, execution, evidence, and investigation.',
     blocks: [
       { kind: 'table', columns: ['Feature', 'Where / what it does'], rows: [
-        ['Cases & suites', 'Test cases groups by project/suite or Jira ticket. Run a single case inside a suite or the complete suite.'],
+        ['Test cases', 'Filter pills (All cases, Needs attention, Passed, Not run, Design deviation) with live counts. Suites fold open and closed, show an outcome bar, and list the ones needing attention first. Each case is one line with its status, Design badge and last run time.'],
+        ['Latest strip', 'Summarises the newest suite run (counts by outcome and design deviations), with a shortcut to what needs attention.'],
+        ['Run page', 'A summary card (status, Design badge, reason, device, build, time), then What was checked: the run verdict, starting conditions, checkpoints and design criteria as one-line rows that expand. One main action; the others are under More.'],
+        ['Evidence viewer', 'Sticky beside the checks. Shows the selected file, or the app and design screens side by side. Clicking a checkpoint’s evidence or a deviating design criterion brings up the right screen.'],
+        ['More about this run', 'Canvas, Run details (action timeline and test snapshot), Network, Logs, Device info and Notes, collapsed until you open them.'],
         ['Live progress', 'Shows completed actions, checkpoints, preflight checks, input requests, and the latest guarded capture. It is not a continuous live video stream.'],
-        ['Canvas & evidence', 'Explore the captured flow inside a case/run. Inspect available full screenshots, recording segments, and action decisions.'],
-        ['Run details', 'Read the saved definition, outcome explanation, and verification context.'],
-        ['Logs & Device info', 'Inspect captured app logs and historical device/app metadata. Unavailable data is explicitly identified.'],
-        ['Notes', 'Keep case/run context separately from the immutable outcome reason.'],
         ['Compare runs', 'Choose saved runs of one case and inspect captures side by side. There is no automatic pixel-difference score.'],
         ['Draft bug report', 'Create an editable Jira-ready Markdown draft, then copy/download it and attach evidence separately. No Jira issue is automatically published.'],
-        ['Network', 'Review sandbox configuration, rule hits, incidents, and whether required mocks were exercised.'],
         ['Settings', 'Manage sandbox fixtures and record → edit → replay workflows.']
       ] },
-      { kind: 'text', text: 'Recordings and diagnostics are best effort. Credential/input screens may have screenshots withheld; older or manual runs can lack captures. MP4 recording segments appear when capture and upload succeed. Evidence uploads are limited to 25 MB per file. A missing image or recording is not replaced with fabricated evidence.' }
+      { kind: 'text', text: 'Times shown for imported runs are when the run happened on the device, taken from its local run ID; the run page’s Recorded field is when the dashboard stored it. Recordings and diagnostics are best effort. Credential/input screens may have screenshots withheld; older or manual runs can lack captures. Evidence uploads are limited to 25 MB per file, and app logs longer than the dashboard limit keep their last part with a [truncated N chars] marker. A missing image or recording is never replaced with fabricated evidence.' }
+    ]
+  },
+  {
+    id: 'authoring', category: 'Get started', title: 'Writing cases & test accounts',
+    summary: 'Turn tickets into saved cases, confirm their paths on a device, and keep accounts out of the definitions.',
+    blocks: [
+      { kind: 'list', title: 'From a ticket to a saved case', ordered: true, items: [
+        'Read get_test_case_template, then define the case with create_test_case (the definition includes its workspace_id). validate_test_cases checks a batch without saving.',
+        'For generate-test-cases output (cases.csv), use import_generated_test_cases with a dry run first; never map the CSV by hand. Report its held, rejected and setup_required rows.',
+        'Explore each imported case on the device. draft_typed_path turns the confirmed path into a typed execution to review; mark_generated_case_explored records the starting conditions and checkpoints seen in that run.',
+        'Run saved cases with run_test_case or run_test_suite, not by recreating them from a prompt.'
+      ] },
+      { kind: 'table', columns: ['Typed step', 'What it does'], rows: [
+        ['REQUIRE', 'Stops the run as Blocked with a reason code when a text, an absent text or the case’s account is missing. Use it for test data and accounts instead of free-text preconditions.'],
+        ['TAP / OBSERVE', 'Taps a control found by label or ID, or waits for a screen text. Only TAP can be optional.'],
+        ['SWIPE / DRAG / BACK', 'Gestures and navigation. SWIPE needs a selector and the target_gestures capability.'],
+        ['TYPE_TEXT / CLEAR_TEXT / SUBMIT', 'Ordinary text input. Credentials are never typed this way.'],
+        ['BACKGROUND / RESTART_APP', 'Leave and return to the app, or restart it, as native Scout steps.']
+      ] },
+      { kind: 'list', title: 'Test accounts', items: [
+        'Set account_username on a case and add a REQUIRE step with require_account, so a wrong or signed-out account ends as Blocked rather than a false result.',
+        'The default account is SCOUT_TEST_EMAIL / SCOUT_TEST_PASSWORD in the local .env. Named accounts use SCOUT_ACCOUNT_<NAME>_EMAIL and _PASSWORD.',
+        'An account given in a prompt goes to the run as test_email and test_password. It is used for that run only, typed only by the local runner, and never saved to the case, dashboard or evidence.'
+      ] }
+    ]
+  },
+  {
+    id: 'driver', category: 'Run & review', title: 'Driver mode',
+    summary: 'Let your coding agent drive the phone step by step, with Scout judging every check.',
+    blocks: [
+      { kind: 'text', text: 'In driver mode the coding agent chooses each action instead of Jev. It is the fastest way to explore a new screen, reproduce a bug, or verify a ticket interactively. The same guards, tap logic and evidence apply as in a saved run.' },
+      { kind: 'list', title: 'A session', ordered: true, items: [
+        'mobile_session_start takes the device lease, launches the app (or not, with launch=false) and returns the first snapshot. Pass the platform, package or bundle ID and serial; an account from the prompt goes in as test_email and test_password.',
+        'Act only on refs from the latest snapshot: mobile_tap, mobile_type (credential=email|password for accounts), mobile_clear, mobile_swipe, mobile_back, mobile_wait, mobile_find, mobile_screenshot. mobile_batch runs up to 20 steps in one call, such as swiping until a text appears.',
+        'Record what the ticket expects with mobile_check. Scout judges each check on a fresh screen, with no model: text_present, text_absent, text_matches, control_state, or time_label for relative times.',
+        'Take a new snapshot after STALE_REF or AMBIGUOUS_TARGET, and retry only when disposition.retry is safe.',
+        'Always end with mobile_session_end so the device lease is released. mobile_list_sessions shows open sessions.'
+      ] },
+      { kind: 'table', columns: ['Topic', 'Behavior'], rows: [
+        ['Verdict', 'From the session’s required checks (at most 12; the latest attempt of each counts): Passed, Failed or Inconclusive. Without checks a session is exploration only.'],
+        ['context_text', 'Must be on screen, or the check is not_observable. Absence on the wrong screen is never a failure. near_text matches a label to its own row.'],
+        ['Screen text', 'text_present and text_absent read screen text, not control labels. Use control_state for a button’s label and state.'],
+        ['Evidence', 'Screenshots, trace and result go to runner-output/<run id> and sync to the dashboard as a Driver session run, filed by project and ticket_key.'],
+        ['Boundaries', 'Actions run only while the target app is in front (mobile_back excepted). allowed_packages names up to five other apps the user approved.']
+      ] }
+    ]
+  },
+  {
+    id: 'design', category: 'Run & review', title: 'Design comparison',
+    summary: 'Check a screen against a Claude Design prototype, and draft checkpoints from a design.',
+    blocks: [
+      { kind: 'text', text: 'A design comparison is a separate step after a run or during a driver session. It pairs one run screenshot with a design screen and hands the visual judgment to the MCP host model; nothing is sent to an outside model. It is recorded beside the run and never changes its status.' },
+      { kind: 'list', title: 'Compare a screen', ordered: true, items: [
+        'list_design_screens lists the phone screens of a Claude Design export (*.dc.html) and the flow labels you can click first.',
+        'prepare_design_comparison takes the run ID, a screenshot (NNN.png) and the design (a PNG, JPEG or .dc.html with its screen and clicks). Scout renders an export in your local Chrome, saves it as design-NN.png evidence, and returns both images with the checklist.',
+        'The host model looks at both images and calls record_design_comparison with match, deviation or not_comparable per criterion, naming the element for every deviation.',
+        'The result syncs with the run. A comparison recorded after the run was synced reaches the dashboard through sync_run_result.'
+      ] },
+      { kind: 'table', columns: ['Topic', 'Behavior'], rows: [
+        ['Criteria', 'Default: same_screen, layout, copy, controls, visual_style. Pass 1–12 of your own to focus on what the ticket changes.'],
+        ['Not judged', 'User content (names, avatars, counts, dates, thumbnails, video frames), device chrome and the design canvas.'],
+        ['Overall', 'Deviation if any criterion deviates, match if all match, otherwise inconclusive. For a run, the latest definite verdict per screen counts.'],
+        ['Where it shows', 'A Design badge beside the status in the case list, run history and run page, the Design deviation filter, the run page’s Design comparison card and side-by-side evidence, and the project report.']
+      ] },
+      { kind: 'callout', title: 'Want a UI difference to fail the run?', text: 'Make it a checkpoint. draft_checkpoints_from_design reads a design screen’s text and control states and drafts literal checkpoints. Review them (drop user data, delete source, mark at least one required, keep at most 12), save them on the case, and confirm them against an on-device run. Colours, weights and shapes stay with the design comparison, because checkpoints read text and control states, not pixels.' }
     ]
   },
   {
@@ -182,7 +250,12 @@ export const documentation: DocSection[] = [
         ['Review & investigate', 'get_failure_investigation · compare_platform_runs · record_checkpoint_review · add_review_note'],
         ['Sandbox definitions', 'get_sandbox_template · prepare_sandbox_certificate · list_sandbox_scenarios · save_sandbox_scenario · validate_sandbox_scenario · create_sandbox_variant · get_sandbox_run_report'],
         ['Record & draft', 'start_sandbox_recording · list_sandbox_recordings · get_sandbox_recording · stop_sandbox_recording · draft_sandbox_scenario_from_recording'],
-        ['Matrices', 'get_scenario_matrix_template · list_scenario_matrices · get_scenario_matrix · save_scenario_matrix · run_scenario_matrix · get_scenario_matrix_report']
+        ['Matrices', 'get_scenario_matrix_template · list_scenario_matrices · get_scenario_matrix · save_scenario_matrix · run_scenario_matrix · get_scenario_matrix_report'],
+        ['Driver mode', 'mobile_session_start · mobile_snapshot · mobile_find · mobile_tap · mobile_type · mobile_clear · mobile_swipe · mobile_back · mobile_wait · mobile_check · mobile_batch · mobile_screenshot · mobile_session_end · mobile_list_sessions'],
+        ['Author & import', 'create_test_case · update_test_case · delete_test_case · validate_test_cases · import_test_cases · import_generated_test_cases · draft_typed_path · mark_generated_case_explored'],
+        ['Design', 'list_design_screens · prepare_design_comparison · record_design_comparison · draft_checkpoints_from_design'],
+        ['Reports & housekeeping', 'export_project_report · clear_test_runs · reconcile_device_cleanup'],
+        ['Runner & environment', 'get_runner_capabilities · get_runner_pipeline · diagnose_environment']
       ] },
       { kind: 'list', title: 'Saved case / regression workflow', ordered: true, items: [
         'Discover workspaces, list cases/suites, and read the selected definitions and history. Follow next_cursor until null when you need complete history.',
@@ -259,7 +332,8 @@ export const documentation: DocSection[] = [
     summary: 'Know what is stored, what requires consent, and where execution stops.',
     blocks: [
       { kind: 'list', items: [
-        'Use disposable UAT accounts. Keys and credentials belong in the local .env/provider path, not MCP ordinary input, case definitions, fixtures, or committed source.',
+        'Use disposable UAT accounts. Keys and credentials belong in the local .env/provider path, not MCP ordinary input, case definitions, fixtures, or committed source. An account given in a prompt is passed as test_email/test_password for that run only.',
+        'Purchases, subscriptions, transfers, withdrawals and account deletion stay blocked, and actions run only inside the target app. These guards apply in saved runs and driver mode alike.',
         'Consent is per run and defaults on, since runs target test builds; set allow_consent=false (or untick it) to refuse. allow_consent covers permission/Terms/Privacy prompts; it does not disable the guard for purchase, subscription, transfer, withdrawal, or account deletion controls.',
         'Captured screenshots may be withheld around sensitive fields and account values. Recordings, app logs, and network fixture bodies still need privacy review; do not assume every artifact is automatically safe to share.',
         'Case revisions and accepted execution snapshots preserve historical context. Edits made before revision retention existed cannot be reconstructed unless an executed snapshot captured them.',
@@ -281,6 +355,9 @@ export const documentation: DocSection[] = [
         ['A recording or screen is missing', 'Check capture/upload notes and evidence. Sensitive screenshots can be withheld, recordings are best effort, and files above 25 MB cannot be uploaded as one artifact.'],
         ['Jev finished actions but result is Inconclusive', 'Check required checkpoints, supporting observations/confidence, final-screen selection, consent boundaries, and sandbox required hits. DONE alone is insufficient.'],
         ['Starting conditions say Blocked', 'Prepare the app/account/data and opening screen. Relaunch does not sign out or seed data. Unknown version/account/login evidence must be resolved before testing.'],
+        ['A Design badge is missing', 'The comparison may have been recorded after the run synced. Run sync_run_result for that run, then Refresh. Only recorded comparisons show a badge.'],
+        ['Refresh rejects a run with long logs', 'Update Scout and Refresh again. Long app logs are now trimmed to the dashboard limit, keeping their last part.'],
+        ['Many runs show the same time', 'Older dashboards showed the sync time. Run times now come from each run’s local run ID; Recorded on the run page is still the sync time.'],
         ['Can I rerun just one suite case?', 'Yes. Select Run on the case. MCP run_test_case executes it; run_test_suite can also take an explicitly ordered subset.'],
         ['Can I mock a pinned or fully offline app?', 'Only if the test build/device can route and trust the proxy. Pinning is not bypassed. WebSocket mocking requires a real upstream handshake.'],
         ['Where are the technical guides?', 'Repository guides: dashboard/README.md, docs/mcp.md, docs/ios-appium.md, docs/appium-trial.md, docs/sandbox.md, docs/test-account.md, and docs/architecture.md.']

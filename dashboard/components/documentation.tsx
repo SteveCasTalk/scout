@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Copy, Menu, Rocket, Search, Terminal, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Copy, Info, Layers, Menu, Rocket, Search, Smartphone, Terminal, X } from 'lucide-react';
 import { documentation, documentationSearchText, type DocBlock, type DocSection } from '@/lib/documentation';
 import { brand } from '@/lib/brand';
 
@@ -28,7 +28,7 @@ function CodeExample({ block }: { block: Extract<DocBlock, { kind: 'code' }> }) 
 function Block({ block }: { block: DocBlock }) {
   switch (block.kind) {
     case 'text': return <p>{block.text}</p>;
-    case 'callout': return <aside className="docs-callout"><strong>{block.title}</strong><p>{block.text}</p></aside>;
+    case 'callout': return <aside className="docs-callout"><Info size={18} aria-hidden="true"/><div><strong>{block.title}</strong><p>{block.text}</p></div></aside>;
     case 'code': return <CodeExample block={block}/>;
     case 'list': {
       const List = block.ordered ? 'ol' : 'ul';
@@ -46,7 +46,7 @@ type Navigate = (event: MouseEvent<HTMLAnchorElement>, id: string) => void;
 const referenceCategories = new Set(['Integrations', 'Reference']);
 
 function TopicLink({ section, navigate }: { section: DocSection; navigate: Navigate }) {
-  return <a href={`#${section.id}`} className="docs-topic-link" onClick={event => navigate(event, section.id)}><strong>{section.title}</strong><p>{section.summary}</p></a>;
+  return <a href={`#${section.id}`} className="docs-topic-link" onClick={event => navigate(event, section.id)}><small>{section.category}</small><strong>{section.title}</strong><p>{section.summary}</p><ArrowRight size={15} aria-hidden="true"/></a>;
 }
 
 export function Documentation() {
@@ -128,8 +128,8 @@ export function Documentation() {
     <a className="docs-skip" href="#docs-content">Skip to documentation</a>
     <header className="docs-header">
       <button type="button" className="docs-menu-toggle" aria-label={menuOpen ? 'Close documentation menu' : 'Open documentation menu'} aria-expanded={menuOpen} aria-controls="docs-sidebar" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? <X size={21}/> : <Menu size={21}/>}</button>
-      <Link href="/" className="docs-brand"><span className="docs-logo" aria-hidden="true"><img src="/favicon.svg" width="28" height="28" alt=""/></span>{brand.name}</Link>
-      <nav className="docs-header-nav" aria-label="Documentation shortcuts"><a href="#home" className="active" onClick={event => navigate(event, 'home')}>Docs</a><a href="#mcp" onClick={event => navigate(event, 'mcp')}>MCP</a><a href="#sandbox" onClick={event => navigate(event, 'sandbox')}>Sandbox</a></nav>
+      <Link href="/" className="docs-brand"><span className="docs-logo" aria-hidden="true"><img src="/mascot/fox-head.png" width="34" height="34" alt=""/></span>{brand.name}<span className="docs-brand-tag">Docs</span></Link>
+      <nav className="docs-header-nav" aria-label="Documentation shortcuts">{[['home', 'Home'], ['driver', 'Driver mode'], ['design', 'Design'], ['mcp', 'MCP'], ['sandbox', 'Sandbox']].map(([id, label]) => <a href={`#${id}`} key={id} className={topicId === id && !searching ? 'active' : undefined} onClick={event => navigate(event, id)}>{label}</a>)}</nav>
       <Link href="/" className="docs-back">Workspace <ArrowUpRight size={15}/></Link>
     </header>
     <div className="docs-layout">
@@ -141,17 +141,24 @@ export function Documentation() {
       </aside>
       <div className={`docs-reading-layout ${!section || searching ? 'docs-home-layout' : ''}`}>
         <main id="docs-content" className="docs-main">
-          {searching ? <><h1>Search results</h1><p className="docs-lead" role="status">{sections.length} topics matching “{query}”</p><div className="docs-search-results">{sections.map(item => <TopicLink section={item} navigate={navigate} key={item.id}/>)}</div>{!sections.length && <div className="docs-empty"><p>Try checkpoints, iOS, sync, sandbox, or a tool name.</p><button type="button" onClick={() => setQuery('')}>Clear search</button></div>}</> : !section ? <>
-            <h1>{brand.name} docs</h1><p className="docs-lead">{brand.tagline}</p>
-            <div className="docs-start-cards"><a href="#quick-start" onClick={event => navigate(event, 'quick-start')}><Rocket size={55} strokeWidth={1.3}/><h2>Get started with {brand.name}</h2><p>Prepare your device, define your first case, and review its saved result.</p></a><a href="#mcp" onClick={event => navigate(event, 'mcp')}><Terminal size={55} strokeWidth={1.3}/><h2>Connect your LLM</h2><p>Use MCP to discover cases, run regressions, and inspect the evidence.</p></a></div>
-            <h2>First steps</h2><div className="docs-topic-grid">{documentation.filter(item => ['overview', 'setup'].includes(item.id)).map(item => <TopicLink section={item} navigate={navigate} key={item.id}/>)}</div>
-            <h2>Run and review</h2><div className="docs-topic-grid">{documentation.filter(item => ['verification', 'dashboard', 'platforms', 'review'].includes(item.id)).map(item => <TopicLink section={item} navigate={navigate} key={item.id}/>)}</div>
-            <h2>Featured topics</h2><div className="docs-topic-grid">{documentation.filter(item => ['concepts', 'architecture', 'sandbox', 'matrices', 'boundaries', 'troubleshooting'].includes(item.id)).map(item => <TopicLink section={item} navigate={navigate} key={item.id}/>)}</div>
+          {searching ? <><h1>Search results</h1><p className="docs-lead" role="status">{sections.length} topics matching “{query}”</p><div className="docs-search-results">{sections.map(item => <TopicLink section={item} navigate={navigate} key={item.id}/>)}</div>{!sections.length && <div className="docs-empty"><img src="/mascot/clipboard.png" alt="" aria-hidden="true" width="72" height="72"/><p>Try checkpoints, iOS, driver, design, sandbox, or a tool name.</p><button type="button" onClick={() => setQuery('')}>Clear search</button></div>}</> : !section ? <>
+            <section className="docs-hero sx-rise">
+              <div><p className="docs-eyebrow">Android &amp; iOS testing</p><h1>{brand.name} docs</h1><p className="docs-lead">{brand.tagline}</p>
+                <p className="docs-hero-text">A fox explores your app, {brand.name} judges every check against the real screen, and the evidence stays with the result.</p></div>
+              <img className="docs-hero-fox" src="/mascot/highfive.png" alt="" aria-hidden="true" width="190" height="250"/>
+            </section>
+            <div className="docs-start-cards">{([
+              ['quick-start', Rocket, `Get started with ${brand.name}`, 'Prepare your device, define your first case, and review its saved result.'],
+              ['mcp', Terminal, 'Connect your LLM', 'Use MCP to discover cases, run regressions, and inspect the evidence.'],
+              ['driver', Smartphone, 'Drive the phone', 'Let your coding agent tap through the app while Scout judges every check.'],
+              ['design', Layers, 'Compare with a design', 'Check a screen against a Claude Design prototype, beside the run’s verdict.'],
+            ] as const).map(([id, Icon, title, text], index) => <a href={`#${id}`} key={id} className="sx-rise" style={{ animationDelay: `${0.08 + index * 0.06}s` }} onClick={event => navigate(event, id)}><span className="docs-card-icon"><Icon size={22} strokeWidth={1.8}/></span><h2>{title}</h2><p>{text}</p><span className="docs-card-go">Open <ArrowRight size={14}/></span></a>)}</div>
+            {([['First steps', ['overview', 'quick-start', 'setup', 'authoring']], ['Run and review', ['verification', 'driver', 'design', 'dashboard', 'platforms', 'review']], ['Featured topics', ['concepts', 'architecture', 'sandbox', 'matrices', 'boundaries', 'troubleshooting']]] as const).map(([heading, ids]) => <section key={heading} className="docs-home-group"><h2>{heading}</h2><div className="docs-topic-grid">{ids.map(id => documentation.find(item => item.id === id)).filter((item): item is DocSection => !!item).map(item => <TopicLink section={item} navigate={navigate} key={item.id}/>)}</div></section>)}
           </> : <>
             <div className="docs-breadcrumb"><a href="#home" onClick={event => navigate(event, 'home')}>{brand.name} docs</a><ChevronRight size={13}/><span>{section.category}</span></div>
-            <h1>{section.title}</h1><p className="docs-article-meta">Product guide <span>·</span> Android & iOS</p><p className="docs-summary">{section.summary}</p>
+            <h1 className="sx-rise">{section.title}</h1><p className="docs-article-meta"><span className="docs-chip">{section.category}</span>Product guide <span>·</span> Android &amp; iOS</p><p className="docs-summary">{section.summary}</p>
             <details className="docs-mobile-toc"><summary>On this page <ChevronDown size={15}/></summary>{toc.slice(1).map(item => <a href={`#${item.id}`} onClick={event => navigate(event, item.id)} key={item.id}>{item.title}</a>)}</details>
-            <article className="docs-article" aria-label={section.title}>{section.blocks.map((block, index) => <div className="docs-block" id={`${section.id}--${index}`} key={index}><Block block={block}/></div>)}</article>
+            <article className="docs-article" aria-label={section.title}>{section.blocks.map((block, index) => <div className="docs-block sx-rise" style={{ animationDelay: `${Math.min(index, 6) * 0.05}s` }} id={`${section.id}--${index}`} key={`${section.id}-${index}`}><Block block={block}/></div>)}</article>
             <nav className="docs-page-navigation" aria-label="Previous and next topics">{sectionIndex > 0 ? <a href={`#${documentation[sectionIndex - 1].id}`} onClick={event => navigate(event, documentation[sectionIndex - 1].id)}><ArrowLeft size={17}/><div><small>Previous</small>{documentation[sectionIndex - 1].title}</div></a> : <span/>}{sectionIndex < documentation.length - 1 && <a href={`#${documentation[sectionIndex + 1].id}`} onClick={event => navigate(event, documentation[sectionIndex + 1].id)}><div><small>Next</small>{documentation[sectionIndex + 1].title}</div><ArrowRight size={17}/></a>}</nav>
           </>}
           <footer className="docs-footer"><span>{brand.name} documentation</span><Link href="/">Open workspace <ArrowUpRight size={14}/></Link></footer>
