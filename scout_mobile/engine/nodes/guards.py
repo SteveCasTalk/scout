@@ -50,6 +50,13 @@ class ObserveForeground(Node):
     provides=('foreground',)
     def run(self,ctx:RunContext):
         agent=ctx.agent
+        settled,ctx.settled_foreground=ctx.settled_foreground,None
+        if settled is not None:
+            # Settle read the app and the screen moments ago, before its screenshot started, and no device action
+            # has run since. Reading again here would queue behind that screenshot (about 0.8 s on a Galaxy S22).
+            ctx.foreground=settled
+            if agent.boundary:agent.boundary.check(ctx.foreground,ctx.screen)
+            return
         ctx.foreground=agent.device.foreground()
         if agent.boundary:
             ctx.screen=agent.device.observe()

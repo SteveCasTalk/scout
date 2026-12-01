@@ -398,8 +398,9 @@ class DriverSession:
                                   'Ask the user to dismiss it on the device, then take a new snapshot.', retry='after_user_action')
             self.device.tap(cancel)
             following = self.device.wait_for_change(screen, 4)
+            foreground = self.device.foreground()  # Before _record starts the deferred screenshot (see _dispatch).
             self._record({'operation': 'DISMISS_SAVED_PASSWORD'}, screen, following)
-            screen, foreground = following, self.device.foreground()
+            screen = following
         return screen, foreground
 
     def _require_in_app(self, screen: Screen, foreground: str) -> None:
@@ -510,9 +511,13 @@ class DriverSession:
                               retry='unsafe', snapshot=self._snapshot_data(self._take(after, self.device.foreground()))) from None
         self.actions += 1
         after = self.device.wait_for_change(before, SETTLE_SECONDS.get(operation, 4))
+        # Read the foreground app before _record starts the deferred screenshot. UiAutomator2 runs one command at a
+        # time, so a read queued behind a screenshot waits for it (foreground 41 ms alone, about 840 ms behind one on a
+        # Galaxy S22), and the reply waited with it. Read first, the screenshot overlaps the host's next turn instead.
+        foreground = self.device.foreground()
         recorded = self._record(entry, before, after)
         previous = self.last_snapshot
-        snapshot = self._take(after, self.device.foreground())
+        snapshot = self._take(after, foreground)
         return {'step': recorded['step'], 'page_changed': recorded['page_changed'], 'screenshot': recorded['screenshot'],
                 'snapshot': self._reply_snapshot(previous, snapshot)}
 

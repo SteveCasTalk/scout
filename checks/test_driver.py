@@ -121,6 +121,22 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(self.ref(tapped, 'Done').split(':')[1], 'e1')
         self.assertNotEqual(tapped['data']['snapshot']['snapshot_id'], reply['data']['snapshot']['snapshot_id'])
 
+    def test_reply_reads_the_foreground_app_before_the_screenshot_starts(self):
+        # UiAutomator2 runs one command at a time: a read queued behind the step's screenshot waited for it.
+        reply, fake = self.start(screen(button('Continue', 'app:id/continue')))
+        fake.queue.append(screen(button('Done', 'app:id/done')))
+        order = []
+        foreground, capture = fake.foreground, fake.screenshot
+        fake.foreground = lambda: (order.append('foreground'), foreground())[1]
+        fake.screenshot = lambda path: (order.append('screenshot'), capture(path))[1]
+        session = reply['data']['session_id']
+        tapped = driver.call(session, 'tap', 'tap', self.ref(reply, 'Continue'))
+        self.assertTrue(tapped['ok'], tapped)
+        driver.end(session)  # Drains the deferred capture.
+        self.assertIn('screenshot', order)
+        self.assertEqual(order[order.index('screenshot') - 1], 'foreground')
+        self.assertNotIn('foreground', order[order.index('screenshot'):])
+
     def test_moved_control_resolves_by_identity_never_by_bounds(self):
         reply, fake = self.start(screen(button('Banner'), button('Continue', 'app:id/continue', (0, 900, 100, 950))))
         ref = self.ref(reply, 'Continue')

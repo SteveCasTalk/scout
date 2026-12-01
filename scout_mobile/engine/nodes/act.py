@@ -197,6 +197,10 @@ class Settle(Node):
         entry['page_changed']=next_screen.fingerprint!=screen.fingerprint
         entry['elapsed_ms']=agent.elapsed_ms()
         entry['screen']=agent.public_screen(next_screen)
+        # The next step's foreground node needs the app in front; read it before the screenshot occupies the device.
+        started=time.perf_counter()
+        ctx.settled_foreground=agent.device.foreground()
+        phases['settled_foreground_ms']=ctx.ms_since(started)
         started=time.perf_counter()
         entry['screenshot']=agent.screenshot_deferred(next_screen,ctx.step)
         phases['screenshot_ms']=ctx.ms_since(started)

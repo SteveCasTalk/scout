@@ -92,6 +92,43 @@ class SettleCheckTests(unittest.TestCase):
         self.assertGreater(self.appium(idle=0).settle_budget_seconds,0)
 
 
+class ForegroundBeforeScreenshotTests(unittest.TestCase):
+    """The step's deferred screenshot occupies UiAutomator2; the next step reuses the app read just before it."""
+    def context(self,boundary=None):
+        from scout_mobile.engine.node import RunContext
+        agent=Mock();agent.boundary=boundary
+        return RunContext(agent=agent,screen=FIRST),agent
+
+    def test_foreground_node_reuses_the_app_settle_read(self):
+        from scout_mobile.engine.nodes.guards import ObserveForeground
+        boundary=Mock();ctx,agent=self.context(boundary)
+        ctx.settled_foreground='example.app'
+        ObserveForeground().run(ctx)
+        self.assertEqual(ctx.foreground,'example.app')
+        agent.device.foreground.assert_not_called();agent.device.observe.assert_not_called()
+        boundary.check.assert_called_once_with('example.app',FIRST)
+        self.assertIsNone(ctx.settled_foreground)  # Used once; the step after reads the device again.
+
+    def test_foreground_node_reads_the_device_without_a_settled_value(self):
+        from scout_mobile.engine.nodes.guards import ObserveForeground
+        ctx,agent=self.context();agent.device.foreground.return_value='example.app'
+        ObserveForeground().run(ctx)
+        agent.device.foreground.assert_called_once()
+        self.assertEqual(ctx.foreground,'example.app')
+
+    def test_settle_reads_the_app_before_starting_the_screenshot(self):
+        from scout_mobile.engine.nodes.act import Settle
+        ctx,agent=self.context()
+        order=[]
+        agent.wait.return_value=SECOND;agent.device_timing_details.return_value={}
+        agent.device.foreground.side_effect=lambda:(order.append('foreground'),'example.app')[1]
+        agent.screenshot_deferred.side_effect=lambda *a:(order.append('screenshot'),'001.png')[1]
+        ctx.entry={};ctx.phases={};ctx.op='TAP';ctx.loop_started=0.0
+        Settle().run(ctx)
+        self.assertEqual(order,['foreground','screenshot'])
+        self.assertEqual(ctx.settled_foreground,'example.app')
+
+
 class DeferredScreenshotTests(unittest.TestCase):
     def setUp(self):
         backend=patch.dict(os.environ,{'SCOUT_ANDROID_DRIVER':'adb'})
