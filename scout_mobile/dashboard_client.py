@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 import uuid
 
 from .config import ROOT
+from .log_bounds import bound_investigation_logs, bound_log_tail
 
 
 def local_url(value: str) -> str:
@@ -123,13 +124,15 @@ def sync_run(client: DashboardClient, run_id: str, workspace_id: str) -> dict:
     trace=[]
     for step in result['steps']:
         entry={key:step[key] for key in ('step','operation','label','elapsed_ms','screenshot','verification','checkpoint_results','starting_condition_results') if key in step}
+        if 'checkpoint_results' in entry:
+            entry['checkpoint_results']=bound_investigation_logs(entry['checkpoint_results'])
         if step.get('jev'):
             audit=step['jev']
             entry['jev']={'request':{'model':audit['request'].get('model',''),'questions':audit['request'].get('questions',{})},'response':audit['response'],'latency_ms':audit['latency_ms']}
         trace.append(entry)
     body={'caseId':pinned['id'],'revision':pinned['revision'],'externalRunId':run_id,
           'status':result['status'],'build':result.get('build') or 'unknown','device':result.get('device') or 'unknown',
-          'device_info':result.get('device_info',{}),'app_logs':result.get('app_logs',''),
+          'device_info':result.get('device_info',{}),'app_logs':bound_log_tail(result.get('app_logs','')),
           'notes':result.get('notes') or 'No runner notes.','source':'Scout import','trace':trace}
     if pinned.get('matrix'):
         body['matrix']=pinned['matrix']

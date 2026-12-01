@@ -22,6 +22,7 @@ from .execution_contract import check_support, validate_authorizations, fingerpr
 from .execution_runtime import Boundary, Protocol, ExecutionBlocked, ObservationIncomplete
 from .capabilities import BUILD_IDENTITY
 from .device_lease import DeviceLease
+from .log_bounds import bound_log_tail
 
 # Re-exported for existing importers; the policy lives in safety.py.
 from .safety import (GUARD_TEXT, RISKY, CONSENT_GATE, CONSENT_ACTION, EMAIL_VALUE, EMAIL_FIELD, PASSWORD_FIELD,
@@ -419,12 +420,13 @@ class Agent:
 
     def capture_app_logs(self,max_chars:int=20000)->str:
         """Capture a bounded tail for the app process only; logcat may be unavailable."""
-        if self.platform=='iOS':return self.redact(self.device.app_logs(max_chars))[:max_chars]
+        # Bounded in UTF-16 units with a truncation marker: the dashboard measures length that way.
+        if self.platform=='iOS':return bound_log_tail(self.redact(self.device.app_logs(max(max_chars*4,200000))),max_chars)
         try:
             pid=self.device.command('shell','pidof',self.config.package,timeout=5,check=False).stdout.decode(errors='replace').strip().split()
             if not pid or not pid[0].isdigit():return ''
             raw=self.device.command('shell','logcat','-d','-t','300',f'--pid={pid[0]}',timeout=10,check=False).stdout.decode(errors='replace')
-            return self.redact(raw[-max_chars:])[:max_chars]
+            return bound_log_tail(self.redact(raw),max_chars)
         except Exception:return ''
 
     def capture_checkpoint_investigation(self)->dict[str,Any]:
