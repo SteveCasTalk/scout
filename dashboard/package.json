@@ -13,6 +13,7 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "check:case-delete": "node checks/case-delete.mjs",
     "check:run-delete": "node checks/run-delete.mjs",
+    "check:design-comparison": "node checks/design-comparison.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate-local.mjs"
   },

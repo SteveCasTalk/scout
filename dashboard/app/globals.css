@@ -851,3 +851,24 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:16px}button,a,input,textar
 @media(max-width:500px){.docs-reading-layout,.docs-reading-layout.docs-home-layout{padding:34px 22px 22px}.docs-start-cards,.docs-topic-grid{grid-template-columns:1fr}.docs-start-cards{gap:20px}.docs-start-cards>a{padding:25px}.docs-start-cards p{font-size:15px}.docs-topic-grid{gap:25px}.docs-table table{font-size:13px}.docs-table th,.docs-table td{padding:12px}.docs-code-heading{padding:10px 12px}.docs-code pre{padding:16px;font-size:11px}.docs-callout{padding:16px 18px}.docs-breadcrumb{font-size:11px}.docs-page-navigation a{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.docs-start-cards>a{transition:none}}
 @media print{.docs-header,.docs-sidebar,.docs-toc,.docs-mobile-toc,.docs-page-navigation,.docs-code-heading button{display:none}.docs-layout,.docs-reading-layout{display:block}.docs-reading-layout,.docs-reading-layout.docs-home-layout{padding:20px}.docs-main h1{font-size:32px}.docs-code pre{white-space:pre-wrap}.docs-table{overflow:visible}.docs-footer{font-size:10px}}
+
+/* Design comparison: the host model's visual verdicts, shown beside but separate from the run verdict. */
+.design-comparison-item { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e3ebf1; }
+.design-comparison-item:first-of-type { border-top: 0; padding-top: 0; }
+.design-comparison-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.design-comparison-head small { font-size: 11px; color: #71879b; overflow-wrap: anywhere; }
+.design-overall { font-size: 12px; padding: 4px 8px; border-radius: 5px; background: #f0f2f4; color: #667984; }
+.design-overall-match { background: #e6f5ed; color: #17744c; }
+.design-overall-deviation { background: #fff0ef; color: #bd4b48; }
+.design-overall-inconclusive { background: #fff6e4; color: #946918; }
+.design-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.design-shot { margin: 0; display: grid; gap: 6px; }
+.design-shot figcaption { font-size: 11px; color: #71879b; overflow-wrap: anywhere; }
+.design-shot button { display: block; width: 100%; background: #f2f5f5; border: 1px solid #e0e8ef; border-radius: 6px; padding: 8px; cursor: zoom-in; }
+.design-shot img { display: block; margin: 0 auto; max-width: 100%; max-height: 360px; object-fit: contain; }
+.design-shot p { font-size: 11px; color: #8192a1; padding: 18px 8px; text-align: center; background: #f2f5f5; border-radius: 6px; }
+.design-summary { font-size: 12px; line-height: 1.65; margin-top: 12px; overflow-wrap: anywhere; }
+.design-verdict-match { border-left-color: #20977b; }
+.design-verdict-deviation { border-left-color: #c85851; }
+.design-verdict-not_comparable { border-left-color: #c39434; }
+@media(max-width:600px) { .design-shot img { max-height: 260px; } }
