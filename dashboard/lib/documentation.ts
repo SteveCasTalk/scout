@@ -260,7 +260,7 @@ export const documentation: DocSection[] = [
     blocks: [
       { kind: 'list', items: [
         'Use disposable UAT accounts. Keys and credentials belong in the local .env/provider path, not MCP ordinary input, case definitions, fixtures, or committed source.',
-        'Consent is per run and defaults off. allow_consent covers permission/Terms/Privacy prompts; it does not disable the guard for purchase, subscription, transfer, withdrawal, or account deletion controls.',
+        'Consent is per run and defaults on, since runs target test builds; set allow_consent=false (or untick it) to refuse. allow_consent covers permission/Terms/Privacy prompts; it does not disable the guard for purchase, subscription, transfer, withdrawal, or account deletion controls.',
         'Captured screenshots may be withheld around sensitive fields and account values. Recordings, app logs, and network fixture bodies still need privacy review; do not assume every artifact is automatically safe to share.',
         'Case revisions and accepted execution snapshots preserve historical context. Edits made before revision retention existed cannot be reconstructed unless an executed snapshot captured them.',
         'Local artifacts live in runner-output and local sandbox/session directories. Dashboard records and evidence use owner-scoped D1/R2 APIs. Local development identity is distinct from hosted authentication.',

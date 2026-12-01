@@ -80,7 +80,7 @@ Real apps talk to servers, and servers have bad days. [beat] With the network sa
 And this is where Steve and Tess meet. [beat] One dashboard. Every run, every step, every decision the fox made, with how confident it was and how long it took. [beat] Screenshots, recordings and network hits as evidence. [beat] And a place for a human to review it and say: yes, I agree. Or: no, look again. [beat] Those second opinions sit next to Scout's verdict. They never quietly overwrite it.
 
 ### 23 · The fox won't buy stuff
-The fox also has manners. [beat] It will not tap buy, subscribe, transfer, or delete account. [beat] It stops at consent and legal screens and waits for a human. [beat] It stays inside your app and won't wander into another one. [beat] Testing should never cost real money.
+The fox also has manners. [beat] It will not tap buy, subscribe, transfer, or delete account. [beat] On test builds it accepts consent screens, unless you tell it not to. [beat] It stays inside your app and won't wander into another one. [beat] Testing should never cost real money.
 
 ### 24 · The pipeline
 Under the hood, every run is a pipeline. [beat] Setup: take the device, prepare the app, check the starting conditions. [beat] Then the step loop, with guards in front of every action. [beat] Then teardown: collect evidence, restore the device, release it. [beat] Every node can be inspected, and many can be swapped or extended with plugins.

@@ -343,7 +343,7 @@ class RunnerSafetyTests(unittest.TestCase):
   fake.screenshot.side_effect=lambda path:Path(path).write_bytes(b'png')
   answer={'operation':'TAP','target':'1','confidence':.99,'model':'test','latency_ms':1,'jev':{}}
   with tempfile.TemporaryDirectory() as directory,patch('scout_mobile.agent.AndroidDevice',return_value=fake),patch('scout_mobile.agent.choose',return_value=answer):
-   result=Agent(RunConfig('app','fake',{'goal':'Continue onboarding','steps':'Tap I Agree','expected':'Home'},Path(directory))).run()
+   result=Agent(RunConfig('app','fake',{'goal':'Continue onboarding','steps':'Tap I Agree','expected':'Home'},Path(directory),allow_consent=False)).run()
   self.assertEqual(result['status'],'Inconclusive')
   self.assertIn('Explicit user confirmation',result['notes'])
   fake.tap.assert_not_called()
@@ -649,3 +649,15 @@ class RunnerSafetyTests(unittest.TestCase):
   self.assertEqual(device.command.call_count,2)
 
 if __name__=='__main__':unittest.main()
+
+
+class ConsentDefaultTests(unittest.TestCase):
+ """Runs target test builds, so consent defaults to allowed; allow_consent=False still refuses (tests above)."""
+ def test_consent_is_allowed_by_default_everywhere(self):
+  import inspect
+  from scout_mobile import driver, mcp_server
+  self.assertTrue(RunConfig('app','fake',{'goal':'x'},Path(tempfile.mkdtemp())).allow_consent)
+  self.assertIs(inspect.signature(driver.start).parameters['allow_consent'].default,True)
+  for name in ('run_mobile_test_from_prompt','run_test_case','run_test_suite','run_scenario_matrix','mobile_session_start'):
+   tool=getattr(mcp_server,name);fn=getattr(tool,'fn',tool)
+   self.assertIs(inspect.signature(fn).parameters['allow_consent'].default,True,name)

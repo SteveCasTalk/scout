@@ -146,7 +146,8 @@ mobile testing workflow for this repository.
 ## Guards, diagnosis, and evidence
 
 - Preserve Scout's purchase, consent, credential, and external-app safeguards.
-  `allow_consent` is not billing authorization. Do not use another controller to
+  `allow_consent` defaults to true because runs target test builds; pass `false` when
+  consent is under test. `allow_consent` is not billing authorization. Do not use another controller to
   bypass a blocked action. Report unsupported behavior as a capability gap.
 - Keep credentials in the local provider or `.env`, or pass an account the user gave in the
   prompt as `test_email`/`test_password` for one run; never print them or include them in

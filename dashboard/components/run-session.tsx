@@ -18,7 +18,7 @@ async function bridge<T = Record<string, unknown>>(path: string, body?: unknown)
     return data;
 }
 export function RunSession({ requested, onClose, onComplete, onBusy }: { requested: TestCase[] | null; onClose: () => void; onComplete: (job: Job) => Promise<void>; onBusy: (id: string | null) => void }) {
-    const [allowConsent, setAllowConsent] = useState(false);
+    const [allowConsent, setAllowConsent] = useState(true);
     const [accountUsername, setAccountUsername] = useState('');
     const [allowPurchase,setAllowPurchase]=useState(false),[allowClear,setAllowClear]=useState(false);
     const [ordered, setOrdered] = useState<TestCase[]>([]);

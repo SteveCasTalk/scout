@@ -86,7 +86,7 @@ def _mcp_agent_response(
     project: str,
     title: str,
     prompt_run: bool,
-    allow_consent: bool = False,
+    allow_consent: bool = True,
 ) -> dict[str, Any]:
     run_id = agent.output.name
     if result.get("status") == "awaiting_input":
@@ -349,7 +349,7 @@ def run_mobile_test_from_prompt(
     test_email: str = "",
     test_password: str = "",
     project: str = "General",
-    allow_consent: bool = False,
+    allow_consent: bool = True,
     checkpoints: list[CheckpointInput] | None = None,
     starting_conditions: StartingConditionsInput | None = None,
     suite: str = "Prompt runs",
@@ -372,8 +372,8 @@ def run_mobile_test_from_prompt(
     Credentials may be supplied for this run or loaded from local .env. They are used only by the local device runner,
     redacted from saved outputs, and are not included in Jev model requests. Tool arguments are still visible to the MCP
     host and client; for stronger secrecy, omit them and configure credentials in .env instead.
-    Legal or privacy consent controls are blocked by default. Set allow_consent=true only when the user explicitly
-    authorizes accepting the app's terms/privacy consent for this specific run.
+    allow_consent defaults to true (runs target test builds): the runner may accept the app's terms, privacy and
+    permission prompts. Pass allow_consent=false when consent itself is under test or the user wants it refused.
     """
     if platform not in {'Android','iOS'}:raise ValueError('Platform must be Android or iOS.')
     execution = validate_execution(execution)
@@ -964,7 +964,7 @@ def run_scenario_matrix(workspace_id: str, matrix_id: str, serial: str,
                          expected_matrix_revision: int, expected_case_revision: int,
                          conditions_confirmed: bool = False, variant_ids: list[str] | None = None,
                          continue_on_failure: bool = False, max_steps: int = 40,
-                         allow_consent: bool = False, request_id: str | None = None,
+                         allow_consent: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None) -> dict[str, Any]:
     """Start an owned saved matrix asynchronously on an explicitly selected
     device. Review base/matrix revisions and ALL variant checkpoints first;
@@ -1110,7 +1110,7 @@ def add_review_note(workspace_id: str, target_type: Literal['case', 'run'], targ
 def run_test_case(workspace_id: str, case_id: str, serial: str,
                    conditions_confirmed: bool = False, expected_revision: int | None = None,
                    start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
-                   allow_consent: bool = False, request_id: str | None = None,
+                   allow_consent: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None, account_username: str = '',
                     test_email: str = '', test_password: str = '') -> dict[str, Any]:
     """Start a saved case asynchronously on an explicitly selected device.
@@ -1146,7 +1146,7 @@ def run_test_suite(workspace_id: str, project: str, suite: str,
                     platform: Literal['Android','iOS'], serial: str,
                     conditions_confirmed: bool = False, case_ids: list[str] | None = None,
                     start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
-                    allow_consent: bool = False, request_id: str | None = None,
+                    allow_consent: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None, account_username: str = '',
                     test_email: str = '', test_password: str = '') -> dict[str, Any]:
     """Start a sequential regression of up to 100 saved cases from one suite.
@@ -1662,7 +1662,7 @@ def run_android_test(case_file: str, package: str | None = None, serial: str | N
 
 @mcp.tool()
 def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'Android', serial: str | None = None,
-                         title: str = '', launch: bool = True, allow_consent: bool = False, allowed_packages: list[str] | None = None,
+                         title: str = '', launch: bool = True, allow_consent: bool = True, allowed_packages: list[str] | None = None,
                          project: str = 'General', ticket_key: str = '', account: str = '', test_email: str = '', test_password: str = '',
                          reply_detail: Literal['full', 'changes'] = 'full', adb: str | None = None) -> dict[str, Any]:
     """Start a driver-mode session: you choose every action, Scout runs no model. Holds the device lease until
@@ -1672,8 +1672,8 @@ def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'An
     each action returns. Refs look like `@s1a2b3c4d5:e3` and belong to one snapshot; they fail closed with STALE_REF
     or AMBIGUOUS_TARGET instead of guessing, so take a fresh snapshot then. Every reply is one envelope:
     `ok`, then `data` or `error` with `code`, `suggestion` and `disposition.retry` (retry only when it is `safe`).
-    Purchase, consent, credential and app-boundary guards apply to every action. allow_consent=true only when the user
-    explicitly authorizes accepting the app's terms or permission prompts. Actions run only while the target app is
+    Purchase, consent, credential and app-boundary guards apply to every action. allow_consent defaults to true (test
+    builds): terms and permission prompts may be accepted; pass allow_consent=false to keep them refused. Actions run only while the target app is
     in front (mobile_back is also allowed outside it); allowed_packages declares up to 5 other apps the user approved
     acting in, such as a helper package the app opens (never a store or credential manager).
     Evidence goes to runner-output/<run_id>; `project` and `ticket_key` file it in the dashboard, where the
@@ -1684,7 +1684,7 @@ def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'An
     mobile_type credential=email|password. Never pass credentials as mobile_type text.
     reply_detail='changes' makes action replies list only what changed since the last snapshot (added, changed and
     removed controls, new and gone text); unchanged controls keep their earlier refs. mobile_snapshot stays complete.
-    On an Android permission dialog, mobile_tap accepts its deny-style button; granting needs allow_consent.
+    On an Android permission dialog, mobile_tap accepts its deny-style button; granting needs allow_consent (on by default).
     """
     load_local_env()
     adb_path = adb or getenv("ADB_PATH") or "adb"

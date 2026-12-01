@@ -80,9 +80,10 @@ Reload the MCP server and local dashboard runner after updating Python code.
   marks other fields focused. Input targets the exact native element and verifies
   that element's value; screenshot capture is withheld while the keyboard is visible.
 - An active alert limits selection to its controls. SpringBoard is allowed only
-  while an alert is visible. Accepting requires explicit per-run consent via MCP
+  while an alert is visible. Accepting is controlled per run by MCP
   `allow_consent` or the dashboard setup checkbox; deny/cancel controls remain
-  available. Consent is not enabled by default.
+  available. Consent is enabled by default (runs target test builds); pass
+  `allow_consent=false` or untick the checkbox to refuse.
 - Screen recording is off by default. With `SCOUT_SCREEN_RECORDING=true`, each
   execution segment attempts an MP4 screen recording, capped at 10 minutes.
   Pauses for user input split segments. ffmpeg is required. Capture failures are

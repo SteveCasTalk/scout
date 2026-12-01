@@ -2,7 +2,7 @@ The fox also has manners.
 
 It will not tap buy, subscribe, transfer, or delete account.
 
-It stops at consent and legal screens and waits for a human.
+On test builds it accepts consent screens, unless you tell it not to.
 
 It stays inside your app and won't wander into another one.
 

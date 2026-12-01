@@ -268,7 +268,7 @@ snapshot-and-ref design of agent-desktop.
 
 | Tool | What it does |
 |---|---|
-| `mobile_session_start` | Takes the device lease, launches the app, and returns the first snapshot. Parameters: `package`, `platform`, `serial`, `allowed_packages`, `allow_consent`. |
+| `mobile_session_start` | Takes the device lease, launches the app, and returns the first snapshot. Parameters: `package`, `platform`, `serial`, `allowed_packages`, `allow_consent` (default `true`). |
 | `mobile_snapshot` / `mobile_find` | Observes the screen. Controls come back with refs such as `@s1a2b3c4d5:e3`, plus page text and the foreground app. `include_bounds=true` adds bounds and class. |
 | `mobile_tap`, `mobile_type`, `mobile_clear`, `mobile_swipe`, `mobile_back` | Performs one action, waits for the screen to settle, and returns the settled screen as a new snapshot. |
 | `mobile_wait` | Polls until `text` appears or `absent_text` disappears. Use it instead of sleeping. On a `TIMEOUT` error it also returns the last snapshot. |
@@ -318,7 +318,7 @@ Rules for credentials and app boundaries:
 - `mobile_back` is the one action allowed while another app is in front.
 - On an Android runtime permission dialog, `mobile_tap` accepts only its answer buttons: a deny-style
   button ("Don't allow") always, and a grant ("Allow", "While using the app") only with
-  `allow_consent`. Other controls there return `PERMISSION_CHOICE` or `APP_BOUNDARY`.
+  `allow_consent` (on by default; `false` refuses grants). Other controls there return `PERMISSION_CHOICE` or `APP_BOUNDARY`.
 - A visible "swipe up" instruction blocks taps (`SWIPE_INSTRUCTION`), except on controls that dismiss
   the sheet or overlay showing it (Close, Cancel, Not now, Skip, Done, Got it).
 - `allowed_packages` declares up to five other apps the user approved acting in, such as a helper package the

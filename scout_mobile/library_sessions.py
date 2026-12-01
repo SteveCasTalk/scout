@@ -65,7 +65,7 @@ class Sessions:
         client=DashboardClient(packet['dashboard_url'])
         if not isinstance(packet.get('workspace_id'),str):raise ValueError('Workspace ID is required.')
         uuid.UUID(packet['workspace_id'])
-        mode,limit,consent=packet.get('start_mode','current'),packet.get('max_steps',40),packet.get('allow_consent',False)
+        mode,limit,consent=packet.get('start_mode','current'),packet.get('max_steps',40),packet.get('allow_consent',True)
         if mode not in {'current','relaunch'} or type(limit) is not int or not 1<=limit<=100 or type(consent) is not bool:
             raise ValueError('Invalid start mode, action limit, or consent setting.')
         matrix_id=packet.get('matrix_id')

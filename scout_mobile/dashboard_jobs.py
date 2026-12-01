@@ -76,7 +76,7 @@ def start(payload: dict, run_lock: threading.Lock) -> str:
         raise ValueError('Action limit must be 1–100.')
     if payload.get('conditions_confirmed') is not True:
         raise ValueError('Confirm starting conditions before running.')
-    allow_consent = payload.get('allow_consent', False)
+    allow_consent = payload.get('allow_consent', True)
     if type(allow_consent) is not bool:raise ValueError('Prompt consent must be true or false.')
     mode = payload.get('start_mode', 'current')
     if mode not in {'current', 'relaunch'}:

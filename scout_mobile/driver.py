@@ -159,7 +159,7 @@ class Snapshot:
 
 class DriverSession:
     def __init__(self, platform: str, package: str, serial: str, adb: str = 'adb', title: str = '',
-                 allow_consent: bool = False, appium_url: str = '', allowed_packages: list[str] | None = None,
+                 allow_consent: bool = True, appium_url: str = '', allowed_packages: list[str] | None = None,
                  project: str = 'General', ticket_key: str = '', account: str = '', test_email: str = '', test_password: str = '',
                  reply_detail: str = 'full'):
         if platform not in {'Android', 'iOS'}:raise DriverError('INVALID_ARGS', 'Platform must be Android or iOS.', retry='never')
@@ -926,7 +926,7 @@ def _expire() -> None:
         with _REGISTRY:_SESSIONS.pop(session.id, None)
 
 
-def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str = '', allow_consent: bool = False, launch: bool = True,
+def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str = '', allow_consent: bool = True, launch: bool = True,
           allowed_packages: list[str] | None = None, project: str = 'General', ticket_key: str = '', account: str = '',
           test_email: str = '', test_password: str = '', reply_detail: str = 'full') -> dict[str, Any]:
     _expire()

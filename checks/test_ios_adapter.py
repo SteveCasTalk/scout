@@ -174,7 +174,7 @@ class IOSRunnerTests(unittest.TestCase):
     def test_unapproved_alert_blocks_before_click(self):
         screen=device(node('Button','Allow')).observe()
         with tempfile.TemporaryDirectory() as directory:
-            agent,d=self.agent(directory,screen)
+            agent,d=self.agent(directory,screen,allow_consent=False)
             d.has_alert.return_value=True
             with patch('scout_mobile.agent.choose',return_value=self.decision('TAP','1')):
                 result=agent.run()
