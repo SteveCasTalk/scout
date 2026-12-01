@@ -50,3 +50,25 @@ export function parseDesignComparisons(input: unknown): DesignComparison[] {
         }];
     });
 }
+
+export type DesignOutcome = { overall: DesignOverall; deviations: number; screens: number };
+
+// One run-level design result for badges in lists. For each screen (same screenshot, design and clicks) the latest
+// definite verdict (match or deviation) counts; a later "inconclusive" on the same images adds nothing, so it only
+// counts when the screen has no definite verdict. Any deviating screen makes the run "deviation", all matching makes
+// it "match", anything else "inconclusive". Nothing recorded: null (no badge). This never changes the run status.
+export function designOutcome(items: DesignComparison[]): DesignOutcome | null {
+    const latest = new Map<string, DesignComparison>();
+    for (const item of items) {
+        if (item.status !== 'recorded' || !item.overall) continue;
+        const key = `${item.screenshot}|${item.designFile}|${item.screen}|${item.clicks.join('>')}`;
+        const seen = latest.get(key);
+        const definite = (c: DesignComparison) => c.overall !== 'inconclusive';
+        if (!seen || (definite(item) && !definite(seen)) || (definite(item) === definite(seen) && item.recordedAt >= seen.recordedAt)) latest.set(key, item);
+    }
+    const judged = [...latest.values()];
+    if (judged.length === 0) return null;
+    const deviations = judged.filter(item => item.overall === 'deviation').length;
+    const overall: DesignOverall = deviations > 0 ? 'deviation' : judged.every(item => item.overall === 'match') ? 'match' : 'inconclusive';
+    return { overall, deviations, screens: judged.length };
+}

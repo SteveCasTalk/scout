@@ -1539,6 +1539,8 @@ def export_project_report(workspace_id: str, project: str, ticket_key: str | Non
     inline, without screenshots, because they make it too large for a tool reply. Report 'Failed' as a possible bug.
     With include_evidence, each case's latest run also gets its step screenshots (step, action, target) in an
     Evidence section; they are written to `evidence_dir` next to the HTML, so share the HTML together with that folder.
+    When the latest run has a recorded design comparison, its case gets a separate Design badge and the result lists
+    design_counts and design_deviations. That is the host model's assessment; it never changes a status.
     """
     uuid.UUID(workspace_id)
     load_local_env()
@@ -1571,6 +1573,11 @@ def export_project_report(workspace_id: str, project: str, ticket_key: str | Non
                 entry['image'] = project_report.thumbnail(_run_directory(str(local)))
             except (ValueError, OSError, subprocess.SubprocessError):
                 entry['image'] = ''
+        if local:
+            try:
+                entry['design'] = project_report.design_outcome(_run_directory(str(local)))
+            except ValueError:
+                entry['design'] = None
         if include_evidence and local:
             try:
                 entry['steps'] = project_report.evidence(_run_directory(str(local)), evidence_dir, str(local))

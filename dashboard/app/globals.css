@@ -872,3 +872,8 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:16px}button,a,input,textar
 .design-verdict-deviation { border-left-color: #c85851; }
 .design-verdict-not_comparable { border-left-color: #c39434; }
 @media(max-width:600px) { .design-shot img { max-height: 260px; } }
+.design-badge { display: inline-flex; align-items: center; white-space: nowrap; font-size: 11px; padding: 4px 8px; flex: none; }
+.status-pair { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.studio-workspace .design-badge { border-radius: 20px; }
+.status-stack { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; justify-self: start; }
+.studio-case-row .design-badge { font-size: 10px; padding: 4px 8px; }

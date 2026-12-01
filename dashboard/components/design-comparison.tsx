@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { Evidence } from '@/lib/contracts';
-import { parseDesignComparisons, type DesignComparison } from '@/lib/design-comparison';
+import { designOutcome, parseDesignComparisons, type DesignComparison, type DesignOutcome } from '@/lib/design-comparison';
 
 const VERDICT_LABEL = { match: 'Match', deviation: 'Deviation', not_comparable: 'Not comparable' } as const;
 const OVERALL_LABEL = { match: 'Matches design', deviation: 'Deviates from design', inconclusive: 'Inconclusive' } as const;
@@ -56,4 +56,44 @@ export function DesignComparisonReport({ files, onEvidence }: { files: Evidence[
         {current?.items?.slice().reverse().map(item => <ComparisonCard key={item.id} item={item} files={files} onEvidence={onEvidence}/>)}
         <p className="checkpoint-legacy">User content (names, counts, dates, thumbnails) is not judged. Shows the comparisons uploaded with this run; a comparison recorded later reaches the dashboard through sync_run_result.</p>
     </section>;
+}
+
+// Run-level design results for list badges, keyed by run ID. Each run's design-comparison.json is fetched once per
+// evidence file ID and shared by every list on the page; runs without the file, or with nothing recorded, get no entry.
+const outcomeCache = new Map<string, Promise<DesignOutcome | null>>();
+function loadOutcome(fileId: string) {
+    let pending = outcomeCache.get(fileId);
+    if (!pending) {
+        pending = fetch('/api/evidence/' + fileId).then(r => r.ok ? r.json() : null)
+            .then(r => r ? designOutcome(parseDesignComparisons(r)) : null).catch(() => null);
+        outcomeCache.set(fileId, pending);
+    }
+    return pending;
+}
+export function useDesignOutcomes(evidence: Evidence[]): Record<string, DesignOutcome> {
+    const files = evidence.filter(f => f.name === 'design-comparison.json');
+    const key = files.map(f => `${f.run_id}:${f.id}`).sort().join(',');
+    const [outcomes, setOutcomes] = useState<{ key: string; byRun: Record<string, DesignOutcome> }>({ key: '', byRun: {} });
+    useEffect(() => {
+        let active = true;
+        const pairs = key ? key.split(',').map(pair => pair.split(':') as [string, string]) : [];
+        void Promise.all(pairs.map(async ([runId, fileId]) => [runId, await loadOutcome(fileId)] as const)).then(results => {
+            if (!active) return;
+            const byRun: Record<string, DesignOutcome> = {};
+            for (const [runId, outcome] of results) if (outcome) byRun[runId] = outcome;
+            setOutcomes({ key, byRun });
+        });
+        return () => { active = false; };
+    }, [key]);
+    return outcomes.key === key ? outcomes.byRun : {};
+}
+
+const BADGE_LABEL = { match: 'Design: match', deviation: 'Design: deviation', inconclusive: 'Design: inconclusive' } as const;
+// A second badge beside the run status. It reports the host model's design comparison and never replaces the status.
+export function DesignBadge({ outcome }: { outcome?: DesignOutcome }) {
+    if (!outcome) return null;
+    const detail = outcome.overall === 'deviation'
+        ? `${outcome.deviations} of ${outcome.screens} compared screen${outcome.screens === 1 ? '' : 's'} deviate${outcome.deviations === 1 ? 's' : ''} from the design`
+        : outcome.overall === 'match' ? `All ${outcome.screens} compared screen${outcome.screens === 1 ? '' : 's'} match the design` : 'The design comparison could not settle every screen';
+    return <span className={`design-overall design-badge design-overall-${outcome.overall}`} title={`${detail}. Independent assessment by the MCP host model; the run status is unchanged.`}>{BADGE_LABEL[outcome.overall]}</span>;
 }

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scout_mobile.project_report import evidence, reason_of, render, summary
+from scout_mobile.project_report import design_outcome, evidence, reason_of, render, summary
 
 
 def entry(status='Passed', title='TC-1 Case', **run):
@@ -119,3 +119,47 @@ class EvidenceTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def comparison(cid, overall, at, screen='Promo card', status='recorded', summary_text='', screenshot='014.png'):
+    return {'comparison_id': cid, 'status': status, 'screenshot': screenshot, 'recorded_at': at, 'overall': overall,
+            'summary': summary_text, 'design': {'design': 'Exclusive.dc.html', 'image': 'design-01.png', 'screen': screen, 'clicks': []}}
+
+
+class DesignBadgeTests(unittest.TestCase):
+    """Synthetic design-comparison.json files shaped like record_design_comparison output."""
+
+    def outcome(self, comparisons, version=1):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'design-comparison.json').write_text(json.dumps({'schema_version': version, 'comparisons': comparisons}))
+            return design_outcome(Path(folder))
+
+    def test_no_file_or_nothing_recorded_gives_no_badge(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIsNone(design_outcome(Path(folder)))
+        self.assertIsNone(design_outcome(None))
+        self.assertIsNone(self.outcome([comparison('p', None, '', status='prepared')]))
+        self.assertIsNone(self.outcome([comparison('a', 'match', 't')], version=2))
+
+    def test_any_deviating_screen_makes_the_run_deviate_and_the_latest_verdict_per_screen_wins(self):
+        result = self.outcome([comparison('a', 'inconclusive', '2026-12-01T09:00'), comparison('b', 'deviation', '2026-12-01T09:05'),
+                               comparison('c', 'match', '2026-12-01T09:06', screen='Detail')])
+        self.assertEqual((result['overall'], result['deviations'], len(result['screens'])), ('deviation', 1, 2))
+        self.assertEqual(self.outcome([comparison('a', 'match', 't1'), comparison('b', 'match', 't2', screen='Detail')])['overall'], 'match')
+        self.assertEqual(self.outcome([comparison('a', 'match', 't1'), comparison('b', 'inconclusive', 't2', screen='Detail')])['overall'], 'inconclusive')
+        self.assertEqual(self.outcome([comparison('a', 'deviation', 't1'), comparison('b', 'inconclusive', 't2')])['overall'], 'deviation',
+                         'a later inconclusive on the same screen does not hide a definite verdict')
+        self.assertEqual(self.outcome([comparison('a', 'deviation', 't1'), comparison('b', 'match', 't2')])['overall'], 'match')
+
+    def test_badge_sits_beside_the_status_without_changing_it(self):
+        row = entry('Passed', 'Promo card')
+        row['design'] = {'overall': 'deviation', 'deviations': 1, 'screens': [{'screen': 'Promo card', 'overall': 'deviation', 'summary': 'Badge <b>missing</b>'}]}
+        page = render('Report', [row, entry('Failed', 'Other')])
+        self.assertIn('<span class="s s-passed">Passed</span><span class="d d-deviation">Design: deviation</span>', page)
+        self.assertIn('Badge &lt;b&gt;missing&lt;/b&gt;', page)
+        result = summary([row, entry('Failed', 'Other')])
+        self.assertEqual(result['counts'], {'Failed': 1, 'Passed': 1})
+        self.assertEqual(result['design_counts'], {'deviation': 1})
+        self.assertEqual([r['title'] for r in result['design_deviations']], ['Promo card'])
+        self.assertEqual([r['title'] for r in result['needs_attention']], ['Other'])
+        self.assertNotIn('design_counts', summary([entry('Passed')]))
