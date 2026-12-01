@@ -77,6 +77,9 @@ class RunContext:
     text_value:str|None=None
     action_started:float=0.0
     next_screen:Screen|None=None
+    # Foreground app read by settle just before its deferred screenshot; the next step's foreground node uses it
+    # instead of a read that would queue behind the screenshot. Not reset by begin_step: it carries into that step.
+    settled_foreground:str|None=None
     entry:dict[str,Any]=field(default_factory=dict)
     phases:dict[str,Any]=field(default_factory=dict)
     # Node-level audit for this run; written to pipeline.json at teardown.
