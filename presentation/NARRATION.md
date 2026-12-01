@@ -9,7 +9,7 @@ Save each audio file next to its text file with the same name and `.wav` or `.mp
 - `[beat]` marks where an animation fires. The voice box can ignore it; it is stripped from the `.txt` files.
   In the `.txt` files a beat becomes a paragraph break, so you get a natural pause.
 - Acronyms are already spelled out for speech ("M C P", "X C U I Test", "UI Automator 2"). If the voice box mispronounces "Appium" or "Jev", respell them as "APP-ee-um" and "Jev" (rhymes with "rev").
-- Total: about 1,800 words, roughly 11 to 12 minutes of voice. With pauses for animations and the demo clip, the film should come to about 14 to 15 minutes.
+- Total: about 1,900 words, roughly 11 to 12 minutes of voice. With pauses for animations and the demo clip, the film should come to about 14 to 15 minutes.
 
 ---
 
@@ -46,56 +46,59 @@ Before we go any further, the question everyone asks: how does the fox know a te
 ### 11 · From ticket to checkpoints
 So what does the referee check? Let's take one real case from today's iPhone. [beat] The ticket says: from guest mode, sign in with email and password, and the signed-in profile shows up. [beat] First checkpoint: the password screen appears. It only has to be seen once, at any point in the run. That's "during run." [beat] Then two checks on the very last screen: the word "Follower" from the profile is there, and "Login or Register" is gone. That's "final." [beat] Every checkpoint is something the screen can show, never "the server saved it." And if a case's starting conditions aren't there, the run is Blocked before the first tap.
 
-### 12 · Watch one run get judged
+### 12 · Who picks the method?
+Who decides how each checkpoint is checked? Not the ticket. [beat] Here's a real one. The acceptance criterion says: tapping plus opens Generate Video. [beat] It becomes two checks. The Generate Video switch must be checked, and Generate with prompt must be on screen. [beat] Picking the method is simple. Exact words from the ticket: text present or absent. A button or tab that must be on or off: control state. A value that changes every run: text matches. And if all you have is a description, a model judgment, until you've seen the real screen. [beat] You or your agent write them. A ticket import starts with judgments, one run on the phone swaps in exact checks, and a design can draft them too.
+
+### 13 · Watch one run get judged
 Now watch the referee work, on that same case. [beat] The fox taps Continue, and the password screen appears. The referee ticks the first checkpoint right there: zero point nine seven, pointing at step two as proof. The password itself is typed by Scout's local runner, never by the model. [beat] Login. Profile. Then the fox says "done." Remember: that's only a claim. [beat] Now the final checks run on the last screen. "Follower" is there. "Login or Register" is gone. All three required checkpoints are satisfied. Passed. [beat] Same case, an earlier run. The fox went Continue, Back, Continue, Back. Scout spotted the loop and stopped it. The final checks were never reached, so it isn't Failed. It's Inconclusive. A stuck fox is not a broken app.
 
-### 13 · How a verdict is decided
+### 14 · How a verdict is decided
 Now the rules the referee follows, all in one place. [beat] Most checkpoints are literal: is this text on the screen, is the Save button enabled. Scout checks them exactly, with no model involved. [beat] When a checkpoint needs judgment, Jev reads the screen text, and it has to point to the exact step that proves its answer. [beat] No proof, or less than eighty five percent confidence, and the checkpoint becomes "not observable." The fox doesn't round up. [beat] Then the required checkpoints decide the run. Any one violated: Failed. All satisfied: Passed. Anything in between: Inconclusive.
 
-### 14 · Five honest verdicts
+### 15 · Five honest verdicts
 Now, the most important thing about this fox. [beat] It doesn't lie. Every run ends with one of five verdicts. [beat] Passed: the required checkpoints were seen. [beat] Failed: the app did the wrong thing. [beat] Blocked: the starting conditions weren't there, like the wrong account or a missing setup. [beat] Inconclusive: the fox finished, but couldn't prove it. [beat] Execution error: the device or the model had a problem, not the app. [beat] "I don't know" is an answer. A fake pass is not.
 
-### 15 · Does it look like the design?
+### 16 · Does it look like the design?
 Checkpoints prove what the app does. But does it look the way the designer drew it? [beat] Scout puts a run screenshot next to the Claude Design prototype. Here, the creator promo card on Android, from this morning. [beat] Your coding agent's model judges it, one question at a time. Same screen? Match. [beat] Layout, copy, controls, style: four deviations, each with the element named. The Exclusive badge is missing. The follower label is worded differently. Two tabs differ. And View More isn't the teal button from the design. Names and avatars don't count. [beat] That's a second opinion, and it sits beside the run's verdict. It never changes it.
 
-### 16 · Dev path: test from your editor
+### 17 · Dev path: test from your editor
 So how do Steve and Tess actually use it? Let's start with Steve. [beat] Steve lives in his coding agent, Claude Code or Codex. [beat] Scout plugs straight into it as an M C P server. [beat] Steve types one sentence: "Open the app, sign in, and check the profile screen shows my name." [beat] The phone on his desk starts moving on its own. Steve gets a result, a trace, and screenshots. He didn't leave his editor.
 
-### 17 · Dev path: driver mode
+### 18 · Dev path: driver mode
 Sometimes Steve wants to hold the leash himself. That's driver mode. [beat] His coding agent takes a snapshot of the screen. Every control comes back with a reference. [beat] It taps by reference, and gets the new screen back right away. [beat] If the screen changed and the reference no longer points at exactly one control, Scout refuses. Stale ref. Ambiguous target. [beat] It never guesses. Guessing is how tests tap the wrong button.
 
-### 18 · Dev path: self-test before the PR
+### 19 · Dev path: self-test before the PR
 So now, before Steve opens a pull request, [beat] the fox has already walked the feature. [beat] The PR comes with evidence: a result, a step by step trace, screenshots, and, when it's switched on, a screen recording. [beat] Lazy Steve, it turns out, is very good at attaching proof.
 
-### 19 · Tester path: cases with checkpoints
+### 20 · Tester path: cases with checkpoints
 Now Tess. [beat] Tess writes test cases in the Scout dashboard. [beat] Each case has checkpoints. Small, observable promises, like "the Save button turns on" or "the error message appears." [beat] Tess writes the promises. Scout checks them on every run, with exactly the rules we just saw.
 
-### 20 · Tester path: suites and regressions
+### 21 · Tester path: suites and regressions
 Cases stack into suites. [beat] Tess picks a suite, picks a device, and runs it. [beat] Progress streams into the dashboard, case by case. [beat] And for the first time this sprint, it's Tess who gets to go home on time.
 
-### 21 · Tester path: sandbox and matrix
+### 22 · Tester path: sandbox and matrix
 Real apps talk to servers, and servers have bad days. [beat] With the network sandbox, Tess replaces real responses with fixtures. [beat] With a scenario matrix, the fox runs the same case through several doors: [beat] the happy path, [beat] the empty state, [beat] and the error state. [beat] Each door gets its own expected behavior, and its own checkpoints.
 
-### 22 · They meet at the dashboard
+### 23 · They meet at the dashboard
 And this is where Steve and Tess meet. [beat] One dashboard. Every run, every step, every decision the fox made, with how confident it was and how long it took. [beat] Screenshots, recordings and network hits as evidence. [beat] And a place for a human to review it and say: yes, I agree. Or: no, look again. [beat] Those second opinions sit next to Scout's verdict. They never quietly overwrite it.
 
-### 23 · The fox won't buy stuff
+### 24 · The fox won't buy stuff
 The fox also has manners. [beat] It will not tap buy, subscribe, transfer, or delete account. [beat] On test builds it accepts consent screens, unless you tell it not to. [beat] It stays inside your app and won't wander into another one. [beat] Testing should never cost real money.
 
-### 24 · The pipeline
+### 25 · The pipeline
 Under the hood, every run is a pipeline. [beat] Setup: take the device, prepare the app, check the starting conditions. [beat] Then the step loop, with guards in front of every action. [beat] Then teardown: collect evidence, restore the device, release it. [beat] Every node can be inspected, and many can be swapped or extended with plugins.
 
-### 25 · The bugs, defeated
+### 26 · The bugs, defeated
 Remember Steve's Friday bugs? [beat] Password manager popups: Scout turns autofill off for the run, and puts it back afterwards. [beat] Notification prompts: handled before they eat the first tap. [beat] Consent screens: stopped, never clicked blindly. [beat] And if an action doesn't change the screen, Scout notices it's repeating itself and stops instead of looping forever.
 
-### 26 · Demo
+### 27 · Demo
 Enough slides. Let's watch the fox work. [beat] This is Custom Avatar, on real phones: an Android and an iPhone. The same check on both: a saved case on Android, a driver session on iOS, and both results land in the dashboard.
 
-### 27 · Friday, 6 p.m., again
+### 28 · Friday, 6 p.m., again
 Same Steve. Same Friday. Same six p.m. [beat] He finishes the feature. [beat] The fox walks it on Android and iOS. [beat] Green, with evidence. [beat] He hits merge, [beat] and he goes home.
 
-### 28 · Start in three steps
+### 29 · Start in three steps
 Want your own fox? Three steps. [beat] One: follow the onboarding checklist in the docs folder. [beat] Two: set up Appium for Android, and X C U I Test if you're on iOS. [beat] Three: add Scout's M C P server to your coding agent, and ask it to test something.
 
-### 29 · Ending
+### 30 · Ending
 Steve is still lazy. [beat] He's still asleep on his keyboard on Friday evenings. [beat] But now, someone is on watch. [beat] Be lazy. Not careless.

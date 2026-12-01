@@ -1,0 +1,9 @@
+Who decides how each checkpoint is checked? Not the ticket.
+
+Here's a real one. The acceptance criterion says: tapping plus opens Generate Video.
+
+It becomes two checks. The Generate Video switch must be checked, and Generate with prompt must be on screen.
+
+Picking the method is simple. Exact words from the ticket: text present or absent. A button or tab that must be on or off: control state. A value that changes every run: text matches. And if all you have is a description, a model judgment, until you've seen the real screen.
+
+You or your agent write them. A ticket import starts with judgments, one run on the phone swaps in exact checks, and a design can draft them too.
