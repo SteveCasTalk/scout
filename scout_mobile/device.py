@@ -85,6 +85,11 @@ def _distance(point:tuple[int,int],rect:Rect)->float:
     return (dx*dx+dy*dy)**.5
 
 
+def _same_row(a:Rect,b:Rect)->bool:
+    """Side-by-side controls of about the same height: their vertical overlap is at least half the taller one."""
+    return min(a[3],b[3])-max(a[1],b[1])>=.5*max(a[3]-a[1],b[3]-b[1])
+
+
 def _contains(outer:Rect,inner:Rect)->bool:
     return outer[0]<=inner[0] and outer[1]<=inner[1] and outer[2]>=inner[2] and outer[3]>=inner[3]
 
@@ -105,8 +110,14 @@ def tap_point(element:Element,screen:Screen|None,blocked:tuple[Rect,...]|list[Re
         if index is not None:
             later=[item.bounds for item in screen.elements[index+1:] if 'TAP' in item.operations
                    and not _contains(item.bounds,element.bounds) and not _contains(element.bounds,item.bounds)]
+            # A neighbour in the target's own row (iOS tab items whose frames overlap by a few points) owns the
+            # shared strip, whichever side it is on: cover just that neighbour, never the target's own row.
+            earlier=[item.bounds for item in screen.elements[:index] if 'TAP' in item.operations
+                     and not _contains(item.bounds,element.bounds) and not _contains(element.bounds,item.bounds)]
+            for rect in earlier+later:
+                if _overlaps(rect,element.bounds) and _same_row(rect,element.bounds):covers.append(tuple(rect))
             for rect in later:
-                if not _overlaps(rect,element.bounds):continue
+                if not _overlaps(rect,element.bounds) or _same_row(rect,element.bounds):continue
                 # A row of controls drawn on top (tab bar, toolbar) usually sits on a container that also takes the
                 # touch but is not itself tappable in the tree: cover the row's whole band, with a small margin.
                 row=[other for other in later if other[1]<rect[3] and rect[1]<other[3]]

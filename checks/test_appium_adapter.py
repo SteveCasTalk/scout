@@ -84,6 +84,18 @@ class AppiumAdapterTests(unittest.TestCase):
         x, y = tap_point(card, Screen('', [card, *tabs], 'hub', 'hub', 1080, 2340), [(0, 2214, 1080, 2340)])
         self.assertTrue(1860 <= y < 2007 - 16, (x, y))
 
+    def test_tap_point_stays_off_overlapping_neighbours_in_its_own_row(self):
+        # Real iOS 27 tab bar (Twomi, iPhone 14 Pro Max, points): items overlap their neighbours by about 9 pt.
+        # Pushing away from Inbox alone tapped Create's left edge, which My buddies owns, and opened My buddies.
+        tabs = [self._element(name, bounds) for name, bounds in (
+            ('Home', (25, 853, 108, 907)), ('My buddies', (99, 853, 182, 907)), ('Create', (173, 853, 257, 907)),
+            ('Inbox', (248, 853, 331, 907)), ('Profile', (322, 853, 405, 907)))]
+        x, y = tap_point(tabs[2], Screen('', tabs, 's', 's', 430, 932))
+        self.assertTrue(182 <= x < 248 and 853 <= y < 907, (x, y))
+        self.assertLessEqual(abs(x - tabs[2].center[0]), 10)
+        first_x, _ = tap_point(tabs[0], Screen('', tabs, 's', 's', 430, 932))
+        self.assertTrue(25 <= first_x < 99, first_x)
+
     def test_tap_point_avoids_the_system_navigation_bar(self):
         card = self._element('Explore Aya', (40, 2100, 1040, 2400))  # centre y=2250 is under the bar
         self.assertGreaterEqual(card.center[1], 2214)
