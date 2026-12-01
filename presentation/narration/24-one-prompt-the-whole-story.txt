@@ -1,0 +1,11 @@
+Now put it all together. Steve types one sentence: run the full pipeline against this story, and here is the design.
+
+First, understand. Pick the phone and the account, read the ticket's acceptance criteria, and find each one's screen in the prototype.
+
+Then write. The criteria become saved cases, and the design drafts exact checks for them. Tess reviews before anything is saved.
+
+Then prove. The agent taps through each case in driver mode while Scout judges every check, runs the suite on Android and iOS, and compares each screen with the design.
+
+Then report. Every failure is sorted into an app bug, a setup problem, or a gap in Scout, and it all lands in one page to share.
+
+One sentence in. A saved suite, a verdict for every criterion on every phone, and a report out. And a hand on the wheel at every step that spends, posts, or saves.

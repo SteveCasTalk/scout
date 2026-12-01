@@ -58,23 +58,24 @@ Split screen: **Steve's path (Dev)** on the left, **Tess's path (Tester)** on th
 | 21 | Tester path: suites & regressions | Cards stack into a suite, run overnight, Tess sleeps (role reversal joke) | Saved cases/suites, revisions, `run_test_suite`, async progress |
 | 22 | Tester path: sandbox & matrix | The fox runs the same case through 3 doors: success / empty / error | Network sandbox (mitmproxy fixtures), scenario matrix with per-variant checkpoints |
 | 23 | They meet: dashboard | Steve and Tess high-five over the dashboard | Runs, per-step Jev decisions (probabilities, confidence, latency), evidence, human review; second opinions sit beside Scout's verdict and never overwrite it |
+| 24 | One prompt, the whole story | Steve’s one-line prompt; four phases (Understand, Write, Prove, Report) reveal one per click; every stage is a button that opens its details (what it does, Scout tools, where you decide, marked with a raised hand); a mustard “you get” strip | The CA-5254 + Winter Memories breakdown: setup, story, design, cases (import dry run), design checks, driver-mode exploration, suite on Android then iOS, design comparison, platform comparison, triage, report. Human gates: device, import, drafted checks, spending taps, Jira posts. AC9 (Android only) and AC1 (both phones) are real results from 30 Nov–1 Dec |
 
 ## Act 5 — Under the hood (≈2 min)
 
 | # | Slide | Visual / animation | What it says (precise) |
 |---|---|---|---|
-| 24 | The fox won't buy stuff | Fox refuses to tap "Buy coins" / "I agree" and crosses its arms | Guards: purchases, transfers, subscriptions, account deletion, consent, app boundary, iOS alerts |
-| 25 | The pipeline | A conveyor belt of nodes: setup → step loop → teardown, guards light up as the fox passes | Every run is a pipeline of inspectable, pluggable nodes (`scout nodes`) |
-| 26 | The bugs, defeated | Each Act 1 bug gets its counter: popups auto-silenced and restored, prompts handled, repeats detected | Autofill/credential providers disabled and restored, notification permission handled, repeat-action detection |
+| 25 | The fox won't buy stuff | Fox refuses to tap "Buy coins" / "I agree" and crosses its arms | Guards: purchases, transfers, subscriptions, account deletion, consent, app boundary, iOS alerts |
+| 26 | The pipeline | A conveyor belt of nodes: setup → step loop → teardown, guards light up as the fox passes | Every run is a pipeline of inspectable, pluggable nodes (`scout nodes`) |
+| 27 | The bugs, defeated | Each Act 1 bug gets its counter: popups auto-silenced and restored, prompts handled, repeats detected | Autofill/credential providers disabled and restored, notification permission handled, repeat-action detection |
 
 ## Act 6 — Live demo (≈4 min) + close (≈1 min)
 
 | # | Slide | Visual / animation | What it says (precise) |
 |---|---|---|---|
-| 27 | Demo | Live: saved case on Android + driver session on iOS → dashboard. Pre-recorded MP4 fallback | Run from the real repo |
-| 28 | Before / after | Steve's Friday 6pm, redone: merge → green evidence → he leaves on time | |
-| 29 | Start in 3 steps | Fox holding a 3-item checklist | `docs/onboarding.md` → Appium setup → add `scout-mcp` to your agent |
-| 30 | Ending | Steve asleep again, but the fox is on watch with the clipboard | **Be lazy. Not careless.** |
+| 28 | Demo | Live: saved case on Android + driver session on iOS → dashboard. Pre-recorded MP4 fallback | Run from the real repo |
+| 29 | Before / after | Steve's Friday 6pm, redone: merge → green evidence → he leaves on time | |
+| 30 | Start in 3 steps | Fox holding a 3-item checklist | `docs/onboarding.md` → Appium setup → add `scout-mcp` to your agent |
+| 31 | Ending | Steve asleep again, but the fox is on watch with the clipboard | **Be lazy. Not careless.** |
 
 ---
 
@@ -94,7 +95,7 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
   - **Live mode:** presenter advances with arrow keys / clicker; each slide's animations play as "beats" on click.
   - **Film mode:** `?autoplay` plays every slide on a timeline synced to a per-slide narration script + voice track (TTS), then recorded to MP4.
 - **Language:** English.
-- **Demo:** live on real Android + iOS, with a pre-recorded MP4 fallback embedded in slide 27.
+- **Demo:** live on real Android + iOS, with a pre-recorded MP4 fallback embedded in slide 28.
 - **Art style:** **comic / manga** (bold ink lines, screentone, light color wash). Reference sheet: `assets/style-test/steve-comic.png`. Every later asset is generated with this sheet attached.
 
 - **Narration:** you generate the audio with your own voice box from `NARRATION.md` / `narration/*.txt`. Save each audio file next to its text file with the same name.
@@ -113,7 +114,7 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
   - Retry run `20261130-005202-834750` → **Execution error**: `xcodebuild` code 65. Cause: `SCOUT_IOS_TEAM_ID` was empty in `.env`, and Xcode said WebDriverAgent "requires a development team".
   - Set `SCOUT_IOS_TEAM_ID=YC7G67SKRA` (the team on both signing certificates). A build-only WebDriverAgent compile for the iPhone with that team **succeeded**.
   - **Pending:** reload the Scout MCP server so it picks up the new value, then retry.
-- 2026-11-30 · iOS · after the Scout MCP reload, run `20261130-005602-611397`: the XCUITest session **started** (signing fixed). It then ended **Blocked** (`execution_blocked`): the foreground was `com.apple.ios.StoreKitUIService`, TestFlight's first-launch "What to Test" sheet for Twomi 1.21.0. Scout correctly refused to act outside the target app. Fix: tap **Continue** once by hand. Before Thursday, open each fresh TestFlight build once yourself. This makes a good live example for slide 24 ("stays inside your app").
+- 2026-11-30 · iOS · after the Scout MCP reload, run `20261130-005602-611397`: the XCUITest session **started** (signing fixed). It then ended **Blocked** (`execution_blocked`): the foreground was `com.apple.ios.StoreKitUIService`, TestFlight's first-launch "What to Test" sheet for Twomi 1.21.0. Scout correctly refused to act outside the target app. Fix: tap **Continue** once by hand. Before Thursday, open each fresh TestFlight build once yourself. This makes a good live example for slide 25 ("stays inside your app").
 - 2026-11-30 · iOS · run `20261130-005719-567769` → **Inconclusive** (`path_not_reached`). Twomi on the iPhone is **signed out** (Verify Your Email screen). Jev tapped the terms sentence (a static label), nothing changed, and the repeat guard stopped the run.
 - 2026-11-30 · iOS · run `20261130-005758-914129` (sign-in attempt, `allow_consent=true`, `.env` account) → **Execution error**: "Refusing to send a password or verification code to the MCP host model".
   - Root cause, a **Scout capability gap**: the iOS email field is exposed as label `TextField`, because `ios_device`/`appium_device` don't read XCUITest `placeholderValue` ("Enter your email").
@@ -135,7 +136,7 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
 - **iOS demo device:** your physical iPhone 14 Pro Max ("PhucNK", paired, Developer Mode), with Twomi UAT `com.twomi.app.uat` 1.20.0 built locally from the accessibility branch.
 
 ## Deck status (2026-11-30)
-- `index.html` contains all 30 slides. Every slide's beat count matches its `narration/*.txt`, and each was checked at 1280×720 with every beat revealed.
+- `index.html` contains all 31 slides. Every slide's beat count matches its `narration/*.txt`, and each was checked at 1280×720 with every beat revealed.
 - Real data used:
   - slide 7: Twomi Android accessibility labels
   - slide 8: Jev decision from run `20261119-151055-012781`
@@ -146,10 +147,10 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
   - slide 15: today's Blocked, Inconclusive and Execution error runs
   - slide 12: CA-5254 AC1, AC9 and AC11 checkpoints from the Twomi UAT workspace
   - slide 16: design comparison `65c055df7ac1` from run `20261201-094455-024842` (prototype vs app screenshot)
-  - slide 25: `scout nodes` (46 nodes, 17 guards)
+  - slide 26: `scout nodes` (46 nodes, 17 guards)
   - slides 10, 11 and 13: the iOS sign-in case, run `20261130-110453-708697` (Passed) and `20261130-110251-571787` (Inconclusive, loop stopped)
-- Narration changes: slide 18 (screen recording is opt-in), slide 26 (real phones, not an emulator; saved case on Android, driver session on iOS), slide 9 (the same checks, run the way each platform supports today) and slide 7 (a new fourth beat: name your controls).
-- Real iOS data: slide 17 (driver session refs and checks), slide 15 (the unnamed `•••` Inconclusive) and slide 26 (Twomi 1.20.0).
+- Narration changes: slide 18 (screen recording is opt-in), slide 27 (real phones, not an emulator; saved case on Android, driver session on iOS), slide 9 (the same checks, run the way each platform supports today) and slide 7 (a new fourth beat: name your controls).
+- Real iOS data: slide 17 (driver session refs and checks), slide 15 (the unnamed `•••` Inconclusive) and slide 27 (Twomi 1.20.0).
 - Still to add: `assets/demo/fallback.mp4` (the recorded demo run). Slide 1's title art was regenerated with a natural sleeping pose. Optional: regenerate `assets/scenes/friday-again.png`, whose wall clock reads about 12:00 rather than 6:00.
 
 ## Still open

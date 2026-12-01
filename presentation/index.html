@@ -649,6 +649,28 @@ body.film { cursor: none; }
 .cp-exp { font-weight: 700; }
 .cp small { color: var(--ink-soft); font-size: var(--small-size); }
 .obs { font-size: var(--body-size); background: #fff; border: 2px dashed var(--ink); padding: .5em .8em; }
+.s-story .slide-content { display: flex; flex-direction: column; gap: clamp(.45rem, 1.8vh, 1rem); }
+.story-top { display: flex; align-items: center; gap: clamp(.8rem, 2.4vw, 2rem); flex-wrap: wrap; }
+.story-top h2 { margin: 0; }
+.story-prompt { font-size: var(--body-size); max-width: 34em; }
+.story-phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.4rem, 1.2vw, .9rem); }
+.phase { display: flex; flex-direction: column; gap: .35em; padding: .55em; border: 2px dashed var(--ink-soft); background: rgba(255,253,247,.7); }
+.phase-name { font-family: var(--font-display); letter-spacing: .04em; font-size: var(--body-size); }
+.stage { font: inherit; font-size: var(--small-size); font-weight: 700; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: .4em; padding: .45em .6em; border: 2px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; transition: transform .15s var(--ease-out), background .15s, box-shadow .15s; }
+.stage:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+.stage:focus-visible { outline: 3px solid var(--fox); outline-offset: 2px; }
+.stage.is-on { background: var(--mustard); }
+.stage i { font-style: normal; font-size: .9em; }
+.story-detail { padding: clamp(.55rem, 1.4vw, .9rem) clamp(.7rem, 1.8vw, 1.2rem); display: flex; flex-direction: column; gap: .35em; min-height: clamp(7.5rem, 22vh, 11rem); }
+.sd-title { font-family: var(--font-display); font-size: var(--h3-size); letter-spacing: .03em; }
+.sd-what { margin: 0; font-size: var(--body-size); }
+.sd-row { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: .6em; font-size: var(--small-size); align-items: baseline; }
+.sd-label { font-weight: 700; }
+.sd-you[hidden] { display: none; }
+.story-detail.flash { animation: sd-in .35s var(--ease-out); }
+@keyframes sd-in { from { opacity: .2; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.story-get { font-size: var(--body-size); background: var(--mustard); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: .45em .9em; }
+@media (max-width: 900px) { .story-phases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .s-method .slide-content { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(.8rem, 3vw, 3rem); align-items: center; }
 .s-method .left, .s-method .right { display: flex; flex-direction: column; gap: clamp(.6rem, 2.2vh, 1.3rem); }
 .s-method h2 i { font-style: italic; }
@@ -1254,10 +1276,52 @@ body.film { cursor: none; }
     </div>
   </section>
 
+  <!-- 24 · One prompt, the whole story. Beats: Understand / Write / Prove / Report / what you get
+       Interactive: each stage is a button; clicking it shows what it does, the Scout tools and where you decide.
+       The newest revealed phase auto-selects its first stage, so film mode shows content without clicks.
+       Stages follow the CA-5254 + Winter Memories breakdown (1 Dec 2026); AC1 / AC9 results are real. -->
+  <section class="slide s-story" data-id="24-one-prompt-the-whole-story" data-beats="5" aria-label="One prompt, the whole story">
+    <span class="act-tag">Act 4 · Where Steve meets Tess</span>
+    <div class="slide-content">
+      <div class="story-top">
+        <h2>One prompt. <span class="hl">The whole story.</span></h2>
+        <div class="bubble you story-prompt">"Run the full pipeline against <b>CA-5254</b>, and here is the design."</div>
+      </div>
+      <div class="story-phases" role="group" aria-label="Pipeline stages: click one for details">
+        <div class="phase" data-beat="1" data-phase="understand"><span class="phase-name">1 · Understand</span>
+          <button type="button" class="stage" data-stage="setup">Setup <i title="You decide">✋</i></button>
+          <button type="button" class="stage" data-stage="story">Read the story</button>
+          <button type="button" class="stage" data-stage="design">Read the design</button>
+        </div>
+        <div class="phase" data-beat="2" data-phase="write"><span class="phase-name">2 · Write</span>
+          <button type="button" class="stage" data-stage="cases">Cases from the ticket <i title="You decide">✋</i></button>
+          <button type="button" class="stage" data-stage="checks">Checks from the design <i title="You decide">✋</i></button>
+        </div>
+        <div class="phase" data-beat="3" data-phase="prove"><span class="phase-name">3 · Prove</span>
+          <button type="button" class="stage" data-stage="explore">Explore in driver mode <i title="You decide">✋</i></button>
+          <button type="button" class="stage" data-stage="suite">Run the suite</button>
+          <button type="button" class="stage" data-stage="compare">Compare with the design</button>
+          <button type="button" class="stage" data-stage="platforms">Android vs iOS</button>
+        </div>
+        <div class="phase" data-beat="4" data-phase="report"><span class="phase-name">4 · Report</span>
+          <button type="button" class="stage" data-stage="triage">Triage</button>
+          <button type="button" class="stage" data-stage="report">Report <i title="You decide">✋</i></button>
+        </div>
+      </div>
+      <div class="panel story-detail" aria-live="polite">
+        <div class="sd-title"></div>
+        <p class="sd-what"></p>
+        <div class="sd-row"><span class="sd-label">Scout tools</span><span class="sd-tools mono"></span></div>
+        <div class="sd-row sd-you"><span class="sd-label">✋ You decide</span><span class="sd-decide"></span></div>
+      </div>
+      <div class="story-get" data-beat="5"><b>You get:</b> a saved suite · a verdict per criterion, per phone · the design differences · a triage list · a report to share</div>
+    </div>
+  </section>
+
   <!-- ============ ACT 5 · UNDER THE HOOD ============ -->
 
-  <!-- 24 · The fox won't buy stuff. Beats: money controls / consent / app boundary / punchline -->
-  <section class="slide s-guards" data-id="24-the-fox-won-t-buy-stuff" data-beats="4" aria-label="The fox won't buy stuff">
+  <!-- 25 · The fox won't buy stuff. Beats: money controls / consent / app boundary / punchline -->
+  <section class="slide s-guards" data-id="25-the-fox-won-t-buy-stuff" data-beats="4" aria-label="The fox won't buy stuff">
     <span class="act-tag act4">Act 5 · Under the hood</span>
     <div class="slide-content">
       <div class="left">
@@ -1273,9 +1337,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 25 · The pipeline. Beats: setup / step loop with guards / teardown / pluggable
+  <!-- 26 · The pipeline. Beats: setup / step loop with guards / teardown / pluggable
        Node names and roles from `uv run scout nodes` (30 Nov 2026): 46 nodes, 17 guards. -->
-  <section class="slide s-pipe" data-id="25-the-pipeline" data-beats="4" aria-label="The pipeline">
+  <section class="slide s-pipe" data-id="26-the-pipeline" data-beats="4" aria-label="The pipeline">
     <span class="act-tag act4">Act 5 · Under the hood</span>
     <div class="slide-content">
       <h2>Every run is a <span class="hl">pipeline.</span> <small class="pipe-sub">46 nodes · 17 guards · <span class="mono">scout nodes</span></small></h2>
@@ -1286,8 +1350,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 26 · The bugs, defeated. Beats: password popup / notification prompt / consent wall / repeat taps -->
-  <section class="slide s-defeat" data-id="26-the-bugs-defeated" data-beats="4" aria-label="The bugs, defeated">
+  <!-- 27 · The bugs, defeated. Beats: password popup / notification prompt / consent wall / repeat taps -->
+  <section class="slide s-defeat" data-id="27-the-bugs-defeated" data-beats="4" aria-label="The bugs, defeated">
     <span class="act-tag act4">Act 5 · Under the hood</span>
     <div class="slide-content">
       <h2>Remember Friday's bugs?</h2>
@@ -1302,8 +1366,8 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 6 · DEMO + CLOSE ============ -->
 
-  <!-- 27 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
-  <section class="slide s-demo" data-id="27-demo" data-beats="1" aria-label="Demo">
+  <!-- 28 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
+  <section class="slide s-demo" data-id="28-demo" data-beats="1" aria-label="Demo">
     <span class="act-tag act5">Act 6 · Watch the fox work</span>
     <div class="slide-content">
       <h2 class="demo-title">Live <span class="hl">demo</span></h2>
@@ -1316,8 +1380,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 28 · Friday 6 PM, again. Beats: finishes / fox walks both / green / merge / home -->
-  <section class="slide s-again" data-id="28-friday-6-p-m-again" data-beats="5" aria-label="Friday 6 PM, again">
+  <!-- 29 · Friday 6 PM, again. Beats: finishes / fox walks both / green / merge / home -->
+  <section class="slide s-again" data-id="29-friday-6-p-m-again" data-beats="5" aria-label="Friday 6 PM, again">
     <span class="act-tag act5">Act 6 · Friday, again</span>
     <div class="slide-content">
       <div class="left">
@@ -1335,8 +1399,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 29 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
-  <section class="slide s-start" data-id="29-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
+  <!-- 30 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
+  <section class="slide s-start" data-id="30-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
     <span class="act-tag act5">Act 6 · Your own fox</span>
     <div class="slide-content">
       <h2>Want your own fox? <span class="hl">Three steps.</span></h2>
@@ -1349,8 +1413,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 30 · Ending. Beats: still asleep / someone on watch / tagline -->
-  <section class="slide s-end" data-id="30-ending" data-beats="3" aria-label="Ending">
+  <!-- 31 · Ending. Beats: still asleep / someone on watch / tagline -->
+  <section class="slide s-end" data-id="31-ending" data-beats="3" aria-label="Ending">
     <div class="art"><img src="assets/scenes/ending.png" alt="Steve asleep at his desk while the fox keeps watch over two green phones"
          onerror="this.onerror=null; this.src='assets/fox/onwatch.png'; this.parentElement.classList.add('fallback');"></div>
     <div class="end-block">
@@ -1518,6 +1582,49 @@ body.film { cursor: none; }
     for (let i = 0; i < slides.length; i++) await playSlide(i);
   });
   render();
+})();
+</script>
+
+<script>
+/* Slide 24 · One prompt, the whole story: stage buttons show their details; the newest revealed phase
+   auto-selects its first stage until the viewer clicks one on this visit. */
+(() => {
+  const slide = document.querySelector('[data-id="24-one-prompt-the-whole-story"]');
+  if (!slide) return;
+  const S = {
+    setup: ['Setup', 'Pick the phone, the installed build and the test account. Results file under Twomi UAT, project Custom Avatar.', 'adb devices -l · list_android_devices · list_ios_devices', 'Which phone, when more than one is plugged in.'],
+    story: ['Read the story', 'Pull CA-5254 and its 17 acceptance criteria, then split each into facts the screen can show.', 'Jira issue · linked Confluence pages', ''],
+    design: ['Read the design', 'Find each criterion\u2019s screen in the Winter Memories prototype (not the Flow board of designer notes).', 'list_design_screens', ''],
+    cases: ['Cases from the ticket', 'Turn the criteria into saved cases. A dry run first shows held, rejected and setup-required rows. New checks start as model judgments.', 'generate-test-cases \u2192 import_generated_test_cases', 'Approve the real import after the dry run.'],
+    checks: ['Checks from the design', 'Draft exact checks from each prototype screen: tab and toggle states, and copy.', 'draft_checkpoints_from_design · update_test_case', 'Review the drafts: drop user data, keep at most 12, mark one required.'],
+    explore: ['Explore in driver mode', 'The agent taps through each case on real snapshot refs; Scout judges every check. Confirmed paths become fixed steps with exact checks.', 'mobile_session_start · mobile_check · draft_typed_path · mark_generated_case_explored', 'Say yes before Generate and post or Drafts: they spend tickets and post publicly.'],
+    suite: ['Run the suite', 'Android, then iOS. Missing setup ends as Blocked, never as Failed.', 'run_test_suite · get_run_progress', ''],
+    compare: ['Compare with the design', 'Each key screen against its prototype, element by element. It adds a Design badge and never changes the verdict.', 'prepare_design_comparison · record_design_comparison', ''],
+    platforms: ['Android vs iOS', 'The same checks on both phones, to catch bugs on one platform only. Yesterday: AC9 failed on Android and passed on iOS.', 'compare_platform_runs', ''],
+    triage: ['Triage', 'Every non-pass becomes an app bug, a setup blocker or a Scout gap, never mixed. Yesterday: AC1, + opens Live TV Show, on both phones.', 'get_failure_investigation · add_review_note', ''],
+    report: ['Report', 'One HTML page with each criterion\u2019s verdict, Design badges and step screenshots, plus dashboard links.', 'export_project_report', 'A Jira comment or bug tickets only if you ask: posting is outward-facing.']
+  };
+  const panel = slide.querySelector('.story-detail'), title = panel.querySelector('.sd-title'), what = panel.querySelector('.sd-what'),
+    tools = panel.querySelector('.sd-tools'), you = panel.querySelector('.sd-you'), decide = panel.querySelector('.sd-decide');
+  let picked = false, current = '';
+  function show(id) {
+    if (id === current) return;
+    current = id;
+    const [t, w, k, d] = S[id];
+    slide.querySelectorAll('.stage').forEach(b => { const on = b.dataset.stage === id; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
+    title.textContent = t; what.textContent = w; tools.textContent = k; decide.textContent = d; you.hidden = !d;
+    panel.classList.remove('flash'); void panel.offsetWidth; panel.classList.add('flash');
+  }
+  slide.querySelectorAll('.stage').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); picked = true; show(b.dataset.stage); }));
+  const phases = [...slide.querySelectorAll('.phase')];
+  function follow() {
+    const shown = phases.filter(p => p.classList.contains('on'));
+    if (!shown.length) picked = false;
+    if (picked) return;
+    show((shown.length ? shown[shown.length - 1] : phases[0]).querySelector('.stage').dataset.stage);
+  }
+  phases.forEach(p => new MutationObserver(follow).observe(p, { attributes: true, attributeFilter: ['class'] }));
+  follow();
 })();
 </script>
 </body>
