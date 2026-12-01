@@ -360,7 +360,9 @@ def run_mobile_test_from_prompt(
     execution: dict[str, Any] | None = None,
     authorizations: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run an Android or iOS test from the user's prompt. If Scout needs ordinary text, this returns `awaiting_input`; the assistant must choose only text requested by the user and call `enter_text` with the returned run_id.
+    """Run an Android or iOS test from the user's prompt, with Jev choosing the actions. Driver mode
+    (mobile_session_start) is the default for exploring and verifying; use this only when the user asks for an
+    unattended prompt run. If Scout needs ordinary text, this returns `awaiting_input`; the assistant must choose only text requested by the user and call `enter_text` with the returned run_id.
 
     Call get_test_case_template before defining a new case. Map acceptance criteria to checkpoints:
     id, expected, scope (during_run/final), required (boolean), method (classification/text_present/text_absent/text_matches/control_state).
@@ -1665,7 +1667,8 @@ def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'An
                          title: str = '', launch: bool = True, allow_consent: bool = True, allowed_packages: list[str] | None = None,
                          project: str = 'General', ticket_key: str = '', account: str = '', test_email: str = '', test_password: str = '',
                          reply_detail: Literal['full', 'changes'] = 'full', adb: str | None = None) -> dict[str, Any]:
-    """Start a driver-mode session: you choose every action, Scout runs no model. Holds the device lease until
+    """Start a driver-mode session, the default way to explore and verify on a device: you choose every action,
+    Scout runs no model and judges each mobile_check. Holds the device lease until
     mobile_session_end (or 15 idle minutes), so no other Scout run can use the device meanwhile.
 
     Loop: read the snapshot, act on one of its refs (mobile_tap / mobile_type / mobile_swipe ...), read the snapshot

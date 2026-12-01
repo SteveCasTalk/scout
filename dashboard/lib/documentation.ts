@@ -177,9 +177,9 @@ export const documentation: DocSection[] = [
   },
   {
     id: 'driver', category: 'Run & review', title: 'Driver mode',
-    summary: 'Let your coding agent drive the phone step by step, with Scout judging every check.',
+    summary: 'The default way to explore and verify: your coding agent drives the phone step by step, and Scout judges every check.',
     blocks: [
-      { kind: 'text', text: 'In driver mode the coding agent chooses each action instead of Jev. It is the fastest way to explore a new screen, reproduce a bug, or verify a ticket interactively. The same guards, tap logic and evidence apply as in a saved run.' },
+      { kind: 'text', text: 'Driver mode is the default for agents exploring or verifying on a device. A prompt run (Jev choosing the actions) is for when you ask for an unattended run; saved cases and suites run as before. In driver mode the coding agent chooses each action instead of Jev. It is the fastest way to explore a new screen, reproduce a bug, or verify a ticket interactively. The same guards, tap logic and evidence apply as in a saved run.' },
       { kind: 'list', title: 'A session', ordered: true, items: [
         'mobile_session_start takes the device lease, launches the app (or not, with launch=false) and returns the first snapshot. Pass the platform, package or bundle ID and serial; an account from the prompt goes in as test_email and test_password.',
         'Act only on refs from the latest snapshot: mobile_tap, mobile_type (credential=email|password for accounts), mobile_clear, mobile_swipe, mobile_back, mobile_wait, mobile_find, mobile_screenshot. mobile_batch runs up to 20 steps in one call, such as swiping until a text appears.',

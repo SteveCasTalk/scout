@@ -258,9 +258,14 @@ Evidence exports are restricted to `result.json`, `trace.json`, `jev-output.json
 
 ## Prompt-driven flow
 
+Driver mode (next section) is the default way for an agent to explore and verify on a device. Use a prompt-driven
+run when the user asks for an unattended run in which Jev chooses the actions.
+
 The user can ask in natural language, for example: “On the connected Pixel, sign in to Example App using my configured test account and confirm the home screen appears.” The assistant translates that request into `goal`, ordered `steps`, and `expected` fields and calls `run_android_test_from_prompt` directly. If the runner returns `awaiting_input`, the assistant uses the explicit user-provided value with `enter_text`; for sensitive authentication values it relies on the local configured account instead. It can then call `prepare_run_verification`, inspect screenshots with `get_run_screenshot` when needed, record the independent verdict, and export the evidence bundle. No saved case is required. If multiple devices are connected, the assistant should call `list_android_devices` and ask the user which device to use before starting.
 
 ## Driver mode (host-driven, no model inside Scout)
+
+This is the default mode for exploring and verifying on a device.
 
 Driver mode lets the MCP host agent choose every action, one at a time, while Scout keeps the device, the
 safeguards and the evidence. Scout runs no decision model (no Jev) in this mode. It follows the

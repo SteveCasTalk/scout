@@ -14,8 +14,8 @@ mobile testing workflow for this repository.
 - Before writing device interaction tests, use Scout to explore the target app
   and verify its screens, transitions, controls, and starting conditions.
 - Inspect the available Scout tools and read `docs/mcp.md` and
-  `get_test_case_template` before defining executable cases. Use bounded
-  prompt-driven runs for exploration, then inspect results, traces, and safe
+  `get_test_case_template` before defining executable cases. Explore in driver
+  mode by default (see below), then inspect snapshots, traces, and safe
   screenshots. Do not assume a successful tool call proves the app behavior.
 - Deliver runnable tests with verified interactions and explicit wait conditions.
   Prefer the framework's native dynamic locators (resource IDs, accessibility,
@@ -53,7 +53,8 @@ mobile testing workflow for this repository.
 
 ## Scout execution and verification workflow
 
-- For step-by-step exploration that you drive yourself, use driver mode
+- Driver mode is the default way to explore and verify on a device. Use it unless
+  the user asks for an unattended run or a saved case/suite run. Drive it yourself
   (`mobile_session_start`, then `mobile_snapshot` / `mobile_tap` / `mobile_type` /
   `mobile_wait`, then `mobile_session_end`). Act only on refs from the latest
   snapshot, take a new snapshot after `STALE_REF` or `AMBIGUOUS_TARGET`, retry
@@ -63,10 +64,11 @@ mobile testing workflow for this repository.
   for the right screen); the session then ends Passed, Failed or Inconclusive from
   those checks. Use `mobile_batch` for repetitive steps such as swiping until a text
   appears.
-- For exploration, use `run_mobile_test_from_prompt` with the selected
-  `platform`, `package`, `serial`, a concise goal, and a bounded `max_steps`.
-  Ground navigation steps in observed controls. Inspect `get_run_result` and
-  `get_run_screenshot` before turning the discovered path into a reusable test.
+- Use `run_mobile_test_from_prompt` (Jev chooses the actions) only when the user
+  asks for an unattended prompt run. Pass the selected `platform`, `package`,
+  `serial`, a concise goal, and a bounded `max_steps`, ground steps in observed
+  controls, and inspect `get_run_result` and `get_run_screenshot` before turning the
+  discovered path into a reusable test.
 - Convert `generate-test-cases` output (`cases.csv`) only with
   `import_generated_test_cases`, dry run first, and never map it by hand. Report
   its held, rejected and `setup_required` rows. Explore each imported case, turn the
