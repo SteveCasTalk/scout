@@ -448,7 +448,7 @@ body.film { cursor: none; }
 
 /* --- 13 · checkpoints --- */
 .s-cp .slide-content { grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr); }
-.tess-card { height: min(60vh, 520px); aspect-ratio: 287 / 368; }
+.tess-card { width: 100%; max-width: calc(min(60vh, 520px) * 287 / 368); height: auto; aspect-ratio: 287 / 368; justify-self: center; }
 .tess-card img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
 .case-card.wide { max-width: 100%; width: 100%; }
 .stickers { display: flex; flex-direction: column; gap: .6em; margin-top: .3em; }
@@ -665,6 +665,24 @@ body.film { cursor: none; }
 .stuck { display: flex; flex-direction: column; align-items: center; gap: .35em; padding: .6em 1.4em; font-size: var(--small-size); background: #ececec; max-width: min(92vw, 1150px); }
 .stuck-v { display: flex; align-items: center; gap: 1em; margin-top: .2em; }
 .stuck em { font-weight: 700; font-style: normal; font-size: var(--body-size); }
+
+.s-design .slide-content { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(.8rem, 3vw, 3rem); align-items: center; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.4rem, 1.2vw, 1rem); align-items: start; }
+.phone-shot { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .4em; }
+.phone-shot img { width: 100%; max-height: min(66vh, 560px); object-fit: contain; border: var(--stroke) solid var(--ink); border-radius: clamp(.6rem, 1.4vw, 1.2rem); box-shadow: 4px 4px 0 var(--ink); background: #222; }
+.phone-shot figcaption { font-family: var(--font-mono); font-size: var(--small-size); text-align: center; }
+.s-design .right { display: flex; flex-direction: column; gap: clamp(.4rem, 1.6vh, 1rem); }
+.crit-list { display: flex; flex-direction: column; gap: clamp(.25rem, .9vh, .55rem); }
+.crit { display: grid; grid-template-columns: 6.2em 7.2em 1fr; align-items: center; gap: .6em; font-size: var(--body-size); background: #fff; border: 2px solid var(--ink); padding: .3em .6em; }
+.crit b { font-family: var(--font-mono); font-size: var(--small-size); }
+.cv { font-family: var(--font-mono); font-size: var(--small-size); font-weight: 700; text-align: center; border: 1.5px solid currentColor; padding: 0 .3em; }
+.cv-ok { color: var(--pass); background: #f3fbe9; } .cv-dev { color: var(--bug); background: #fff0ee; }
+.beside { background: var(--mustard); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: .5em .9em; font-size: var(--body-size); }
+.beside p { margin: .35em 0 0; }
+.beside-row { display: flex; align-items: center; gap: .7em; flex-wrap: wrap; }
+.beside .vstamp { font-size: var(--h3-size); }
+.vstamp.v-dev { color: var(--bug); }
+.beside.on .vstamp { animation: slam .45s var(--ease-pop) both; }
 </style>
 </head>
 <body>
@@ -1002,11 +1020,38 @@ body.film { cursor: none; }
     </div>
   </section>
 
+  <!-- 15 · Does it look like the design? Beats: app vs design / match / deviations / overall beside the run
+       Real comparison 65c055df7ac1 in runner-output/20261201-094455-024842 (Android, Twomi UAT 1.20.0,
+       screenshot 014.png vs Exclusive.dc.html "V2 Creator promo card"). Explanations shortened from the record. -->
+  <section class="slide s-design" data-id="15-does-it-look-like-the-design" data-beats="4" aria-label="Does it look like the design?">
+    <span class="act-tag act4">Act 3 · The fox never lies</span>
+    <div class="slide-content">
+      <div class="pair" data-beat="1">
+        <figure class="phone-shot"><img src="assets/real/design-compare-design.jpg" alt="Claude Design prototype of the creator promo card"><figcaption>Claude Design prototype</figcaption></figure>
+        <figure class="phone-shot"><img src="assets/real/design-compare-app.jpg" alt="The same creator promo card in the Android app"><figcaption>The app, run screenshot</figcaption></figure>
+      </div>
+      <div class="right">
+        <h2>Does it look like <span class="hl">the design?</span></h2>
+        <div class="crit-list">
+          <div class="crit" data-beat="2"><span class="cv cv-ok">match</span><b>same screen</b><span>Creator promo card, same sections</span></div>
+          <div class="crit" data-beat="3"><span class="cv cv-dev">deviation</span><b>layout</b><span>"Exclusive" pill missing, lock icon instead</span></div>
+          <div class="crit" data-beat="3"><span class="cv cv-dev">deviation</span><b>copy</b><span>"Follower 89K" vs "14 Followers"</span></div>
+          <div class="crit" data-beat="3"><span class="cv cv-dev">deviation</span><b>controls</b><span>Tabs 2 and 4: Search, bell vs Buddies, Inbox</span></div>
+          <div class="crit" data-beat="3"><span class="cv cv-dev">deviation</span><b>visual style</b><span>View More: filled teal vs grey outline</span></div>
+        </div>
+        <div class="beside" data-beat="4">
+          <div class="beside-row"><span class="mono">Design</span><span class="vstamp v-dev">Deviation</span><span class="mono">Run</span><span class="vstamp v-unk">Inconclusive</span></div>
+          <p>Judged by <b>your coding agent's model</b>, element by element. Names and avatars don't count. It sits <b>beside</b> the run's verdict and never changes it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ ACT 4 · TWO WAYS TO USE THE FOX ============ -->
 
-  <!-- 15 · Dev path: test from your editor. Beats: coding agent / MCP server / one sentence / phone moves + results
+  <!-- 16 · Dev path: test from your editor. Beats: coding agent / MCP server / one sentence / phone moves + results
        Tool and parameter names are Scout's real MCP API; 76 = tools the scout server reports. -->
-  <section class="slide s-dev s-editor" data-id="15-dev-path-test-from-your-editor" data-beats="4" aria-label="Dev path: test from your editor">
+  <section class="slide s-dev s-editor" data-id="16-dev-path-test-from-your-editor" data-beats="4" aria-label="Dev path: test from your editor">
     <span class="act-tag path-dev">Act 4 · Steve's path (Dev)</span>
     <div class="slide-content">
       <div class="panel scene" data-beat="1">
@@ -1028,11 +1073,11 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 16 · Dev path: driver mode. Beats: snapshot refs / tap by ref / refusal / never guesses
+  <!-- 17 · Dev path: driver mode. Beats: snapshot refs / tap by ref / refusal / never guesses
        Error text is quoted from scout_mobile/driver.py; ref format from docs/mcp.md. -->
-  <!-- 16 · Real refs and checks from the iOS driver session 20261130-163339-039628 (iPhone 14 Pro Max, Twomi 1.20.0 UAT).
+  <!-- 17 · Real refs and checks from the iOS driver session 20261130-163339-039628 (iPhone 14 Pro Max, Twomi 1.20.0 UAT).
        The STALE_REF reply is what Scout returns for a ref whose control left the screen. -->
-  <section class="slide s-dev s-driver" data-id="16-dev-path-driver-mode" data-beats="4" aria-label="Dev path: driver mode">
+  <section class="slide s-dev s-driver" data-id="17-dev-path-driver-mode" data-beats="4" aria-label="Dev path: driver mode">
     <span class="act-tag path-dev">Act 4 · Steve's path (Dev)</span>
     <div class="slide-content">
       <div class="left">
@@ -1054,9 +1099,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 17 · Dev path: self-test before the PR. Beats: the fox walked it / PR with evidence / proof
+  <!-- 18 · Dev path: self-test before the PR. Beats: the fox walked it / PR with evidence / proof
        Evidence numbers are from the real run runner-output/20261120-092551-972081 (Samsung SM-S906E, 1.20.0-UAT). -->
-  <section class="slide s-dev s-pr" data-id="17-dev-path-self-test-before-the-pr" data-beats="3" aria-label="Dev path: self-test before the PR">
+  <section class="slide s-dev s-pr" data-id="18-dev-path-self-test-before-the-pr" data-beats="3" aria-label="Dev path: self-test before the PR">
     <span class="act-tag path-dev">Act 4 · Steve's path (Dev)</span>
     <div class="slide-content">
       <div class="left">
@@ -1076,9 +1121,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 18 · Tester path: cases with checkpoints. Beats: Tess writes / checkpoints / Scout judges them on every run
+  <!-- 19 · Tester path: cases with checkpoints. Beats: Tess writes / checkpoints / Scout judges them on every run
        Case and checkpoints are the saved TC-5298-10 (workspace Twomi UAT). -->
-  <section class="slide s-test s-cp" data-id="18-tester-path-cases-with-checkpoints" data-beats="3" aria-label="Tester path: cases with checkpoints">
+  <section class="slide s-test s-cp" data-id="19-tester-path-cases-with-checkpoints" data-beats="3" aria-label="Tester path: cases with checkpoints">
     <span class="act-tag path-test">Act 4 · Tess's path (Tester)</span>
     <div class="slide-content">
       <div class="panel tess-card" data-beat="1"><img src="assets/tess/counting.png" alt="Tess writing tally marks"></div>
@@ -1097,9 +1142,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 19 · Tester path: suites and regressions. Beats: suites / progress / Tess goes home
+  <!-- 20 · Tester path: suites and regressions. Beats: suites / progress / Tess goes home
        Suite sizes and latest statuses are real (dashboard, 30 Nov 2026). -->
-  <section class="slide s-test s-suite" data-id="19-tester-path-suites-and-regressions" data-beats="3" aria-label="Tester path: suites and regressions">
+  <section class="slide s-test s-suite" data-id="20-tester-path-suites-and-regressions" data-beats="3" aria-label="Tester path: suites and regressions">
     <span class="act-tag path-test">Act 4 · Tess's path (Tester)</span>
     <div class="slide-content">
       <div class="left">
@@ -1124,8 +1169,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 20 · Tester path: sandbox and matrix. Beats: bad days / fixtures / matrix / happy / empty / error -->
-  <section class="slide s-test s-matrix" data-id="20-tester-path-sandbox-and-matrix" data-beats="6" aria-label="Tester path: sandbox and matrix">
+  <!-- 21 · Tester path: sandbox and matrix. Beats: bad days / fixtures / matrix / happy / empty / error -->
+  <section class="slide s-test s-matrix" data-id="21-tester-path-sandbox-and-matrix" data-beats="6" aria-label="Tester path: sandbox and matrix">
     <span class="act-tag path-test">Act 4 · Tess's path (Tester)</span>
     <div class="slide-content">
       <div class="top">
@@ -1142,10 +1187,10 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 21 · They meet at the dashboard. Beats: one dashboard / evidence / human review / reviews never overwrite
+  <!-- 22 · They meet at the dashboard. Beats: one dashboard / evidence / human review / reviews never overwrite
        Second opinions: record_run_verification (assistant) and record_checkpoint_review (human) are stored beside the run verdict.
        Screenshot and numbers: the local Scout dashboard, workspace "Twomi UAT", 30 Nov 2026. -->
-  <section class="slide s-meetup" data-id="21-they-meet-at-the-dashboard" data-beats="4" aria-label="They meet at the dashboard">
+  <section class="slide s-meetup" data-id="22-they-meet-at-the-dashboard" data-beats="4" aria-label="They meet at the dashboard">
     <span class="act-tag">Act 4 · Where Steve meets Tess</span>
     <div class="slide-content">
       <div class="panel dash"><img src="assets/real/dashboard-overview.jpg" alt="Scout dashboard: 104 test cases, 215 recorded runs, 2,439 evidence files"></div>
@@ -1165,8 +1210,8 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 5 · UNDER THE HOOD ============ -->
 
-  <!-- 22 · The fox won't buy stuff. Beats: money controls / consent / app boundary / punchline -->
-  <section class="slide s-guards" data-id="22-the-fox-won-t-buy-stuff" data-beats="4" aria-label="The fox won't buy stuff">
+  <!-- 23 · The fox won't buy stuff. Beats: money controls / consent / app boundary / punchline -->
+  <section class="slide s-guards" data-id="23-the-fox-won-t-buy-stuff" data-beats="4" aria-label="The fox won't buy stuff">
     <span class="act-tag act4">Act 5 · Under the hood</span>
     <div class="slide-content">
       <div class="left">
@@ -1182,9 +1227,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 23 · The pipeline. Beats: setup / step loop with guards / teardown / pluggable
+  <!-- 24 · The pipeline. Beats: setup / step loop with guards / teardown / pluggable
        Node names and roles from `uv run scout nodes` (30 Nov 2026): 46 nodes, 17 guards. -->
-  <section class="slide s-pipe" data-id="23-the-pipeline" data-beats="4" aria-label="The pipeline">
+  <section class="slide s-pipe" data-id="24-the-pipeline" data-beats="4" aria-label="The pipeline">
     <span class="act-tag act4">Act 5 · Under the hood</span>
     <div class="slide-content">
       <h2>Every run is a <span class="hl">pipeline.</span> <small class="pipe-sub">46 nodes · 17 guards · <span class="mono">scout nodes</span></small></h2>
@@ -1195,8 +1240,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 24 · The bugs, defeated. Beats: password popup / notification prompt / consent wall / repeat taps -->
-  <section class="slide s-defeat" data-id="24-the-bugs-defeated" data-beats="4" aria-label="The bugs, defeated">
+  <!-- 25 · The bugs, defeated. Beats: password popup / notification prompt / consent wall / repeat taps -->
+  <section class="slide s-defeat" data-id="25-the-bugs-defeated" data-beats="4" aria-label="The bugs, defeated">
     <span class="act-tag act4">Act 5 · Under the hood</span>
     <div class="slide-content">
       <h2>Remember Friday's bugs?</h2>
@@ -1211,8 +1256,8 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 6 · DEMO + CLOSE ============ -->
 
-  <!-- 25 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
-  <section class="slide s-demo" data-id="25-demo" data-beats="1" aria-label="Demo">
+  <!-- 26 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
+  <section class="slide s-demo" data-id="26-demo" data-beats="1" aria-label="Demo">
     <span class="act-tag act5">Act 6 · Watch the fox work</span>
     <div class="slide-content">
       <h2 class="demo-title">Live <span class="hl">demo</span></h2>
@@ -1225,8 +1270,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 26 · Friday 6 PM, again. Beats: finishes / fox walks both / green / merge / home -->
-  <section class="slide s-again" data-id="26-friday-6-p-m-again" data-beats="5" aria-label="Friday 6 PM, again">
+  <!-- 27 · Friday 6 PM, again. Beats: finishes / fox walks both / green / merge / home -->
+  <section class="slide s-again" data-id="27-friday-6-p-m-again" data-beats="5" aria-label="Friday 6 PM, again">
     <span class="act-tag act5">Act 6 · Friday, again</span>
     <div class="slide-content">
       <div class="left">
@@ -1244,8 +1289,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 27 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
-  <section class="slide s-start" data-id="27-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
+  <!-- 28 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
+  <section class="slide s-start" data-id="28-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
     <span class="act-tag act5">Act 6 · Your own fox</span>
     <div class="slide-content">
       <h2>Want your own fox? <span class="hl">Three steps.</span></h2>
@@ -1258,8 +1303,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 28 · Ending. Beats: still asleep / someone on watch / tagline -->
-  <section class="slide s-end" data-id="28-ending" data-beats="3" aria-label="Ending">
+  <!-- 29 · Ending. Beats: still asleep / someone on watch / tagline -->
+  <section class="slide s-end" data-id="29-ending" data-beats="3" aria-label="Ending">
     <div class="art"><img src="assets/scenes/ending.png" alt="Steve asleep at his desk while the fox keeps watch over two green phones"
          onerror="this.onerror=null; this.src='assets/fox/onwatch.png'; this.parentElement.classList.add('fallback');"></div>
     <div class="end-block">

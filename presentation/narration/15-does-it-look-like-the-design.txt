@@ -1,0 +1,9 @@
+Checkpoints prove what the app does. But does it look the way the designer drew it?
+
+Scout puts a run screenshot next to the Claude Design prototype. Here, the creator promo card on Android, from this morning.
+
+Your coding agent's model judges it, one question at a time. Same screen? Match.
+
+Layout, copy, controls, style: four deviations, each with the element named. The Exclusive badge is missing. The follower label is worded differently. Two tabs differ. And View More isn't the teal button from the design. Names and avatars don't count.
+
+That's a second opinion, and it sits beside the run's verdict. It never changes it.

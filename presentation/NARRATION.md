@@ -9,7 +9,7 @@ Save each audio file next to its text file with the same name and `.wav` or `.mp
 - `[beat]` marks where an animation fires. The voice box can ignore it; it is stripped from the `.txt` files.
   In the `.txt` files a beat becomes a paragraph break, so you get a natural pause.
 - Acronyms are already spelled out for speech ("M C P", "X C U I Test", "UI Automator 2"). If the voice box mispronounces "Appium" or "Jev", respell them as "APP-ee-um" and "Jev" (rhymes with "rev").
-- Total: about 1,700 words, roughly 11 to 12 minutes of voice. With pauses for animations and the demo clip, the film should come to about 14 to 15 minutes.
+- Total: about 1,800 words, roughly 11 to 12 minutes of voice. With pauses for animations and the demo clip, the film should come to about 14 to 15 minutes.
 
 ---
 
@@ -55,44 +55,47 @@ Now the rules the referee follows, all in one place. [beat] Most checkpoints are
 ### 14 · Five honest verdicts
 Now, the most important thing about this fox. [beat] It doesn't lie. Every run ends with one of five verdicts. [beat] Passed: the required checkpoints were seen. [beat] Failed: the app did the wrong thing. [beat] Blocked: the starting conditions weren't there, like the wrong account or a missing setup. [beat] Inconclusive: the fox finished, but couldn't prove it. [beat] Execution error: the device or the model had a problem, not the app. [beat] "I don't know" is an answer. A fake pass is not.
 
-### 15 · Dev path: test from your editor
+### 15 · Does it look like the design?
+Checkpoints prove what the app does. But does it look the way the designer drew it? [beat] Scout puts a run screenshot next to the Claude Design prototype. Here, the creator promo card on Android, from this morning. [beat] Your coding agent's model judges it, one question at a time. Same screen? Match. [beat] Layout, copy, controls, style: four deviations, each with the element named. The Exclusive badge is missing. The follower label is worded differently. Two tabs differ. And View More isn't the teal button from the design. Names and avatars don't count. [beat] That's a second opinion, and it sits beside the run's verdict. It never changes it.
+
+### 16 · Dev path: test from your editor
 So how do Steve and Tess actually use it? Let's start with Steve. [beat] Steve lives in his coding agent, Claude Code or Codex. [beat] Scout plugs straight into it as an M C P server. [beat] Steve types one sentence: "Open the app, sign in, and check the profile screen shows my name." [beat] The phone on his desk starts moving on its own. Steve gets a result, a trace, and screenshots. He didn't leave his editor.
 
-### 16 · Dev path: driver mode
+### 17 · Dev path: driver mode
 Sometimes Steve wants to hold the leash himself. That's driver mode. [beat] His coding agent takes a snapshot of the screen. Every control comes back with a reference. [beat] It taps by reference, and gets the new screen back right away. [beat] If the screen changed and the reference no longer points at exactly one control, Scout refuses. Stale ref. Ambiguous target. [beat] It never guesses. Guessing is how tests tap the wrong button.
 
-### 17 · Dev path: self-test before the PR
+### 18 · Dev path: self-test before the PR
 So now, before Steve opens a pull request, [beat] the fox has already walked the feature. [beat] The PR comes with evidence: a result, a step by step trace, screenshots, and, when it's switched on, a screen recording. [beat] Lazy Steve, it turns out, is very good at attaching proof.
 
-### 18 · Tester path: cases with checkpoints
+### 19 · Tester path: cases with checkpoints
 Now Tess. [beat] Tess writes test cases in the Scout dashboard. [beat] Each case has checkpoints. Small, observable promises, like "the Save button turns on" or "the error message appears." [beat] Tess writes the promises. Scout checks them on every run, with exactly the rules we just saw.
 
-### 19 · Tester path: suites and regressions
+### 20 · Tester path: suites and regressions
 Cases stack into suites. [beat] Tess picks a suite, picks a device, and runs it. [beat] Progress streams into the dashboard, case by case. [beat] And for the first time this sprint, it's Tess who gets to go home on time.
 
-### 20 · Tester path: sandbox and matrix
+### 21 · Tester path: sandbox and matrix
 Real apps talk to servers, and servers have bad days. [beat] With the network sandbox, Tess replaces real responses with fixtures. [beat] With a scenario matrix, the fox runs the same case through several doors: [beat] the happy path, [beat] the empty state, [beat] and the error state. [beat] Each door gets its own expected behavior, and its own checkpoints.
 
-### 21 · They meet at the dashboard
+### 22 · They meet at the dashboard
 And this is where Steve and Tess meet. [beat] One dashboard. Every run, every step, every decision the fox made, with how confident it was and how long it took. [beat] Screenshots, recordings and network hits as evidence. [beat] And a place for a human to review it and say: yes, I agree. Or: no, look again. [beat] Those second opinions sit next to Scout's verdict. They never quietly overwrite it.
 
-### 22 · The fox won't buy stuff
+### 23 · The fox won't buy stuff
 The fox also has manners. [beat] It will not tap buy, subscribe, transfer, or delete account. [beat] It stops at consent and legal screens and waits for a human. [beat] It stays inside your app and won't wander into another one. [beat] Testing should never cost real money.
 
-### 23 · The pipeline
+### 24 · The pipeline
 Under the hood, every run is a pipeline. [beat] Setup: take the device, prepare the app, check the starting conditions. [beat] Then the step loop, with guards in front of every action. [beat] Then teardown: collect evidence, restore the device, release it. [beat] Every node can be inspected, and many can be swapped or extended with plugins.
 
-### 24 · The bugs, defeated
+### 25 · The bugs, defeated
 Remember Steve's Friday bugs? [beat] Password manager popups: Scout turns autofill off for the run, and puts it back afterwards. [beat] Notification prompts: handled before they eat the first tap. [beat] Consent screens: stopped, never clicked blindly. [beat] And if an action doesn't change the screen, Scout notices it's repeating itself and stops instead of looping forever.
 
-### 25 · Demo
+### 26 · Demo
 Enough slides. Let's watch the fox work. [beat] This is Custom Avatar, on real phones: an Android and an iPhone. The same check on both: a saved case on Android, a driver session on iOS, and both results land in the dashboard.
 
-### 26 · Friday, 6 p.m., again
+### 27 · Friday, 6 p.m., again
 Same Steve. Same Friday. Same six p.m. [beat] He finishes the feature. [beat] The fox walks it on Android and iOS. [beat] Green, with evidence. [beat] He hits merge, [beat] and he goes home.
 
-### 27 · Start in three steps
+### 28 · Start in three steps
 Want your own fox? Three steps. [beat] One: follow the onboarding checklist in the docs folder. [beat] Two: set up Appium for Android, and X C U I Test if you're on iOS. [beat] Three: add Scout's M C P server to your coding agent, and ask it to test something.
 
-### 28 · Ending
+### 29 · Ending
 Steve is still lazy. [beat] He's still asleep on his keyboard on Friday evenings. [beat] But now, someone is on watch. [beat] Be lazy. Not careless.
