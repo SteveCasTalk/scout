@@ -44,6 +44,54 @@ class SettleWaitTests(unittest.TestCase):
         self.assertEqual(SETTLE_SECONDS['TAP'],4)
 
 
+class SettleCheckTests(unittest.TestCase):
+    """Appium reads no longer wait for idle, so a changed screen is confirmed before it is returned."""
+    def appium(self,idle=None):
+        from scout_mobile.appium_device import AppiumAndroidDevice
+        with patch.dict(os.environ,{'SCOUT_APPIUM_IDLE_TIMEOUT_MS':''}):
+            return AppiumAndroidDevice('fake',idle_timeout_ms=idle)
+
+    @staticmethod
+    def screen(name):
+        return Screen('',[],name,name,1080,2340)
+
+    def test_a_half_animated_screen_is_read_again_until_two_reads_match(self):
+        device=self.appium()
+        mid,final=self.screen('sheet-moving'),self.screen('sheet-open')
+        device.observe=Mock(side_effect=[mid,final,final]);device.last_observation_timings={'total_ms':5}
+        with patch('scout_mobile.device.time.sleep'):
+            self.assertIs(device.wait_for_change(FIRST,4),final)
+        self.assertEqual(device.last_wait_timings['settle_reads'],2)
+        self.assertTrue(device.last_wait_timings['settled'])
+
+    def test_a_screen_that_never_stops_changing_costs_at_most_the_budget(self):
+        device=self.appium()
+        clock=[0.0]
+        def observe(retries=2):
+            clock[0]+=.2
+            return self.screen(f'timer-{clock[0]:.1f}')
+        device.observe=observe;device.last_observation_timings={'total_ms':200}
+        with patch('scout_mobile.device.time.monotonic',side_effect=lambda:clock[0]),patch('scout_mobile.device.time.sleep'):
+            device.wait_for_change(FIRST,4)
+        self.assertFalse(device.last_wait_timings['settled'])
+        self.assertLessEqual(clock[0],.2+device.settle_budget_seconds+.2)
+
+    def test_an_unchanged_screen_is_not_confirmed(self):
+        device=self.appium()
+        device.observe=Mock(return_value=FIRST);device.last_observation_timings={'total_ms':5}
+        clock=[0.0]
+        def tick():
+            clock[0]+=.5;return clock[0]
+        with patch('scout_mobile.device.time.monotonic',side_effect=tick),patch('scout_mobile.device.time.sleep'):
+            device.wait_for_change(FIRST,4)
+        self.assertNotIn('settle_reads',device.last_wait_timings)
+
+    def test_adb_and_a_long_idle_wait_keep_the_first_changed_read(self):
+        self.assertEqual(AndroidDevice('fake').settle_budget_seconds,0)
+        self.assertEqual(self.appium(idle=1000).settle_budget_seconds,0)
+        self.assertGreater(self.appium(idle=0).settle_budget_seconds,0)
+
+
 class DeferredScreenshotTests(unittest.TestCase):
     def setUp(self):
         backend=patch.dict(os.environ,{'SCOUT_ANDROID_DRIVER':'adb'})

@@ -18,7 +18,8 @@ class AppiumAdapterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'SCOUT_ANDROID_DRIVER': ''}):
             default = Agent(RunConfig('app', 'fake', {}, Path(directory)))
             self.assertIsInstance(default.device, AppiumAndroidDevice)
-            self.assertEqual(default.device.idle_timeout_ms, 1000)
+            self.assertEqual(default.device.idle_timeout_ms, 0)
+            self.assertGreater(default.device.settle_budget_seconds, 0)
             fallback = Agent(RunConfig('app', 'fake', {}, Path(directory), backend='adb'))
             self.assertEqual(fallback.backend, 'adb')
 
@@ -125,9 +126,9 @@ class AppiumAdapterTests(unittest.TestCase):
         card = self._element('Explore Aya', (40, 2100, 1040, 2400))  # centre y=2250 is under the bar
         device.tap(card, Screen('', [card], 'hub', 'hub', 1080, 2340))
         driver.find_elements.assert_not_called()
-        actions = driver.execute.call_args[0][1]['actions'][0]['actions']
-        self.assertLess(actions[0]['y'], 2214)
-        self.assertEqual([action['type'] for action in actions], ['pointerMove', 'pointerDown', 'pause', 'pointerUp'])
+        script, point = driver.execute_script.call_args[0]
+        self.assertEqual(script, 'mobile: clickGesture')
+        self.assertTrue(2100 <= point['y'] < 2214, point)
 
     # Large-screen emulators show a taskbar: its window (what getSystemBars reports) is far taller than the
     # navigation-bar inset it actually occupies, and once blocked the consent screen's "Agree & continue".
@@ -145,11 +146,9 @@ class AppiumAdapterTests(unittest.TestCase):
         driver.execute_script.return_value = {'navigationBar': {'visible': True, 'x': 0, 'y': 2221, 'width': 1600, 'height': 339}}
         tick = self._element('I have read and agree', (48, 2204, 1552, 2304))
         agree = self._element('Agree & continue', (48, 2336, 1552, 2448))
-        target = Mock(); target.rect = {'x': 48, 'y': 2336, 'width': 1504, 'height': 112}
-        driver.find_elements.return_value = [target]
         with patch.object(device, 'command', return_value=Mock(returncode=0, stdout=self.TASKBAR_DUMPSYS.encode())):
             device.tap(agree, Screen('', [tick, agree], 'consent', 'consent', 1600, 2560))
-        target.click.assert_called_once()
+        driver.execute_script.assert_called_once_with('mobile: clickGesture', {'x': agree.center[0], 'y': agree.center[1]})
 
     def test_system_bars_fall_back_to_appium_when_dumpsys_is_unavailable(self):
         device, driver = self.device()
@@ -157,14 +156,34 @@ class AppiumAdapterTests(unittest.TestCase):
         with patch.object(device, 'command', side_effect=DeviceError('adb missing')):
             self.assertEqual(device.system_bars(), [(0, 2214, 1080, 2340)])
 
-    def test_appium_still_clicks_an_uncovered_element(self):
+    def test_tap_on_a_fresh_screen_clicks_the_centre_without_a_second_lookup(self):
         device, driver = self.device()
         driver.execute_script.return_value = {}
+        screen = device.observe()
+        with patch.object(device, 'command', side_effect=DeviceError('adb missing')):
+            device.tap(screen.elements[0], screen)
+        driver.find_elements.assert_not_called()
+        driver.execute_script.assert_called_with('mobile: clickGesture', {'x': 60, 'y': 45})
+
+    def test_tap_without_a_screen_still_confirms_the_control_before_clicking(self):
+        device, driver = self.device()
         target = Mock(); target.rect = {'x': 10, 'y': 20, 'width': 100, 'height': 50}
         driver.find_elements.return_value = [target]
-        element = device.observe().elements[0]
-        device.tap(element, device.observe())
+        device.tap(device.observe().elements[0])
+        driver.find_elements.assert_called_once()
         target.click.assert_called_once()
+
+    def test_typing_into_a_filled_field_checks_the_hint_once(self):
+        device, driver = self.device()
+        field = Element('1', 'textbox', 'Name', '', 'android.widget.EditText', 'old', (10, 20, 110, 70), ('TYPE_TEXT',), False)
+        filled = Screen('', [field], '', 'a', 1080, 2340)
+        typed = Screen('', [Element('1', 'textbox', 'Name', '', 'android.widget.EditText', 'new', (10, 20, 110, 70), ('TYPE_TEXT',), False)], '', 'b', 1080, 2340)
+        cleared = Screen('', [Element('1', 'textbox', 'Name', '', 'android.widget.EditText', '', (10, 20, 110, 70), ('TYPE_TEXT',), False)], '', 'c', 1080, 2340)
+        with patch.object(device, '_shows_hint', return_value=False) as hint, patch.object(device, '_element', return_value=Mock()), \
+             patch.object(device, 'observe', side_effect=[cleared, cleared, typed]):
+            device.type_text(field, 'new')
+        hint.assert_called_once()
+        self.assertEqual(device.last_text_entry, {'clear': 'appium'})
 
     def test_adb_background_presses_home_waits_and_relaunches(self):
         device = AndroidDevice('fake')

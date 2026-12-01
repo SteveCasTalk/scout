@@ -91,6 +91,7 @@ class AppiumIOSDevice(AppiumAndroidDevice):
     """Share transport and polling primitives, with no Android command fallback."""
     backend = 'appium'
     platform = 'iOS'
+    settle_budget_seconds = 0.0  # Not yet measured on iOS; keep returning the first changed read there.
     _call = AppiumAndroidDevice._call
     size = AppiumAndroidDevice.size
     screenshot = AppiumAndroidDevice.screenshot
