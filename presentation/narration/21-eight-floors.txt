@@ -1,5 +1,0 @@
-The factory has eight floors. Configuration at the bottom, then the phone drivers, the rules, the model, side services like the network sandbox, the engine, the application, and on top, the doors: the command line, the M C P server, and the dashboard bridge.
-
-The rule is simple. A block may use its own floor, or the floors below. Never up.
-
-A test enforces it, so the building can't quietly tangle.

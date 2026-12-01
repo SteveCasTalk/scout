@@ -1,0 +1,11 @@
+Before the demo, here's the path one prompt takes.
+
+It starts with you: one sentence, in Claude Code or Codex.
+
+Scout takes it. Jev picks the next move, or in driver mode, your agent does. Scout guards every tap, checks the checkpoints, and keeps the evidence.
+
+Scout talks to Appium, which reads the screen and does the tapping, typing and swiping.
+
+Appium drives the phones: UI Automator 2 on Android, X C U I Test on the iPhone.
+
+The screen comes back the same way, as an accessibility tree and a screenshot. And the verdict, with its evidence, lands in the dashboard.

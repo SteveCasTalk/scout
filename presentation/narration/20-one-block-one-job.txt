@@ -1,5 +1,0 @@
-Here is one block. It's called settle. Its job: wait for the screen to change, take the screenshot, and write the step down.
-
-Every block has one of seven roles. Resource, perception, guard, decision, action, verification, or reporting.
-
-And every block says what it needs and what it gives. The factory checks that every block fits before it touches a phone.

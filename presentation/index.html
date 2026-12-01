@@ -409,7 +409,7 @@ body.film { cursor: none; }
 .tx-source { font-size: clamp(.55rem, 1vw, .8rem); color: var(--ink-soft); }
 .never { align-self: flex-end; margin-top: .2em; background: var(--paper); }
 
-/* --- PR card (slide 26) --- */
+/* --- PR card (slide 21) --- */
 .pr { padding: 0; width: 100%; }
 .pr-head { font-weight: 800; font-size: var(--h3-size); padding: .6em .9em; border-bottom: var(--stroke) solid var(--ink); display: flex; gap: .6em; align-items: center; }
 .pr-state { font-family: var(--font-mono); font-size: var(--small-size); background: var(--pass); color: #fff; padding: .2em .6em; border-radius: 999px; }
@@ -511,7 +511,7 @@ body.film { cursor: none; }
 .nope-btns s::after { content: ""; position: absolute; left: -6%; right: -6%; top: 50%; height: .22em; background: var(--bug); transform: rotate(-12deg); border-radius: 2px; }
 
 /* ===========================================
-   ACT 6 · DEMO, FRIDAY AGAIN · CLOSE: START, ENDING
+   ACT 5 · DEMO, FRIDAY AGAIN · CLOSE: START, ENDING
    =========================================== */
 .s-demo .slide-content { align-items: center; gap: clamp(.6rem, 2.4vh, 1.4rem); text-align: center; }
 .demo-title { font-size: clamp(2.4rem, 8vw, 7rem); }
@@ -683,110 +683,31 @@ body.film { cursor: none; }
 .s-again .proof { align-self: center; font-size: var(--body-size); }
 
 /* ===========================================
-   ACT 5 · INSIDE THE FACTORY (slides 19–24): blocks, floors, conveyor, product
-   Source: docs/architecture.md and scout_mobile/engine/nodes (46 nodes, 37 locked).
+   SLIDE 19 · FROM PROMPT TO PHONE: the block flow, top to bottom: prompt → Scout → Appium → Android / iOS
+   Facts: README.md (Appium/UiAutomator2 on Android, Appium/XCUITest on macOS for iOS, ADB for Android discovery),
+   docs/mcp.md (scout-mcp, driver mode), docs/appium-trial.md (local Appium server, started on demand).
    =========================================== */
-.act-tag.act-fx { background: var(--sky); }
-.fx .slide-content { gap: clamp(.5rem, 2.2vh, 1.4rem); }
-.fx h2 { font-size: clamp(1.4rem, 4.2vw, 3.5rem); }
-.fx .fx-sub { font-size: var(--h3-size); font-weight: 600; line-height: 1.25; max-width: 44em; }
-.fx .caption { align-self: flex-start; font-size: var(--h3-size); }
-/* one block: a chunky labelled brick, colored by role (the word is always on it) */
-.blk {
-  display: inline-flex; flex-direction: column; gap: .15em; border: var(--stroke) solid var(--ink); background: #fff;
-  box-shadow: 3px 3px 0 var(--ink); padding: .4em .65em; font-size: var(--small-size); font-weight: 700; line-height: 1.15;
-}
-.blk .mono { font-weight: 700; }
-.blk small { font-weight: 600; color: var(--ink-soft); font-size: .85em; }
-.r-resource { background: #dfe6c4; } .r-perception { background: #d7e6ff; } .r-guard { background: #f9c9da; }
-.r-decision { background: #fcd3b6; } .r-action { background: #f6e2a3; } .r-verification { background: #c9ecc9; }
-.r-reporting { background: #e6e0d2; }
-.fx-arrow { font-family: var(--font-display); font-size: var(--h2-size); line-height: 1; }
-
-/* 19 · a factory of blocks */
-.fx-line { display: grid; grid-template-columns: minmax(0, .9fr) auto minmax(0, 1.6fr) auto minmax(0, .9fr); align-items: center; gap: clamp(.4rem, 1.2vw, 1rem); }
-.fx-crate { padding: .7em .9em; display: flex; flex-direction: column; gap: .35em; }
-.fx-crate b { font-family: var(--font-display); font-weight: 400; letter-spacing: .03em; font-size: var(--h3-size); }
-.fx-crate span { font-size: var(--body-size); font-weight: 600; }
-.fx-crate.out { background: #eaf7e4; }
-.fx-belt { display: flex; flex-direction: column; gap: .5em; }
-.fx-belt .blocks { display: flex; flex-wrap: wrap; gap: .45em; align-items: flex-end; justify-content: center; }
-.fx-belt .blk { font-size: var(--body-size); }
-.fx-belt .track { height: clamp(14px, 2.4vh, 24px); border: var(--stroke) solid var(--ink); border-radius: 999px;
-  background: repeating-linear-gradient(90deg, var(--ink) 0 10px, #8f887a 10px 22px); }
-.fx-belt.on .track { animation: fx-roll 1.2s linear infinite; }
-@keyframes fx-roll { to { background-position: 44px 0; } }
-.s-fx-intro .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
-.s-fx-intro .bottom img { height: min(24vh, 210px); width: auto; max-height: none; }
-
-/* 20 · one block, one job */
-.s-fx-block .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 3vw, 3rem); align-items: center; }
-.s-fx-block .left, .s-fx-block .right { display: flex; flex-direction: column; gap: clamp(.5rem, 2vh, 1.2rem); min-width: 0; }
-.fx-card { background: #d7e6ff; }
-.fx-card .head { display: flex; justify-content: space-between; align-items: center; background: var(--ink); color: var(--paper); padding: .35em .8em; font-family: var(--font-mono); font-weight: 700; font-size: var(--h3-size); }
-.fx-card .head small { font-family: var(--font-body); font-size: .6em; background: var(--paper); color: var(--ink); padding: .1em .5em; }
-.fx-card dl { display: grid; grid-template-columns: auto 1fr; gap: .4em .9em; padding: .8em 1em; font-size: var(--body-size); }
-.fx-card dt { font-weight: 800; }
-.fx-card dd { font-weight: 500; }
-.fx-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5em; }
-.fx-roles .blk { font-size: var(--body-size); }
-
-/* 21 · eight floors */
-.s-fx-floors .slide-content { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); gap: clamp(1rem, 3vw, 3rem); align-items: center; }
-.s-fx-floors .left, .s-fx-floors .right { display: flex; flex-direction: column; gap: clamp(.5rem, 2vh, 1.2rem); min-width: 0; }
-.fx-floors { display: flex; flex-direction: column; }
-.floor { display: grid; grid-template-columns: 2.2em 9.5em 1fr; align-items: center; gap: .7em; border: var(--stroke) solid var(--ink); border-top-width: 0; background: #fffdf7;
-  padding: .3em .7em; font-size: var(--body-size); }
-.floor:first-child { border-top-width: var(--stroke); }
-.floor .n { font-family: var(--font-display); font-size: 1.3em; text-align: center; }
-.floor b { font-weight: 800; }
-.floor .mono { font-size: .85em; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.floor.f7 { background: #fcd3b6; } .floor.f5 { background: #f6e2a3; }
-.floor.f0 { background: var(--ink); color: var(--paper); } .floor.f0 .mono { color: #cfc6b2; }
-.fx-rule { display: flex; align-items: center; gap: .5em; font-size: var(--h3-size); font-weight: 800; line-height: 1.2; }
-.fx-rule .fx-arrow { color: var(--fox); font-size: clamp(2rem, 6vw, 4.6rem); }
-.fx-test { font-size: var(--body-size); font-weight: 600; }
-
-/* 22 · the conveyor */
-.fx-rows { display: flex; flex-direction: column; gap: clamp(.45rem, 1.6vh, 1rem); }
-.fx-row { display: grid; grid-template-columns: 9em 1fr; align-items: center; gap: .9em; padding: .55em .8em; }
-.fx-row .label { display: flex; flex-direction: column; }
-.fx-row .label b { font-family: var(--font-display); font-weight: 400; letter-spacing: .03em; font-size: var(--h3-size); }
-.fx-row .label small { font-size: var(--small-size); font-weight: 700; color: var(--ink-soft); }
-.fx-row .blocks { display: flex; flex-wrap: wrap; gap: .4em; align-items: stretch; }
-.fx-row .blocks .blk { box-shadow: 2px 2px 0 var(--ink); padding: .25em .5em; }
-.fx-row.loop { background: #fff6ea; }
-.fx-row.loop .blk { font-size: var(--body-size); }
-.fx-row.loop .blk b { font-family: var(--font-display); font-weight: 400; letter-spacing: .03em; }
-.fx-row.loop .again { font-family: var(--font-display); font-size: var(--h2-size); align-self: center; color: var(--fox); }
-
-/* 23 · bolted down or snap in */
-.s-fx-plug .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 3vw, 2.5rem); }
-.fx-col { padding: .8em 1em; display: flex; flex-direction: column; gap: .55em; }
-.fx-col .top { display: flex; align-items: baseline; justify-content: space-between; gap: .6em; }
-.fx-col .top b { font-family: var(--font-display); font-weight: 400; letter-spacing: .03em; font-size: var(--h3-size); }
-.fx-col .top .num { font-family: var(--font-display); font-size: var(--h2-size); color: var(--bug); }
-.fx-col.snap .top .num { color: var(--pass); }
-.fx-col ul { list-style: none; display: flex; flex-direction: column; gap: .35em; font-size: var(--body-size); font-weight: 600; }
-.fx-col ul li::before { content: "🔒 "; }
-.fx-col .blocks { display: flex; flex-wrap: wrap; gap: .4em; }
-.fx-col .ops { font-size: var(--body-size); font-weight: 700; }
-.fx-col.locked { background: #fdeef3; }
-.fx-col.snap { background: #effaec; }
-
-/* 24 · off the line */
-.s-fx-out .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto; column-gap: clamp(1rem, 3vw, 2.5rem); row-gap: clamp(.5rem, 2vh, 1.2rem); align-content: center; }
-.s-fx-out h2 { grid-column: 1 / -1; }
-.fx-crates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.5rem, 1.4vw, 1rem); }
-.fx-crates .panel { padding: .6em .8em; display: flex; flex-direction: column; gap: .3em; }
-.fx-crates .file { font-family: var(--font-mono); font-weight: 700; font-size: var(--body-size); }
-.fx-crates p { font-size: var(--body-size); font-weight: 600; line-height: 1.3; }
-.fx-crates small { font-size: var(--small-size); color: var(--ink-soft); font-weight: 600; }
-.fx-verdicts { display: flex; flex-wrap: wrap; gap: .35em; }
-.fx-verdicts span { font-family: var(--font-display); letter-spacing: .04em; font-size: var(--small-size); border: 2px solid var(--ink); padding: .05em .45em; background: #fff; }
-.fx-verdicts .ok { background: var(--pass); color: #fff; }
-.s-fx-out .fox { grid-row: 2; grid-column: 2; align-self: end; height: min(40vh, 340px); width: auto; max-height: none; }
-.s-fx-out .caption { grid-column: 1 / -1; }
+.s-flow .slide-content { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; }
+.s-flow .left { display: flex; flex-direction: column; gap: clamp(.8rem, 3vh, 2rem); }
+.s-flow h2 { font-size: clamp(1.6rem, 5vw, 4.2rem); }
+.flow { display: flex; flex-direction: column; align-items: stretch; }
+.flow-blk { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); align-items: center; gap: .3em 1em; padding: .55em .9em; }
+.flow-blk .name { font-family: var(--font-display); font-weight: 400; letter-spacing: .03em; font-size: var(--h3-size); line-height: 1; }
+.flow-blk .what { display: flex; flex-direction: column; gap: .15em; min-width: 0; }
+.flow-blk p { font-size: var(--body-size); font-weight: 600; line-height: 1.3; }
+.flow-blk .mono { font-size: var(--small-size); color: var(--ink-soft); }
+.flow-blk.you { background: #fffdf7; }
+.flow-blk.scout { background: #fde3cf; }
+.flow-blk.appium { background: #ece6f9; }
+.flow-arrow { font-family: var(--font-display); font-size: var(--h2-size); line-height: 1; text-align: center; padding: .1em 0; }
+.flow-phones { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(.5rem, 1.4vw, 1rem); }
+.flow-phones .flow-blk { grid-template-columns: 1fr; gap: .2em; }
+.flow-phones .android { background: #c9f2b4; }
+.flow-phones .ios { background: #d7e6ff; }
+.flow-back { display: flex; flex-direction: column; gap: clamp(.5rem, 1.6vh, 1rem); }
+.flow-back .chip { font-family: var(--font-body); font-size: var(--body-size); line-height: 1.3; box-shadow: 3px 3px 0 var(--ink); }
+.flow-back .chip.up { background: #fff6ea; }
+.flow-back .chip.out { background: #eaf7e4; }
 </style>
 </head>
 <body>
@@ -1288,195 +1209,47 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- ============ ACT 5 · INSIDE THE FACTORY ============
-       Scout's concept as a factory built block by block. Source: docs/architecture.md (layers table, run pipeline,
-       locked nodes, plugins) and scout_mobile/engine/nodes: 46 nodes (setup 12, step 27, teardown 7), 37 locked, 9 unlocked. -->
+  <!-- ============ ACT 5 · PROOF ============ -->
 
-  <!-- 19 · A factory of blocks. Beats: idea in / the line of blocks / evidence out -->
-  <section class="slide fx s-fx-intro" data-id="19-a-factory-of-blocks" data-beats="3" aria-label="A factory of blocks">
-    <span class="act-tag act-fx">Act 5 · Inside the factory</span>
-    <div class="slide-content">
-      <h2>Inside, Scout is a <span class="hl">factory.</span></h2>
-      <div class="fx-line">
-        <div class="panel fx-crate" data-beat="1"><b>A test idea</b><span>a saved case</span><span>a prompt</span><span>your agent, in driver mode</span></div>
-        <span class="fx-arrow" data-beat="2">→</span>
-        <div class="fx-belt" data-beat="2">
-          <div class="blocks">
-            <span class="blk r-perception"><span class="mono">foreground</span><small>look</small></span>
-            <span class="blk r-guard"><span class="mono">consent_guard</span><small>guard</small></span>
-            <span class="blk r-decision"><span class="mono">decide</span><small>decide</small></span>
-            <span class="blk r-action"><span class="mono">perform_action</span><small>act</small></span>
-            <span class="blk r-perception"><span class="mono">settle</span><small>wait, capture</small></span>
-            <span class="blk r-verification"><span class="mono">step_checkpoints</span><small>check</small></span>
-          </div>
-          <div class="track"></div>
-        </div>
-        <span class="fx-arrow" data-beat="3">→</span>
-        <div class="panel fx-crate out" data-beat="3"><b>Evidence</b><span>a verdict</span><span>every step</span><span>the screenshots</span></div>
-      </div>
-      <div class="bottom">
-        <span class="caption" data-beat="3">Each block does one job. Blocks snap together into a line.</span>
-        <img src="assets/fox/onwatch.png" alt="Scout the fox on watch">
-      </div>
-    </div>
-  </section>
-
-  <!-- 20 · One block, one job. Beats: the seven roles / needs and gives are checked
-       Example block: settle (step, perception, locked; requires entry, phases, loop_started; provides next_screen). -->
-  <section class="slide fx s-fx-block" data-id="20-one-block-one-job" data-beats="2" aria-label="One block, one job">
-    <span class="act-tag act-fx">Act 5 · Inside the factory</span>
+  <!-- 19 · From prompt to phone. Beats: your prompt / Scout / Appium / the phones / what comes back
+       The block flow of one run: prompt → Scout (MCP server + runner) → Appium (UiAutomator2 / XCUITest) → Android / iPhone. -->
+  <section class="slide s-flow" data-id="19-from-prompt-to-phone" data-beats="5" aria-label="From prompt to phone">
+    <span class="act-tag act5">Act 5 · Watch the fox work</span>
     <div class="slide-content">
       <div class="left">
-        <h2>One block. <span class="hl">One job.</span></h2>
-        <div class="panel fx-card">
-          <div class="head"><span>settle</span><small>🔒 locked</small></div>
-          <dl>
-            <dt>Job</dt><dd>Wait for the screen to change, capture the screenshot, write the step down.</dd>
-            <dt>Stage</dt><dd>step loop</dd>
-            <dt>Role</dt><dd>perception</dd>
-            <dt>Needs</dt><dd class="mono">entry · phases · loop_started</dd>
-            <dt>Gives</dt><dd class="mono">next_screen</dd>
-          </dl>
+        <h2>From prompt <span class="hl">to phone.</span></h2>
+        <div class="flow-back" data-beat="5">
+          <span class="chip up">↑ The screen comes back up as an accessibility tree and a screenshot.</span>
+          <span class="chip out">→ The verdict and its evidence land in the dashboard.</span>
         </div>
       </div>
-      <div class="right">
-        <p class="fx-sub" data-beat="1">Every block has one of seven roles:</p>
-        <div class="fx-roles" data-beat="1">
-          <span class="blk r-resource">resource <small>holds the phone</small></span>
-          <span class="blk r-perception">perception <small>reads the screen</small></span>
-          <span class="blk r-guard">guard <small>says no</small></span>
-          <span class="blk r-decision">decision <small>picks the move</small></span>
-          <span class="blk r-action">action <small>taps, types, swipes</small></span>
-          <span class="blk r-verification">verification <small>checks the result</small></span>
-          <span class="blk r-reporting">reporting <small>writes it down</small></span>
+      <div class="flow">
+        <div class="panel flow-blk you" data-beat="1">
+          <span class="name">Your prompt</span>
+          <div class="what"><p>“Test sign-in on both phones.”</p><span class="mono">Claude Code · Codex, over MCP</span></div>
         </div>
-        <span class="caption" data-beat="2">Needs and gives are checked before a phone is touched.</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- 21 · Eight floors. Beats: reach down, never up / the test that enforces it (layers table in docs/architecture.md) -->
-  <section class="slide fx s-fx-floors" data-id="21-eight-floors" data-beats="2" aria-label="Eight floors">
-    <span class="act-tag act-fx">Act 5 · Inside the factory</span>
-    <div class="slide-content">
-      <div class="left">
-        <h2>The building has <span class="hl">eight floors.</span></h2>
-        <div class="fx-floors">
-          <div class="floor f7"><span class="n">7</span><b>Interfaces</b><span class="mono">CLI · mcp_server · local_server</span></div>
-          <div class="floor"><span class="n">6</span><b>Application</b><span class="mono">dashboard jobs · sessions</span></div>
-          <div class="floor f5"><span class="n">5</span><b>Engine</b><span class="mono">the pipeline and its blocks</span></div>
-          <div class="floor"><span class="n">4</span><b>Side services</b><span class="mono">network sandbox · run analysis</span></div>
-          <div class="floor"><span class="n">3</span><b>Intelligence</b><span class="mono">Jev model · checkpoints</span></div>
-          <div class="floor"><span class="n">2</span><b>Contracts</b><span class="mono">safety · evidence · validation</span></div>
-          <div class="floor"><span class="n">1</span><b>Platform</b><span class="mono">Android and iOS drivers</span></div>
-          <div class="floor f0"><span class="n">0</span><b>Foundation</b><span class="mono">config · identity</span></div>
+        <span class="flow-arrow" data-beat="2">↓</span>
+        <div class="panel flow-blk scout" data-beat="2">
+          <span class="name">Scout</span>
+          <div class="what"><p>Guards every tap, checks the checkpoints, keeps the evidence. The next move: Jev picks it, or your agent in driver mode.</p><span class="mono">scout-mcp · runner</span></div>
         </div>
-      </div>
-      <div class="right">
-        <div class="fx-rule" data-beat="1"><span class="fx-arrow">↓</span><span>A block may use its own floor or the floors below. Never up.</span></div>
-        <p class="fx-test" data-beat="2">A test enforces it: <span class="mono">checks/test_architecture.py</span> fails any module that reaches up or has no floor.</p>
-        <span class="caption" data-beat="2">So the building can’t quietly tangle.</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- 22 · The conveyor. Beats: setup (12) / step loop (27, grouped) / teardown (7)
-       Step groups: look = stop_request, time_limit, foreground · guard = credential_prompt, app_boundary, date_gate, cycle_detector,
-       tutorial_guard · decide · check the choice = tutorial_gesture, authorize_gesture, record_decision, done, blocked, ios_alert_guard,
-       consent_guard, consequential_control_guard, repeat_guard · act = evidence_barrier, ground_target, focus_field, resolve_text,
-       perform_action · settle · verify = step_checkpoints, report_progress, emulator_guard. -->
-  <section class="slide fx s-fx-belt" data-id="22-the-conveyor" data-beats="3" aria-label="The conveyor">
-    <span class="act-tag act-fx">Act 5 · Inside the factory</span>
-    <div class="slide-content">
-      <h2>Every run rides <span class="hl">one conveyor.</span></h2>
-      <div class="fx-rows">
-        <div class="panel fx-row" data-beat="1">
-          <div class="label"><b>Setup</b><small>12 blocks, once</small></div>
-          <div class="blocks">
-            <span class="blk r-resource mono">device_lease</span><span class="blk r-guard mono">account_role</span><span class="blk r-resource mono">sandbox</span>
-            <span class="blk r-guard mono">app_installed</span><span class="blk r-resource mono">lifecycle_prepare</span><span class="blk r-perception mono">launch_app</span>
-            <span class="blk r-guard mono">starting_conditions</span><span class="blk r-verification mono">initial_checkpoints</span><span class="blk r-guard mono">emulator_guard_initial</span>
-            <span class="blk r-action mono">deterministic_execution</span><span class="blk r-verification mono">verification_only</span><span class="blk r-decision mono">compose_goal</span>
-          </div>
+        <span class="flow-arrow" data-beat="3">↓</span>
+        <div class="panel flow-blk appium" data-beat="3">
+          <span class="name">Appium</span>
+          <div class="what"><p>Reads the screen, taps, types, swipes.</p><span class="mono">local server, started on demand</span></div>
         </div>
-        <div class="panel fx-row loop" data-beat="2">
-          <div class="label"><b>Step loop</b><small>27 blocks, every step</small></div>
-          <div class="blocks">
-            <span class="blk r-perception"><b>Look</b><small>3 · foreground</small></span>
-            <span class="blk r-guard"><b>Guard</b><small>5 · app_boundary</small></span>
-            <span class="blk r-decision"><b>Decide</b><small>1 · decide</small></span>
-            <span class="blk r-guard"><b>Check the choice</b><small>9 · consent_guard</small></span>
-            <span class="blk r-action"><b>Act</b><small>5 · perform_action</small></span>
-            <span class="blk r-perception"><b>Settle</b><small>1 · settle</small></span>
-            <span class="blk r-verification"><b>Verify</b><small>3 · step_checkpoints</small></span>
-            <span class="again" aria-label="repeat">↺</span>
-          </div>
-        </div>
-        <div class="panel fx-row" data-beat="3">
-          <div class="label"><b>Teardown</b><small>7 blocks, always</small></div>
-          <div class="blocks">
-            <span class="blk r-reporting mono">evidence_drain</span><span class="blk r-resource mono">lifecycle_restore</span><span class="blk r-reporting mono">execution_evidence</span>
-            <span class="blk r-resource mono">sandbox_stop</span><span class="blk r-resource mono">device_close</span><span class="blk r-reporting mono">pipeline_report</span>
-            <span class="blk r-resource mono">device_lease_release</span>
-          </div>
+        <span class="flow-arrow" data-beat="4">↓</span>
+        <div class="flow-phones" data-beat="4">
+          <div class="panel flow-blk android"><span class="name">Android</span><span class="mono">UiAutomator2 · ADB</span></div>
+          <div class="panel flow-blk ios"><span class="name">iPhone</span><span class="mono">XCUITest · WebDriverAgent</span></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 23 · Bolted down, or snap in. Beats: 37 locked / 9 swappable + plugin edits / the guards still apply
-       Locked list from docs/architecture.md "Locked nodes"; unlocked: decide, launch_app, initial_checkpoints, verification_only,
-       step_checkpoints, report_progress, date_gate, cycle_detector, pipeline_report. -->
-  <section class="slide fx s-fx-plug" data-id="23-bolted-down-or-snap-in" data-beats="3" aria-label="Bolted down, or snap in">
-    <span class="act-tag act-fx">Act 5 · Inside the factory</span>
-    <div class="slide-content">
-      <h2>Bolted down, or <span class="hl">snap in.</span></h2>
-      <div class="cols">
-        <div class="panel fx-col locked" data-beat="1">
-          <div class="top"><b>Bolted down</b><span class="num">37</span></div>
-          <ul>
-            <li>Safety guards: consent, purchases and transfers, credentials, leaving the app, stale targets</li>
-            <li>Owners: the phone lease, the sandbox, the app’s state</li>
-          </ul>
-          <p class="ops">No plugin can remove or replace them.</p>
-        </div>
-        <div class="panel fx-col snap" data-beat="2">
-          <div class="top"><b>Snap in and out</b><span class="num">9</span></div>
-          <div class="blocks">
-            <span class="blk r-decision mono">decide</span><span class="blk r-verification mono">step_checkpoints</span><span class="blk r-guard mono">cycle_detector</span>
-            <span class="blk r-action mono">date_gate</span><span class="blk r-reporting mono">report_progress</span><span class="blk r-reporting mono">pipeline_report</span>
-            <span class="blk r-perception mono">launch_app</span><span class="blk r-verification mono">initial_checkpoints</span><span class="blk r-verification mono">verification_only</span>
-          </div>
-          <p class="ops">A plugin can <span class="mono">insert</span> · <span class="mono">replace</span> · <span class="mono">remove</span> blocks. Even the brain.</p>
-        </div>
-      </div>
-      <span class="caption" data-beat="3">Swap the brain: the guards after it still check every move.</span>
-    </div>
-  </section>
-
-  <!-- 24 · Off the line. Beats: the verdict / steps, screenshots, decisions / the pipeline report
-       Files from README.md and docs/architecture.md: result.json, trace.json, screenshots, jev-output.json, pipeline.json (local only). -->
-  <section class="slide fx s-fx-out" data-id="24-off-the-line" data-beats="3" aria-label="Off the line">
-    <span class="act-tag act-fx">Act 5 · Inside the factory</span>
-    <div class="slide-content">
-      <h2>What comes <span class="hl">off the line.</span></h2>
-      <div class="fx-crates">
-        <div class="panel" data-beat="1"><span class="file">result.json</span><p>The verdict, with the checkpoints behind it.</p>
-          <div class="fx-verdicts"><span class="ok">Passed</span><span>Failed</span><span>Inconclusive</span><span>Blocked</span><span>Execution error</span></div></div>
-        <div class="panel" data-beat="2"><span class="file">trace.json + screenshots</span><p>Every step, with the picture that proves it.</p></div>
-        <div class="panel" data-beat="2"><span class="file">jev-output.json</span><p>Every Jev decision, with its probabilities.</p><small>unattended runs</small></div>
-        <div class="panel" data-beat="3"><span class="file">pipeline.json</span><p>Every block that ran, in order, and how long it took.</p><small>stays on your machine</small></div>
-      </div>
-      <img class="fox" src="assets/fox/clipboard.png" alt="Scout holding the clipboard">
-      <span class="caption" data-beat="3">Passed only when every required checkpoint is satisfied.</span>
-    </div>
-  </section>
-
-  <!-- ============ ACT 6 · PROOF ============ -->
-
-  <!-- 25 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
-  <section class="slide s-demo" data-id="25-demo" data-beats="1" aria-label="Demo">
-    <span class="act-tag act5">Act 6 · Watch the fox work</span>
+  <!-- 20 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
+  <section class="slide s-demo" data-id="20-demo" data-beats="1" aria-label="Demo">
+    <span class="act-tag act5">Act 5 · Watch the fox work</span>
     <div class="slide-content">
       <h2 class="demo-title">Live <span class="hl">demo</span></h2>
       <div class="devices"><span class="chip android">Samsung S22+ · Android 16 · Twomi 1.20.0</span><span class="chip ios">iPhone 14 Pro Max · iOS 27 · Twomi 1.20.0</span></div>
@@ -1488,12 +1261,12 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 26 · Friday 6 PM, again. Beats: finishes / fox walks both / green + the PR's evidence / proof / merge / home
+  <!-- 21 · Friday 6 PM, again. Beats: finishes / fox walks both / green + the PR's evidence / proof / merge / home
        Merged from old 19 (Dev path: self-test before the PR) into old 27 (Friday 6 PM, again).
        PR evidence numbers are from the real run runner-output/20261120-092551-972081 (Samsung SM-S906E, 1.20.0-UAT):
        TC-5254-56 Passed, 3 / 3 checkpoints ("generating" seen, no error text ×2), 8 steps, 30.8 s, 7 screenshots. -->
-  <section class="slide s-again" data-id="26-friday-6-p-m-again" data-beats="6" aria-label="Friday 6 PM, again">
-    <span class="act-tag act5">Act 6 · Friday, again</span>
+  <section class="slide s-again" data-id="21-friday-6-p-m-again" data-beats="6" aria-label="Friday 6 PM, again">
+    <span class="act-tag act5">Act 5 · Friday, again</span>
     <div class="slide-content">
       <div class="left">
         <div class="clock">Friday <span>6:00 PM</span></div>
@@ -1522,9 +1295,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 27 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
-  <section class="slide s-start" data-id="27-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
-    <span class="act-tag act5">Act 6 · Your own fox</span>
+  <!-- 22 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
+  <section class="slide s-start" data-id="22-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
+    <span class="act-tag act5">Act 5 · Your own fox</span>
     <div class="slide-content">
       <h2>Want your own fox? <span class="hl">Three steps.</span></h2>
       <div class="steps3">
@@ -1536,8 +1309,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 28 · Ending. Beats: still asleep / someone on watch / tagline -->
-  <section class="slide s-end" data-id="28-ending" data-beats="3" aria-label="Ending">
+  <!-- 23 · Ending. Beats: still asleep / someone on watch / tagline -->
+  <section class="slide s-end" data-id="23-ending" data-beats="3" aria-label="Ending">
     <div class="art"><img src="assets/scenes/ending.png" alt="Steve asleep at his desk while the fox keeps watch over two green phones"
          onerror="this.onerror=null; this.src='assets/fox/onwatch.png'; this.parentElement.classList.add('fallback');"></div>
     <div class="end-block">

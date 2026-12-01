@@ -1,7 +1,0 @@
-Before the demo, let's open the fox up. Inside, Scout is a factory.
-
-A test idea goes in: a saved case, a prompt, or your coding agent in driver mode.
-
-It rides a line of blocks. Each block does one job.
-
-And out the other end comes evidence: a verdict, every step, and the screenshots that prove it.

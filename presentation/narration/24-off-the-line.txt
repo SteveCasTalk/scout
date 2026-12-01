@@ -1,7 +1,0 @@
-So what comes off the line?
-
-A result, with a verdict, and the checkpoints behind it.
-
-The trace of every step, with its screenshot. And in unattended runs, every Jev decision, with its probabilities.
-
-And a pipeline report: every block that ran, in order, and how long it took. Passed only when every required checkpoint is satisfied. Not a claim. Proof.

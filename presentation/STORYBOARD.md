@@ -1,6 +1,6 @@
 # "Lazy Steve and the Fox" — Scout presentation storyboard (draft v1)
 
-**Talk:** Thursday · target ~31 min (26 talk + 5 Q&A) · 28 slides · audience: mobile devs + testers
+**Talk:** Thursday · target ~28 min (23 talk + 5 Q&A) · 23 slides · audience: mobile devs + testers
 **Tagline:** *Be lazy. Not careless.*
 **Through-line:** Steve doesn't become less lazy. He makes his laziness *safe* by letting a fox test the app for him.
 
@@ -54,27 +54,15 @@ One real case from ticket to verdict, then the rules, then the separate design c
 | 17 | They meet: dashboard | Steve and Tess high-five over the dashboard | Runs, per-step Jev decisions (probabilities, confidence, latency), evidence, human review; second opinions sit beside Scout's verdict and never overwrite it |
 | 18 | One prompt, the whole story | Steve’s one-line prompt; four phases (Understand, Write, Prove, Report) reveal one per click; every stage is a button that opens its details (what it does, Scout tools, where you decide, marked with a raised hand); a mustard “you get” strip | The CA-5254 + Winter Memories breakdown: setup, story, design, cases (import dry run), design checks, driver-mode exploration, suite on Android then iOS, design comparison, platform comparison, triage, report. Human gates: device, import, drafted checks, spending taps, Jira posts. AC9 (Android only) and AC1 (both phones) are real results from 30 Nov–1 Dec |
 
-## Act 5 — Inside the factory (≈4 min)
-
-Scout's concept as a factory built block by block: each block does one job, and blocks snap into a line that takes a test idea in and puts verified evidence out. Source: `docs/architecture.md` and `scout_mobile/engine/nodes` (46 nodes: setup 12, step 27, teardown 7; 37 locked, 9 unlocked). Act tag in sky blue.
+## Act 5 — Proof: live demo (≈4 min) + Friday again (≈1 min) · Close (≈1 min)
 
 | # | Slide | Visual / animation | What it says (precise) |
 |---|---|---|---|
-| 19 | A factory of blocks | Test-idea crate → a moving belt of six role-colored blocks (`foreground`, `consent_guard`, `decide`, `perform_action`, `settle`, `step_checkpoints`) → evidence crate; fox on watch | A test idea (saved case, prompt, driver session) goes in; evidence (verdict, steps, screenshots) comes out; each block does one job |
-| 20 | One block, one job | A block card for `settle`; the seven role blocks; caption | `settle`: step stage, perception, locked; needs `entry`, `phases`, `loop_started`, gives `next_screen`. Roles: resource, perception, guard, decision, action, verification, reporting. `requires` are checked when the pipeline is assembled |
-| 21 | Eight floors | Eight stacked floors, 7 at the top; a down arrow | Layers 0–7: foundation, platform, contracts, intelligence, runtime services, engine, application, interfaces. A module imports only its own layer or lower; `checks/test_architecture.py` enforces it (known exception: `capabilities.diagnose()`, not shown) |
-| 22 | The conveyor | Three belts reveal one per beat; the step loop shown as seven grouped blocks with counts and ↺ | Setup 12 nodes, step loop 27 (look 3, guard 5, decide 1, check the choice 9, act 5, settle 1, verify 3), teardown 7 |
-| 23 | Bolted down, or snap in | Locked column (37) and snap-in column (9 unlocked node chips); caption | Locked: consent, purchase/transfer, credential, app-boundary, stale-target guards; lease, sandbox, lifecycle. Plugins `insert` / `replace` / `remove`; `decide` is the replaceable slot and the guards after it still apply; plugin errors fail at assembly, before a device is touched |
-| 24 | Off the line | Four evidence crates; fox with clipboard | `result.json` (verdict + checkpoints; five verdicts), `trace.json` + screenshots, `jev-output.json` (unattended runs), `pipeline.json` (node trace, local only). Passed only when required checkpoints are satisfied |
-
-## Act 6 — Proof: live demo (≈4 min) + Friday again (≈1 min) · Close (≈1 min)
-
-| # | Slide | Visual / animation | What it says (precise) |
-|---|---|---|---|
-| 25 | Demo | Live: saved case on Android + driver session on iOS → dashboard. Pre-recorded MP4 fallback | Run from the real repo |
-| 26 | Friday 6 PM, again | Steve's Friday 6pm, redone: finishes → fox walks both phones → green, and the PR card with its evidence → "very good at attaching proof" → merge → he leaves on time | PR evidence from run `20261120-092551-972081`: `TC-5254-56` Passed, 3/3 checkpoints, 8 steps, 30.8 s, 7 screenshots, `result.json` / `trace.json` / `jev-output.json`, recording when switched on |
-| 27 | Start in 3 steps | Fox holding a 3-item checklist | `docs/onboarding.md` → Appium setup → add `scout-mcp` to your agent |
-| 28 | Ending | Steve asleep again, but the fox is on watch with the clipboard | **Be lazy. Not careless.** |
+| 19 | From prompt to phone | Block flow top to bottom like a pipeline, one block per beat: your prompt ↓ Scout ↓ Appium ↓ Android and iPhone side by side; the return path beside the title | Prompt in Claude Code or Codex over MCP → Scout (`scout-mcp` + runner: guards, checkpoints, evidence; Jev picks the move, or the host agent in driver mode, where Scout runs no model) → local Appium server → UiAutomator2 + ADB on Android, XCUITest + WebDriverAgent on iOS. Back: accessibility tree + screenshot; the verdict and evidence go to the dashboard |
+| 20 | Demo | Live: saved case on Android + driver session on iOS → dashboard. Pre-recorded MP4 fallback | Run from the real repo |
+| 21 | Friday 6 PM, again | Steve's Friday 6pm, redone: finishes → fox walks both phones → green, and the PR card with its evidence → "very good at attaching proof" → merge → he leaves on time | PR evidence from run `20261120-092551-972081`: `TC-5254-56` Passed, 3/3 checkpoints, 8 steps, 30.8 s, 7 screenshots, `result.json` / `trace.json` / `jev-output.json`, recording when switched on |
+| 22 | Start in 3 steps | Fox holding a 3-item checklist | `docs/onboarding.md` → Appium setup → add `scout-mcp` to your agent |
+| 23 | Ending | Steve asleep again, but the fox is on watch with the clipboard | **Be lazy. Not careless.** |
 
 ---
 
@@ -94,7 +82,7 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
   - **Live mode:** presenter advances with arrow keys / clicker; each slide's animations play as "beats" on click.
   - **Film mode:** `?autoplay` plays every slide on a timeline synced to a per-slide narration script + voice track (TTS), then recorded to MP4.
 - **Language:** English.
-- **Demo:** live on real Android + iOS, with a pre-recorded MP4 fallback embedded in slide 25.
+- **Demo:** live on real Android + iOS, with a pre-recorded MP4 fallback embedded in slide 20.
 - **Art style:** **comic / manga** (bold ink lines, screentone, light color wash). Reference sheet: `assets/style-test/steve-comic.png`. Every later asset is generated with this sheet attached.
 
 - **Narration:** you generate the audio with your own voice box from `NARRATION.md` / `narration/*.txt`. Save each audio file next to its text file with the same name.
@@ -135,7 +123,7 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
 - **iOS demo device:** your physical iPhone 14 Pro Max ("PhucNK", paired, Developer Mode), with Twomi UAT `com.twomi.app.uat` 1.20.0 built locally from the accessibility branch.
 
 ## Deck status (2026-12-01)
-- `index.html` contains all 28 slides: the 22 restructured from 29 so each idea is introduced once, plus Act 5 “Inside the factory” (slides 19–24, added 2026-12-01; old 19–22 are now 25–28). Every slide's beat count matches its `narration/*.txt`, and each was checked at 1280×720 and 1024×768 with every beat revealed.
+- `index.html` contains all 23 slides (restructured from 29 so each idea is introduced once; slide 19 “From prompt to phone” added 2026-12-01). Every slide's beat count matches its `narration/*.txt`, and each was checked at 1280×720 and 1024×768 with every beat revealed.
 - Merges: slide 10 = old 11 + 12 · slide 12 = old 10 + 14 + 15 · slide 14 = old 17 + 18 · slide 15 = old 20 + 21 + 9 · slide 20 = old 19 + 27. "The fox has manners" moved from Act 5 to slide 9.
 - Real data used:
   - slide 7: Twomi Android accessibility labels
@@ -148,8 +136,8 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
   - slide 15: saved case `TC-5298-10`, suites `CA-5298 LIVE` / `CA-4797 Idol fanclub`, `TC-5298-09` on Android plus the iOS driver session
   - slide 17: dashboard screenshot and counts
   - slide 18: the CA-5254 + Winter Memories pipeline breakdown
-  - slide 25: Twomi 1.20.0 on the demo phones
-  - slide 26: passed run `20261120-092551-972081` as the PR's evidence
+  - slide 20: Twomi 1.20.0 on the demo phones
+  - slide 21: passed run `20261120-092551-972081` as the PR's evidence
 - Still to add: `assets/demo/fallback.mp4` (the recorded demo run). Optional: regenerate `assets/scenes/friday-again.png`, whose wall clock reads about 12:00 rather than 6:00.
 
 ## Still open
