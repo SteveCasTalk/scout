@@ -17,6 +17,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Toaster, toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { caseInput, statuses, type TestCase, type Run, type Evidence, type Checkpoint, type CheckpointResult, type CheckpointReview, type ReviewNote } from '@/lib/contracts';
+import { boundInvestigationLogs, boundLogTail } from '@/lib/log-bounds';
 import { CheckpointEditor, CheckpointReport, checkpointResults } from '@/components/checkpoints';
 import { StartingConditionsEditor, StartingConditionsReport, emptyStartingConditions, startingConditionResults } from '@/components/starting-conditions';
 import { Insights } from '@/components/insights';
@@ -247,13 +248,13 @@ export default function Dashboard() {
                 const step = item as Record<string, unknown>;
                 const rawAudit = step.jev as { request?: { model?: string; questions?: Record<string, { type?: string; criteria?: Record<string, unknown> }> }; response?: unknown; latency_ms?: number } | undefined;
                 const compactAudit = rawAudit?.request && rawAudit.response ? { request: { model: rawAudit.request.model || '', questions: Object.fromEntries(Object.entries(rawAudit.request.questions || {}).map(([name, question]) => [name, { type: question.type || '', criteria: question.criteria || {} }])) }, response: rawAudit.response, latency_ms: Number(rawAudit.latency_ms || 0) } : undefined;
-                return { step: Number(step.step), operation: String(step.operation || ''), label: step.label == null ? null : String(step.label), elapsed_ms: Number(step.elapsed_ms || 0), screenshot: step.screenshot == null ? null : String(step.screenshot), ...(step.verification ? { verification: step.verification } : {}), ...(step.checkpoint_results ? { checkpoint_results: step.checkpoint_results } : {}), ...(step.starting_condition_results ? { starting_condition_results: step.starting_condition_results } : {}), ...(compactAudit ? { jev: compactAudit } : {}) };
+                return { step: Number(step.step), operation: String(step.operation || ''), label: step.label == null ? null : String(step.label), elapsed_ms: Number(step.elapsed_ms || 0), screenshot: step.screenshot == null ? null : String(step.screenshot), ...(step.verification ? { verification: step.verification } : {}), ...(step.checkpoint_results ? { checkpoint_results: boundInvestigationLogs(step.checkpoint_results) } : {}), ...(step.starting_condition_results ? { starting_condition_results: step.starting_condition_results } : {}), ...(compactAudit ? { jev: compactAudit } : {}) };
             });
             const verification = result.verification as { status?: string; method?: string; expected_text?: string; observed_text?: string } | undefined;
             if (verification && !trace.some(step => step.operation === 'VERIFY_RESULT')) {
                 trace.push({ step: Number(result.steps.length), operation: 'VERIFY_RESULT', label: null, elapsed_ms: Number(result.elapsed_ms || 0), screenshot: null, verification: { status: ['passed', 'failed', 'inconclusive', 'not_run'].includes(verification.status || '') ? verification.status : 'not_run', method: String(verification.method || 'exact_visible_text'), expected_text: String(verification.expected_text || ''), observed_text: String(verification.observed_text || '') } });
             }
-            const body = { caseId: selectedCase.id, revision: Number(result.revision), externalRunId: localArtifacts?.runId, status: result.status, build: String(result.build || 'unknown'), device: String(result.device || 'unknown'), device_info: result.device_info || {}, app_logs: String(result.app_logs || ''), notes: String(result.notes || 'No runner notes.'), source: driverRun ? 'Driver session' : promptRun ? 'Prompt run' : 'Scout import', trace };
+            const body = { caseId: selectedCase.id, revision: Number(result.revision), externalRunId: localArtifacts?.runId, status: result.status, build: String(result.build || 'unknown'), device: String(result.device || 'unknown'), device_info: result.device_info || {}, app_logs: boundLogTail(result.app_logs), notes: String(result.notes || 'No runner notes.'), source: driverRun ? 'Driver session' : promptRun ? 'Prompt run' : 'Scout import', trace };
             let saved: Run & { duplicate?: boolean };
             if (result.matrix) {
                 const linked = await api<{id:string;duplicate?:boolean}>('/api/library', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save_run',workspace:selectedCase.workspace_id,run:{...body,matrix:result.matrix}})});
