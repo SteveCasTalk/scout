@@ -1,9 +1,0 @@
-So how do Steve and Tess actually use it? Let's start with Steve.
-
-Steve lives in his coding agent, Claude Code or Codex.
-
-Scout plugs straight into it as an M C P server.
-
-Steve types one sentence: "Open the app, sign in, and check the profile screen shows my name."
-
-The phone on his desk starts moving on its own. Steve gets a result, a trace, and screenshots. He didn't leave his editor.

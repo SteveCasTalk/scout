@@ -1,9 +1,0 @@
-Before we go any further, the question everyone asks: how does the fox know a test passed?
-
-The fox that walks is Jev. It reads the screen, picks one action, and taps. That's its whole job.
-
-When it thinks it's finished, it says "done." But "done" is a claim, not a verdict.
-
-The verdict comes from a separate referee: the case's checkpoints. After every step, Scout checks them against what was actually on the screen.
-
-And when your coding agent drives instead, in driver mode, Scout still judges every check on a fresh screen. Whoever walks, nobody grades their own homework.

@@ -1,8 +1,8 @@
-Now watch the referee work, on that same case.
+Now watch Scout judge that same case.
 
-The fox taps Continue, and the password screen appears. The referee ticks the first checkpoint right there: zero point nine seven, pointing at step two as proof. The password itself is typed by Scout's local runner, never by the model.
+The fox taps Continue, and the password screen appears. The first checkpoint is ticked right there: zero point nine seven, with step two as proof. The password is typed by Scout's local runner, never by the model.
 
-Login. Profile. Then the fox says "done." Remember: that's only a claim.
+Login. Profile. Then the fox says "done." Hold that thought.
 
 Now the final checks run on the last screen. "Follower" is there. "Login or Register" is gone. All three required checkpoints are satisfied. Passed.
 

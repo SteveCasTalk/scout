@@ -1,0 +1,11 @@
+So how do Steve and Tess use it? Steve first.
+
+Steve lives in his coding agent, Claude Code or Codex. Scout plugs into it as an M C P server.
+
+He types one sentence: on the iPhone, edit a video's caption and check that Save turns on. His agent starts a driver session on the phone. That's the default: the agent drives, Scout keeps the device and the evidence.
+
+The agent reads a snapshot, where every control has a reference, and taps by reference.
+
+If the screen changed and the reference no longer fits, Scout refuses. Stale ref. It never guesses.
+
+Then the agent asks Scout to check that Save is enabled, and Scout judges it. Passed, with a trace and screenshots. And for runs nobody watches, Jev can drive unattended.

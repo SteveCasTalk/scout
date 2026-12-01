@@ -1,9 +1,0 @@
-Now the rules the referee follows, all in one place.
-
-Most checkpoints are literal: is this text on the screen, is the Save button enabled. Scout checks them exactly, with no model involved.
-
-When a checkpoint needs judgment, Jev reads the screen text, and it has to point to the exact step that proves its answer.
-
-No proof, or less than eighty five percent confidence, and the checkpoint becomes "not observable." The fox doesn't round up.
-
-Then the required checkpoints decide the run. Any one violated: Failed. All satisfied: Passed. Anything in between: Inconclusive.

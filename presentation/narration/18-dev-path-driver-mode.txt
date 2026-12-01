@@ -1,9 +1,0 @@
-Sometimes Steve wants to hold the leash himself. That's driver mode.
-
-His coding agent takes a snapshot of the screen. Every control comes back with a reference.
-
-It taps by reference, and gets the new screen back right away.
-
-If the screen changed and the reference no longer points at exactly one control, Scout refuses. Stale ref. Ambiguous target.
-
-It never guesses. Guessing is how tests tap the wrong button.

@@ -1,9 +1,0 @@
-So what does the referee check? Let's take one real case from today's iPhone.
-
-The ticket says: from guest mode, sign in with email and password, and the signed-in profile shows up.
-
-First checkpoint: the password screen appears. It only has to be seen once, at any point in the run. That's "during run."
-
-Then two checks on the very last screen: the word "Follower" from the profile is there, and "Login or Register" is gone. That's "final."
-
-Every checkpoint is something the screen can show, never "the server saved it." And if a case's starting conditions aren't there, the run is Blocked before the first tap.

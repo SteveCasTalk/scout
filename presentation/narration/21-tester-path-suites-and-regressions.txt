@@ -1,7 +1,0 @@
-Cases stack into suites.
-
-Tess picks a suite, picks a device, and runs it.
-
-Progress streams into the dashboard, case by case.
-
-And for the first time this sprint, it's Tess who gets to go home on time.

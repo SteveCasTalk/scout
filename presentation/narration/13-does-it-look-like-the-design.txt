@@ -1,6 +1,6 @@
 Checkpoints prove what the app does. But does it look the way the designer drew it?
 
-Scout puts a run screenshot next to the Claude Design prototype. Here, the creator promo card on Android, from this morning.
+Scout puts a run screenshot next to the Claude Design prototype. Here, the creator promo card, from a real Android run.
 
 Your coding agent's model judges it, one question at a time. Same screen? Match.
 

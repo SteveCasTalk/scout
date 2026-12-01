@@ -6,4 +6,4 @@ Choose: a decision model called Jev picks one operation and one target from a nu
 
 Act: Scout looks at the screen again, makes sure the target is still there, and only then taps.
 
-Then the loop starts over, until the goal is reached, or the fox knows it can't be.
+Then the loop starts over, until the goal is reached, or the fox knows it can't be. Who walks it? Jev, in saved and unattended runs. Your coding agent, in driver mode.

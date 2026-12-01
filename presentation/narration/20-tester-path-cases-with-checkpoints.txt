@@ -1,7 +1,0 @@
-Now Tess.
-
-Tess writes test cases in the Scout dashboard.
-
-Each case has checkpoints. Small, observable promises, like "the Save button turns on" or "the error message appears."
-
-Tess writes the promises. Scout checks them on every run, with exactly the rules we just saw.

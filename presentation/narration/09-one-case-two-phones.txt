@@ -1,7 +1,0 @@
-And here's the part Tess likes.
-
-Write the check once: after an edit, Save turns on.
-
-On Android, it runs as a saved case. On iOS, the same checks run in a driver session. Same dashboard, same evidence, same verdicts.
-
-And once the case is saved on both platforms, Scout can put the two runs side by side and show you where they behave differently.

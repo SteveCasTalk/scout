@@ -1,0 +1,11 @@
+So how does a test become a verdict? It starts with a ticket. A real one, tested on an iPhone.
+
+From guest mode, sign in with email and password, and the profile shows up.
+
+First checkpoint: the password screen appears. Seen once, at any step. That's "during run."
+
+Then two checks on the last screen: "Follower" is there, and "Login or Register" is gone. That's "final." Only what the screen can show, never "the server saved it."
+
+The ticket says what. You pick how. Exact words: text present or absent. On or off: control state. A value that changes: text matches. Only a description: a model judgment, until you've seen the screen.
+
+You or your agent write them. An import starts with judgments, a run on the phone swaps in exact checks, and a design can draft them.
