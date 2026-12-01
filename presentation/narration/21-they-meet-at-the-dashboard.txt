@@ -5,3 +5,5 @@ One dashboard. Every run, every step, every decision the fox made, with how conf
 Screenshots, recordings and network hits as evidence.
 
 And a place for a human to review it and say: yes, I agree. Or: no, look again.
+
+Those second opinions sit next to Scout's verdict. They never quietly overwrite it.

@@ -1,0 +1,9 @@
+Now watch the referee work, on that same case.
+
+The fox taps Continue, and the password screen appears. The referee ticks the first checkpoint right there: zero point nine seven, pointing at step two as proof. The password itself is typed by Scout's local runner, never by the model.
+
+Login. Profile. Then the fox says "done." Remember: that's only a claim.
+
+Now the final checks run on the last screen. "Follower" is there. "Login or Register" is gone. All three required checkpoints are satisfied. Passed.
+
+Same case, an earlier run. The fox went Continue, Back, Continue, Back. Scout spotted the loop and stopped it. The final checks were never reached, so it isn't Failed. It's Inconclusive. A stuck fox is not a broken app.

@@ -1,4 +1,4 @@
-So who decides that a run passed? Not the model saying "done."
+Now the rules the referee follows, all in one place.
 
 Most checkpoints are literal: is this text on the screen, is the Save button enabled. Scout checks them exactly, with no model involved.
 
