@@ -26,7 +26,7 @@ from .log_bounds import bound_log_tail
 
 # Re-exported for existing importers; the policy lives in safety.py.
 from .safety import (GUARD_TEXT, RISKY, CONSENT_GATE, CONSENT_ACTION, EMAIL_VALUE, EMAIL_FIELD, PASSWORD_FIELD,
-    PRIVATE_CODE_FIELD, SWIPE_INSTRUCTION, DATE_OF_BIRTH_GATE, SELECTED_DATE_LABEL, DATE_VALUE)
+    PRIVATE_CODE_FIELD, SWIPE_INSTRUCTION, DATE_OF_BIRTH_GATE, SELECTED_DATE_LABEL, DATE_VALUE, known_credential_prompt)
 from .engine import RunContext, build_pipeline
 
 @dataclass
@@ -137,7 +137,7 @@ class Agent:
         return value
 
     def public_screen(self,screen:Screen)->dict[str,Any]:
-        if 'Google Password Manager' in screen.text or 'Save password for UAT-AI Avatar?' in screen.text:
+        if known_credential_prompt(screen.text):
             return {'fingerprint':screen.fingerprint,'text':'Android credential prompt','elements':[]}
         text=self.redact(screen.text)
         return {'fingerprint':screen.fingerprint,'text':text,'elements':[{**e.public(),'label':self.redact(e.public()['label']),'value':self.redact(e.public()['value'])} for e in screen.elements]}
@@ -146,7 +146,7 @@ class Agent:
         """Privacy policy for evidence capture: the destination path, or None when this screen must not be captured."""
         if self.platform=='iOS' and not self.device.capture_safe(screen):return None
         # Once credentials are used, capture only screens with no input fields or visible account values.
-        if 'Google Password Manager' in screen.text or 'Save password for UAT-AI Avatar?' in screen.text or any(secret in screen.xml for secret in self.secrets):return None
+        if known_credential_prompt(screen.text) or any(secret in screen.xml for secret in self.secrets):return None
         # A focused credential field may show unrelated personal suggestions in the keyboard before typing.
         if any(e.focused and e.sensitive for e in screen.elements):return None
         # Avoid capturing transition/loading frames with an empty accessibility tree after login input.

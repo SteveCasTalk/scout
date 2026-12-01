@@ -1,6 +1,6 @@
 # Scout
 
-[Source repository](https://github.com/SteveCasTalk/scout)
+[Source repository](https://github.com/NguyenKhacPhuc/scout)
 
 Scout is a mobile testing platform for Android and iOS. It brings test authoring, automation, checkpoint verification, evidence, sandbox scenarios, and human review into one workspace. Its future mascot is a curious fox that explores apps and investigates results.
 
@@ -41,10 +41,10 @@ when explicitly choosing the previous backend.
 1. Add a test case in the dashboard with its platform and app ID. Define observable required checkpoints; a literal visible-text assertion remains available as a legacy fallback.
 2. Export the case JSON from the Test cases table.
 3. Fill the local `.env` with `TYPESAFE_API_KEY`, `SCOUT_TEST_EMAIL`, and `SCOUT_TEST_PASSWORD` for a disposable UAT account. The text-model key is needed only for non-credential text fields.
-4. Run with an attached, authorized Android device:
+4. Run with an attached, authorized Android device. `--package` is the app under test; it can be omitted when the case has an app ID or `SCOUT_DEFAULT_PACKAGE` is set in `.env`:
 
 ```sh
-python3 -m scout_mobile --case /absolute/path/to/jev-case.json --package com.wallet.walkthedog.uat --serial DEVICE_SERIAL --adb "$ANDROID_HOME/platform-tools/adb"
+python3 -m scout_mobile --case /absolute/path/to/jev-case.json --package com.example.app --serial DEVICE_SERIAL --adb "$ANDROID_HOME/platform-tools/adb"
 ```
 
 By default, each run temporarily disables Android autofill and credential providers, which prevents Samsung Pass and Google Password Manager save-password dialogs from blocking Jev. It also temporarily grants and silences Android 13+ notification permission so its runtime prompt does not block the test. The runner restores the device's original settings and notification permission when the run ends, including after a test failure. Use `--allow-device-prompts` to keep autofill and credential providers enabled for a CLI run; notification prompts remain suppressed. The runner still dismisses recognized prompts if one appears despite the device setting.

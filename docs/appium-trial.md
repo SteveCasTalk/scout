@@ -70,7 +70,7 @@ startup measured separately. It prints medians, ranges, element counts, and the
 number of distinct screen fingerprints. It performs no taps, saves no screen
 content, and calls no model. A changing screen, different element coverage,
 batch ordering, or a small sample size limits comparisons. This is not a full
-test-run benchmark. The default idle wait is 1000 ms, based on the emulator and Samsung trial.
+test-run benchmark. The default idle wait is 1000 ms, based on emulator and physical-device trials.
 Reducing waits further may change observation reliability.
 For a controlled comparison, `--idle-timeout-ms 1000` sets Appium's idle wait
 to one second. Runs can use the equivalent `SCOUT_APPIUM_IDLE_TIMEOUT_MS=1000`;
@@ -81,7 +81,7 @@ Contract checks: `.venv/bin/python -m unittest discover -s checks`.
 
 ## Initial local measurements (2026-10-02)
 
-On `emulator-5554`, Arcana debug app's stable Settings screen, five observations
+On `emulator-5554`, a debug app's stable Settings screen, five observations
 per backend (ADB first):
 
 | Measurement | ADB | Appium, idle timeout 1000 ms |
@@ -96,7 +96,7 @@ Both batches had one stable screen fingerprint internally. These measurements
 show a substantial observation improvement on this screen, not an end-to-end
 speed guarantee. An earlier animated home-screen comparison with default
 Appium settings returned different element coverage and is not a fair speed
-comparison. A Samsung UAT profile navigation smoke test has also passed. Authentication
+comparison. A physical-device profile navigation smoke test has also passed. Authentication
 entry and typing have not been benchmarked.
 Raw local metrics are in `runner-output/appium-trial/settings-benchmark.json`.
 

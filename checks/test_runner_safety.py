@@ -1,4 +1,4 @@
-"""Safety checks for Jev selection and credential handling, using a real observed app state."""
+"""Safety checks for Jev selection and credential handling, using observed app states."""
 import json
 import os
 import shlex
@@ -19,6 +19,22 @@ class RunnerSafetyTests(unittest.TestCase):
   # This suite injects the legacy ADB transport; Appium has separate contracts.
   backend=patch.dict(os.environ,{'SCOUT_ANDROID_DRIVER':'adb'})
   backend.start();self.addCleanup(backend.stop)
+ def test_save_password_prompt_is_recognized_for_any_app_label(self):
+  from scout_mobile.safety import known_credential_prompt
+  self.assertTrue(known_credential_prompt('Save password for Example App? · Cancel · Save'))
+  self.assertTrue(known_credential_prompt('Google Password Manager'))
+  self.assertFalse(known_credential_prompt('Save · Your Birthday'))
+
+ def test_default_package_is_opt_in_and_scoped_to_its_project(self):
+  from scout_mobile.config import default_package
+  with patch.dict(os.environ,{'SCOUT_DEFAULT_PACKAGE':'','SCOUT_DEFAULT_PROJECT':''}):
+   self.assertEqual(default_package('Android','General'),'')
+  with patch.dict(os.environ,{'SCOUT_DEFAULT_PACKAGE':'com.example.app','SCOUT_DEFAULT_PROJECT':'Example'}):
+   self.assertEqual(default_package('Android','General'),'com.example.app')
+   self.assertEqual(default_package('Android','example'),'com.example.app')
+   self.assertEqual(default_package('Android','Other'),'')
+   self.assertEqual(default_package('iOS','General'),'')
+
  def test_device_prompt_settings_are_restored_after_failed_run(self):
   from subprocess import CompletedProcess
   device=AndroidDevice('fake')
@@ -89,9 +105,9 @@ class RunnerSafetyTests(unittest.TestCase):
   confirm=Element('2','button','Confirm','','Button','',(10,70,200,120),('TAP',),False)
   selected=Element('3','control','Saturday, January 1, 2000','','TextView','',(10,130,200,180),('TAP',),False,checked=True,checkable=True)
   save=Element('1','button','Save','','Button','',(10,100,200,150),('TAP',),False)
-  before=Screen('',[birthday,save],'Your Birthday · By saving, I agree to Twomi Terms of Use and acknowledge the Privacy Policy · Save','before',1080,2340)
+  before=Screen('',[birthday,save],'Your Birthday · By saving, I agree to Example Terms of Use and acknowledge the Privacy Policy · Save','before',1080,2340)
   picker=Screen('',[confirm,selected],'Select your birthday · Saturday, January 1, 2000 · Confirm','picker',1080,2340)
-  form=Screen('',[save],'Your Birthday · 2000/01/01 · By saving, I agree to Twomi Terms of Use and acknowledge the Privacy Policy · Save','form',1080,2340)
+  form=Screen('',[save],'Your Birthday · 2000/01/01 · By saving, I agree to Example Terms of Use and acknowledge the Privacy Policy · Save','form',1080,2340)
   feed=Screen('',[],'Swipe up to select your companion','feed',1080,2340)
   agent=Agent(RunConfig('example.other.app','fake',{'goal':'Sign in'},Path(tempfile.mkdtemp()),allow_consent=True))
   agent.device=Mock();agent.device.wait_for_change.side_effect=[picker,form,feed]
@@ -111,10 +127,10 @@ class RunnerSafetyTests(unittest.TestCase):
   confirm=Element('2','button','Confirm','','Button','',(10,70,200,120),('TAP',),False)
   selected=Element('3','control','Saturday, January 1, 2000','','TextView','',(10,130,200,180),('TAP',),False,checked=True,checkable=True)
   save=Element('1','button','Save','','Button','',(10,100,200,150),('TAP',),False)
-  before=Screen('',[birthday,save],'Your Birthday · By saving, I agree to Twomi Terms of Use and acknowledge the Privacy Policy · Save','before',1080,2340)
+  before=Screen('',[birthday,save],'Your Birthday · By saving, I agree to Example Terms of Use and acknowledge the Privacy Policy · Save','before',1080,2340)
   picker=Screen('',[confirm,selected],'Select your birthday · Saturday, January 1, 2000 · Confirm','picker',1080,2340)
-  form=Screen('',[save],'Your Birthday · 2000/01/01 · By saving, I agree to Twomi Terms of Use and acknowledge the Privacy Policy · Save','form',1080,2340)
-  feed=Screen('',[],'Twomi home feed ready','feed',1080,2340)
+  form=Screen('',[save],'Your Birthday · 2000/01/01 · By saving, I agree to Example Terms of Use and acknowledge the Privacy Policy · Save','form',1080,2340)
+  feed=Screen('',[],'Example home feed ready','feed',1080,2340)
   fake=Mock();fake.wait_for_content.return_value=before;fake.observe.return_value=feed;fake.foreground.return_value='example.other.app';fake.installed.return_value=True
   fake.command.return_value=SimpleNamespace(stdout=b'versionName=1.0\n')
   fake.wait_for_change.side_effect=[picker,form,feed]
@@ -129,8 +145,8 @@ class RunnerSafetyTests(unittest.TestCase):
   from scout_mobile.device import Element,Screen
   field=Element('1','button','Your Birthday','','Button','',(10,10,200,60),('TAP',),False)
   save=Element('2','button','Save','','Button','',(10,100,200,150),('TAP',),False)
-  screen=Screen('',[field,save],'Your Birthday · By saving, I agree to Twomi Terms of Use and acknowledge the Privacy Policy · Save','before',1080,2340)
-  agent=Agent(RunConfig('com.torilab.twomi.uat','fake',{'goal':'Sign in'},Path(tempfile.mkdtemp()),allow_consent=False))
+  screen=Screen('',[field,save],'Your Birthday · By saving, I agree to Example Terms of Use and acknowledge the Privacy Policy · Save','before',1080,2340)
+  agent=Agent(RunConfig('com.example.app','fake',{'goal':'Sign in'},Path(tempfile.mkdtemp()),allow_consent=False))
   agent.device=Mock()
   self.assertIsNone(agent._base_date_gate_step(screen))
   agent.device.tap.assert_not_called()
@@ -142,14 +158,14 @@ class RunnerSafetyTests(unittest.TestCase):
   confirm=Element('3','button','Confirm','','Button','',(10,130,200,180),('TAP',),False)
   before=Screen('',[field],'Your Birthday · Save','before',1080,2340)
   picker=Screen('',[selected,confirm],'Select your birthday · Friday, January 1, 2016 · Confirm','picker',1080,2340)
-  agent=Agent(RunConfig('com.torilab.twomi.uat','fake',{'goal':'Sign in'},Path(tempfile.mkdtemp()),allow_consent=True))
+  agent=Agent(RunConfig('com.example.app','fake',{'goal':'Sign in'},Path(tempfile.mkdtemp()),allow_consent=True))
   agent.device=Mock();agent.device.wait_for_change.return_value=picker
   with self.assertRaisesRegex(DeviceError,'no date was saved'):
    agent._base_date_gate_step(before)
   self.assertEqual([call.args[0].label for call in agent.device.tap.call_args_list],['Your Birthday','Confirm'])
 
  def test_birthday_save_is_a_consent_action_when_screen_says_by_saving(self):
-  self.assertTrue(Agent.consent_confirmation_required('Save','By saving, I agree to Twomi Terms of Use and acknowledge the Privacy Policy'))
+  self.assertTrue(Agent.consent_confirmation_required('Save','By saving, I agree to Example Terms of Use and acknowledge the Privacy Policy'))
 
  def test_notification_restore_without_existing_override_resets_only_notification_op(self):
   from subprocess import CompletedProcess
@@ -215,7 +231,7 @@ class RunnerSafetyTests(unittest.TestCase):
   from scout_mobile.device import Screen
   device=AndroidDevice('fake')
   stale=Screen('<hierarchy/>',[],'Edit · Username','stale-profile',1080,2340)
-  welcome=Screen('<hierarchy/>',[],'Welcome to Twomi · Continue','welcome',1080,2340)
+  welcome=Screen('<hierarchy/>',[],'Welcome to Example · Continue','welcome',1080,2340)
   device.observe=Mock(side_effect=[stale,welcome,welcome])
   with patch('scout_mobile.device.time.sleep'):
    self.assertIs(device.wait_for_content(.5),welcome)
@@ -252,7 +268,7 @@ class RunnerSafetyTests(unittest.TestCase):
    agent.device.screenshot=lambda path:path.write_bytes(b'png')
    login_xml='<hierarchy><node class="android.widget.EditText" text="" bounds="[1,1][400,90]" clickable="true"/></hierarchy>'
    account_xml='<hierarchy><node class="android.widget.TextView" text="someone@example.test" bounds="[1,1][400,90]"/></hierarchy>'
-   home_xml='<hierarchy><node class="android.widget.TextView" text="LOUNGE" bounds="[1,1][400,90]"/></hierarchy>'
+   home_xml='<hierarchy><node class="android.widget.TextView" text="HOME" bounds="[1,1][400,90]"/></hierarchy>'
    for xml in (login_xml,account_xml):
     self.assertIsNone(agent.screenshot(device._parse(ET.fromstring(xml),xml),1))
    self.assertEqual(agent.screenshot(device._parse(ET.fromstring(home_xml),home_xml),2),'002.png')

@@ -1,4 +1,4 @@
-"""Synthetic contract/safety checks. These do not claim Twomi device acceptance."""
+"""Synthetic contract/safety checks. These do not claim on-device acceptance."""
 import json
 import tempfile
 import unittest

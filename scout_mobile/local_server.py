@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from .agent import Agent, RunConfig
 from . import dashboard_jobs
 from .evidence import inventory as evidence_inventory, allowed as evidence_allowed
-from .config import ROOT, load_local_env, getenv
+from .config import ROOT, load_local_env, getenv, default_package
 from .devices import connected
 from .branding import PRODUCT_NAME
 from .capabilities import capabilities, negotiate_case
@@ -24,7 +24,6 @@ from .execution_contract import check_support, validate_authorizations
 load_local_env()
 HOST = "127.0.0.1"
 PORT = int(getenv("SCOUT_LOCAL_RUNNER_PORT", "8765"))
-PACKAGE = getenv("SCOUT_APP_PACKAGE", "com.wallet.walkthedog.uat")
 ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
 MAX_BODY = 1_000_000
 RUN_LOCK = threading.Lock()
@@ -267,7 +266,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(case, dict) or any(key not in case for key in CASE_FIELDS):
                 self._json(400, {"error": "Test case is missing id, revision, goal, steps, or expected."})
                 return
-            package = str(payload.get("package") or case.get("app_id") or (PACKAGE if case.get("platform", "Android") == "Android" else ""))
+            package = str(payload.get("package") or case.get("app_id") or default_package(case.get("platform", "Android"), case.get("project", "General")))
             if not re.fullmatch(r"[A-Za-z0-9_.]{3,240}", package):
                 self._json(400, {"error": "Invalid app package or bundle ID."})
                 return

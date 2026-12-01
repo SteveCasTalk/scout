@@ -68,7 +68,7 @@ class AppiumAdapterTests(unittest.TestCase):
         return Element('1', 'button', label, rid, 'android.view.View', '', bounds, ('TAP',), False)
 
     def test_tap_point_avoids_a_floating_bar_drawn_over_the_target(self):
-        # Synthetic layout modelled on the Twomi hub: a carousel card whose lower part sits under the bottom bar.
+        # Synthetic layout modelled on a production hub screen: a carousel card whose lower part sits under the bottom bar.
         card = self._element('Open Sayaka', (40, 1800, 520, 2300), 'buddy_card_VA_F04')
         create = self._element('Create', (440, 2040, 640, 2200))
         screen = Screen('', [card, create], 'hub', 'hub', 1080, 2340)
@@ -77,7 +77,7 @@ class AppiumAdapterTests(unittest.TestCase):
         self.assertFalse(440 <= x < 640 and 2040 <= y < 2200)
 
     def test_tap_point_avoids_the_whole_bar_a_covering_control_sits_in(self):
-        # Geometry from the Twomi hub on a Samsung S22: tab items 2007–2143 on a pill that also takes touches.
+        # Geometry observed on a 1080×2340 device: tab items 2007–2143 on a pill that also takes touches.
         card = self._element('Open Sayaka', (302, 1860, 779, 2340), 'buddy_card_VA_F04')
         tabs = [self._element(name, bounds) for name, bounds in (('Home', (62, 2007, 254, 2143)), ('Create', (445, 2007, 636, 2143)),
                                                                    ('Notification', (636, 2007, 827, 2143)), ('Account', (827, 2007, 1018, 2143)))]

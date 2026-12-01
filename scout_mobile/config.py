@@ -37,3 +37,15 @@ def load_local_env(path: Path | None = None) -> None:
         if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
             value = value[1:-1]
         os.environ[name] = value
+
+def default_package(platform: str, project: str = 'General') -> str:
+    """Optional Android app used when a case names none.
+
+    Applies only to the General project or SCOUT_DEFAULT_PROJECT, so a case for another
+    project never launches a different app by accident.
+    """
+    package = (getenv('SCOUT_DEFAULT_PACKAGE') or '').strip()
+    if platform != 'Android' or not package:
+        return ''
+    projects = {'general', (getenv('SCOUT_DEFAULT_PROJECT') or '').strip().casefold()} - {''}
+    return package if (project or 'General').strip().casefold() in projects else ''
