@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from 'react';
 import { ArrowUpRight, Download, FileText, Film, Image as ImageIcon, Eraser, Pencil, Play, Plus, Trash2, Workflow } from 'lucide-react';
-import { CheckpointReport } from './checkpoints';
+import { CheckpointReport, checkpointResults } from './checkpoints';
 import { NotesPanel } from './run-diagnostics';
 import { StartingConditionsReport } from './starting-conditions';
 import { DesignBadge, useDesignOutcomes } from './design-comparison';
@@ -192,6 +192,7 @@ function CaseRow({ row, index, props, design, busy, organizing, selected, onSele
     selected: boolean; onSelect: (checked: boolean) => void; open: boolean; onToggle: () => void; detail: string;
 }) {
     const { test, runs, latest, files } = row;
+    const checkedRun = latest?.snapshot.revision === test.revision ? latest : undefined;
     const bodyId = useId();
     const meta = latest ? [latest.snapshot.platform, latest.build, latest.device].filter(Boolean).join(' · ') : `${test.platform} · ${detail} · v${test.revision}`;
     const runnable = ['Android', 'iOS'].includes(test.platform);
@@ -213,7 +214,7 @@ function CaseRow({ row, index, props, design, busy, organizing, selected, onSele
             <p className="sx-case-facts">{test.platform} · {detail} · v{test.revision} · {plural(runs.length, 'run')} · <ImageIcon size={13} aria-label="Screenshots"/> {images} <Film size={13} aria-label="Recordings"/> {videos}{latest?.snapshot.matrix && ` · Scenario: ${latest.snapshot.matrix.variant_label}`}</p>
             <div className="case-actions"><Button size="sm" variant="outline" onClick={() => props.onEdit(test)}><Pencil size={13}/>Edit case</Button><Button size="sm" variant="ghost" onClick={() => props.onExport(test)}><Download size={13}/>Export</Button><Button size="sm" variant="ghost" onClick={() => props.onCanvas(test)}><Workflow size={13}/>Canvas</Button><Button size="sm" variant="outline" onClick={() => props.onMatrix(test)}>Scenario matrix</Button><Button size="sm" variant="ghost" onClick={() => props.onDelete(test)} disabled={busy} aria-label={`Delete test case ${test.title}`}><Trash2 size={13} aria-hidden="true"/>Delete test case</Button><Button size="sm" variant="ghost" onClick={() => props.onClearRuns(test)} disabled={busy || !runs.length} aria-label={`Clear runs of ${test.title}`}><Eraser size={13} aria-hidden="true"/>Clear runs</Button><span className="case-action-spacer"/><Button size="sm" variant="outline" onClick={() => props.onRecord(test)}>Record run</Button>{runnable && <Button size="sm" onClick={() => props.onRun(test)} disabled={!props.runnerReady || !!props.runningCaseId || props.saving} title={!props.runnerReady ? 'Connect the local runner to execute this case' : undefined}><Play size={13}/>{props.runningCaseId === test.id ? 'Running…' : 'Run'}</Button>}</div>
             <div className="case-definition"><section><h4>Goal</h4><p>{test.goal}</p><h4>Expected result</h4><p>{test.expected}</p></section><section><h4>Steps</h4><ol>{test.steps.split('\n').filter(Boolean).map((step, i) => <li key={i}>{step}</li>)}</ol>{test.preconditions && <><h4>Preconditions</h4><p>{test.preconditions}</p></>}</section></div>
-            <StartingConditionsReport defined={test.starting_conditions}/><CheckpointReport definitions={test.checkpoints}/><NotesPanel targetType="case" targetId={test.id} notes={props.notes} onCreate={props.onCreateNote} onUpdate={props.onUpdateNote} onDelete={props.onDeleteNote}/>
+            <StartingConditionsReport defined={test.starting_conditions}/><CheckpointReport definitions={test.checkpoints} results={checkedRun ? checkpointResults(checkedRun) : []} run={checkedRun} files={files}/><NotesPanel targetType="case" targetId={test.id} notes={props.notes} onCreate={props.onCreateNote} onUpdate={props.onUpdateNote} onDelete={props.onDeleteNote}/>
             <div className="case-history-heading"><h4>Run history</h4><span>{runs.length} runs · {files.length} evidence files</span></div>
             {runs.length ? runs.map(run => {
                 const artifacts = files.filter(file => file.run_id === run.id);
