@@ -1,7 +1,10 @@
 """Synthetic checks for the HTML project summary. No device or dashboard is involved."""
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from scout_mobile.project_report import reason_of, render, summary
+from scout_mobile.project_report import evidence, reason_of, render, summary
 
 
 def entry(status='Passed', title='TC-1 Case', **run):
@@ -43,6 +46,75 @@ class ReportTests(unittest.TestCase):
 
     def test_app_logs_are_never_included(self):
         self.assertNotIn('SECRET-LOG', render('Report', [entry('Passed', 'Case', app_logs='SECRET-LOG')]))
+
+
+TRACE = [
+    {'step': 0, 'operation': 'OBSERVE', 'screenshot': '000.png'},
+    {'step': 1, 'operation': 'TAP', 'label': 'Account', 'screenshot': '001.png'},
+    {'step': 2, 'operation': 'REQUIRE', 'label': 'the owner account must be signed in', 'met': True, 'screenshot': '002.png'},
+    {'step': 3, 'operation': 'TAP', 'action_id': 'got_it', 'skipped': True},
+    {'step': 4, 'operation': 'TYPE_TEXT', 'label': '<editable field>', 'text': 'SECRET-TYPED-TEXT', 'screenshot': '004.png'},
+    {'step': 5, 'operation': 'TAP', 'label': 'Evil', 'screenshot': '../../outside.png'},
+    {'step': 6, 'operation': 'VERIFY_CHECKPOINTS', 'screenshot': None},
+]
+
+
+def run_dir(root, trace=TRACE, shots=('000', '001', '002', '004')):
+    d = Path(root) / 'run'
+    d.mkdir()
+    (d / 'trace.json').write_text(json.dumps(trace))
+    for name in shots:
+        (d / f'{name}.png').write_bytes(b'\x89PNG fake')
+    (Path(root) / 'outside.png').write_bytes(b'\x89PNG outside')
+    return d
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_steps_with_screenshots_are_copied_in_order(self):
+        with tempfile.TemporaryDirectory() as root:
+            out = Path(root) / 'reports' / 'p-evidence'
+            steps = evidence(run_dir(root), out, 'run-1')
+            self.assertEqual([s['step'] for s in steps], [0, 1, 2, 4])
+            self.assertEqual(steps[1]['operation'], 'TAP')
+            self.assertEqual(steps[1]['label'], 'Account')
+            for s in steps:
+                self.assertTrue(s['image'].startswith('p-evidence/run-1/'))
+                self.assertTrue((out.parent / s['image']).is_file())
+
+    def test_traversal_screenshots_and_typed_text_are_left_out(self):
+        with tempfile.TemporaryDirectory() as root:
+            steps = evidence(run_dir(root), Path(root) / 'reports' / 'p-evidence', 'run-1')
+            self.assertNotIn(5, [s['step'] for s in steps])
+            self.assertNotIn('SECRET-TYPED-TEXT', json.dumps(steps))
+
+    def test_missing_or_broken_trace_gives_no_steps(self):
+        with tempfile.TemporaryDirectory() as root:
+            d = Path(root) / 'run'
+            d.mkdir()
+            self.assertEqual(evidence(d, Path(root) / 'e', 'r'), [])
+            (d / 'trace.json').write_text('not json')
+            self.assertEqual(evidence(d, Path(root) / 'e', 'r'), [])
+            self.assertEqual(evidence(None, Path(root) / 'e', 'r'), [])
+
+    def test_long_runs_are_capped(self):
+        with tempfile.TemporaryDirectory() as root:
+            trace = [{'step': i, 'operation': 'TAP', 'label': f'S{i}', 'screenshot': f'{i:03d}.png'} for i in range(60)]
+            steps = evidence(run_dir(root, trace, [f'{i:03d}' for i in range(60)]), Path(root) / 'e', 'r', limit=40)
+            self.assertEqual(len(steps), 40)
+            self.assertEqual(steps[-1]['step'], 59)   # keeps the first and the last steps
+
+    def test_page_shows_each_step_with_its_screenshot(self):
+        steps = [{'step': 1, 'operation': 'TAP', 'label': 'Account', 'image': 'p-evidence/run-1/001.png'},
+                 {'step': 2, 'operation': 'TAP', 'label': '<b>x</b> tester@example.com', 'image': 'p-evidence/run-1/002.png'}]
+        page = render('Report', [{**entry('Passed', 'Case'), 'steps': steps}], ['tester@example.com'])
+        self.assertIn('Evidence · 2 steps', page)
+        self.assertIn('src="p-evidence/run-1/001.png"', page)
+        self.assertIn('1 · TAP · Account', page)
+        self.assertNotIn('<b>x</b>', page)
+        self.assertNotIn('tester@example.com', page)
+
+    def test_cases_without_evidence_have_no_evidence_section(self):
+        self.assertNotIn('Evidence ·', render('Report', [entry('Passed', 'Case')]))
 
 
 if __name__ == '__main__':

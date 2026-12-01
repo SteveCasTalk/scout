@@ -9,6 +9,7 @@ import mimetypes
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import time
 import uuid
@@ -1533,11 +1534,14 @@ def get_run_evidence(run_id: str, filename: str) -> dict[str, Any]:
 
 @mcp.tool()
 def export_project_report(workspace_id: str, project: str, ticket_key: str | None = None, suite: str | None = None,
-                          include_screenshots: bool = True, return_html: bool = False) -> dict[str, Any]:
+                          include_screenshots: bool = True, return_html: bool = False,
+                          include_evidence: bool = True) -> dict[str, Any]:
     """Write a standalone HTML summary of a project's latest saved runs and return its path, status counts and the
     cases needing attention. Optional ticket_key or suite narrows it. It reports saved results as they are and never
     runs a test or changes a verdict; assistant review notes stay labelled. With return_html the page is also returned
     inline, without screenshots, because they make it too large for a tool reply. Report 'Failed' as a possible bug.
+    With include_evidence, each case's latest run also gets its step screenshots (step, action, target) in an
+    Evidence section; they are written to `evidence_dir` next to the HTML, so share the HTML together with that folder.
     """
     uuid.UUID(workspace_id)
     load_local_env()
@@ -1551,6 +1555,12 @@ def export_project_report(workspace_id: str, project: str, ticket_key: str | Non
             break
     if not items:
         raise ValueError('No test cases match this project and filter.')
+    name = re.sub(r'[^a-z0-9]+', '-', ' '.join(part for part in (project, ticket_key, suite) if part).lower()).strip('-') or 'project'
+    output = ROOT / 'runner-output' / 'reports' / f'{name}-report.html'
+    evidence_dir = output.parent / f'{name}-evidence'
+    if include_evidence and evidence_dir.is_dir():
+        shutil.rmtree(evidence_dir)   # only this report's own previous evidence
+
     def load(item: dict[str, Any]) -> dict[str, Any]:
         entry: dict[str, Any] = {'item': item, 'case': get_test_case(workspace_id, item['id'])['case']}
         if item.get('latest_run_id'):
@@ -1564,21 +1574,27 @@ def export_project_report(workspace_id: str, project: str, ticket_key: str | Non
                 entry['image'] = project_report.thumbnail(_run_directory(str(local)))
             except (ValueError, OSError, subprocess.SubprocessError):
                 entry['image'] = ''
+        if include_evidence and local:
+            try:
+                entry['steps'] = project_report.evidence(_run_directory(str(local)), evidence_dir, str(local))
+            except (ValueError, OSError, subprocess.SubprocessError):
+                entry['steps'] = []
         return entry
     with ThreadPoolExecutor(6) as pool:
         entries = list(pool.map(load, items))
     secrets = [getenv('SCOUT_TEST_EMAIL', ''), getenv('SCOUT_TEST_PASSWORD', '')]
     title = ' · '.join(part for part in (project, ticket_key, suite) if part) + ' test report'
-    name = re.sub(r'[^a-z0-9]+', '-', ' '.join(part for part in (project, ticket_key, suite) if part).lower()).strip('-') or 'project'
-    output = ROOT / 'runner-output' / 'reports' / f'{name}-report.html'
     output.parent.mkdir(parents=True, exist_ok=True)
     document = project_report.render(title, entries, secrets)
     output.write_text(document, encoding='utf-8')
     result = {'path': str(output), 'size_bytes': output.stat().st_size, 'screenshots': sum(1 for entry in entries if entry.get('image')), **project_report.summary(entries)}
+    if include_evidence:
+        result['evidence_dir'] = str(evidence_dir) if evidence_dir.is_dir() else None
+        result['evidence_steps'] = sum(len(entry.get('steps') or []) for entry in entries)
     if include_screenshots and result['screenshots'] == 0:
         result['screenshots_note'] = 'No screenshots were embedded. Thumbnails need saved local runs and the macOS sips tool.'
     if return_html:
-        result['html'] = project_report.render(title, [{**entry, 'image': ''} for entry in entries], secrets)
+        result['html'] = project_report.render(title, [{**entry, 'image': '', 'steps': []} for entry in entries], secrets)
     return result
 
 
