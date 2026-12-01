@@ -1,5 +1,6 @@
 'use client';
 import type { StartingConditionResult, StartingConditions } from '@/lib/contracts';
+import { ExpandRow, VerdictChip } from './studio-ui';
 export const emptyStartingConditions: StartingConditions = { account: '', login_state: 'any', app_version: '', required_data: [], account_role: '', account_username: '' };
 export function startingConditionResults(trace: { starting_condition_results?: StartingConditionResult[] }[]): StartingConditionResult[] { return trace.find(step => step.starting_condition_results)?.starting_condition_results || []; }
 export function StartingConditionsEditor({ value, onChange }: { value: StartingConditions; onChange: (value: StartingConditions) => void }) {
@@ -9,5 +10,9 @@ export function StartingConditionsEditor({ value, onChange }: { value: StartingC
 export function StartingConditionsReport({ results = [], defined }: { results?: StartingConditionResult[]; defined?: StartingConditions }) {
     const count = !!(defined?.account || defined?.app_version || defined?.login_state && defined.login_state !== 'any' || defined?.required_data?.length || defined?.account_role || defined?.account_username);
     if (!results.length && !count) return null;
-    return <section className="starting-conditions-report" aria-label="Starting condition checks"><header><h3>Starting conditions</h3><span>{results.filter(item => item.status === 'met').length} / {results.length || '—'} verified</span></header>{results.length ? <div>{results.map((item,index) => <article key={`${item.kind}-${index}`} className={`starting-condition-${item.status}`}><b>{item.kind.replaceAll('_',' ')}</b><span>{item.status}</span><p>Expected: {item.expected}</p><p>Observed: {item.actual}</p><small>{item.reason}</small></article>)}</div> : <p>Configured: {[defined?.app_version && `App version ${defined.app_version}`, defined?.login_state && defined.login_state !== 'any' && `Login ${defined.login_state.replaceAll('_',' ')}`, defined?.account && `Account ${defined.account}`, ...(defined?.required_data || []).map(value => `Visible data ${value}`)].filter(Boolean).join(' · ')}. Jev checks them on the opening screen.</p>}</section>;
+    const tone = { met: 'good', missing: 'bad', unknown: 'warn' } as const;
+    return <section className="starting-conditions-report sx-check-card" aria-label="Starting condition checks"><header><h3>Starting conditions</h3><span>{results.filter(item => item.status === 'met').length} / {results.length || '—'} verified</span></header>{results.length ? <div className="sx-rows">{results.map((item, index) => <ExpandRow key={`${item.kind}-${index}`} className={`starting-condition-${item.status}`} summary={<>
+        <VerdictChip tone={tone[item.status]}>{item.status}</VerdictChip>
+        <span className="sx-xrow-text"><b>{item.kind.replaceAll('_', ' ')}</b><span>{item.expected}</span></span>
+    </>}><p>Expected: {item.expected}</p><p>Observed: {item.actual}</p><small>{item.reason}</small></ExpandRow>)}</div> : <p>Configured: {[defined?.app_version && `App version ${defined.app_version}`, defined?.login_state && defined.login_state !== 'any' && `Login ${defined.login_state.replaceAll('_',' ')}`, defined?.account && `Account ${defined.account}`, ...(defined?.required_data || []).map(value => `Visible data ${value}`)].filter(Boolean).join(' · ')}. Jev checks them on the opening screen.</p>}</section>;
 }
