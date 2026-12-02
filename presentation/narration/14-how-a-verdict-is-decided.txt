@@ -1,0 +1,15 @@
+So who says "Passed"? Not the fox that walks.
+
+Remember that "done"? It's a claim, not a verdict. The checkpoints are the referee. "During run" checks are asked on the opening screen and after every step, until they're decided. "Final" checks get only the last screen. When your coding agent drives, nothing is checked automatically: Scout judges each check the agent asks for.
+
+Literal checks use no model. A judgment must point to the step that proves it, with at least eighty five percent confidence, or it's "not observable." The fox doesn't round up.
+
+Then four questions, top to bottom. Did the device and the model work? If not: Execution error. That's not the app.
+
+Was the setup there, with no guard stopping the run? If not: Blocked.
+
+Was a required check violated? Failed. Every tap can work, and the app can still be wrong.
+
+Did it finish, with every required check satisfied? Passed. Anything else is Inconclusive: it couldn't prove it either way.
+
+"I don't know" is an answer. A fake pass is not.

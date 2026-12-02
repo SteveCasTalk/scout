@@ -1,0 +1,15 @@
+Steve has a lazier way already. He has an AI assistant.
+
+"Test the login on my phone," he says. A minute later: "Done. Login works. Looks good."
+
+But wait. It graded its own work. The one that tapped is the one that says passed.
+
+It can tap the wrong thing, because the screen moved on and it acted on its last look.
+
+It might spend money. Only the prompt and its judgment stand in the way.
+
+It can guess. Unsure sometimes sounds exactly like sure.
+
+And it starts over tomorrow. Yesterday's test is a chat reply, with nothing to replay.
+
+"Looks good" isn't proof.

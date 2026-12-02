@@ -1,0 +1,15 @@
+Remember Steve's AI shortcut? Same assistant, same phone.
+
+These were the five pains. It graded itself, it could tap the wrong thing, it could spend money, it could guess, and it started over every day. Now give it Scout.
+
+Who says "passed"? Not the one that tapped. Scout judges every check, on a fresh screen.
+
+The right button? Scout reads the screen again. If it changed and there isn't exactly one match, it doesn't tap.
+
+Money? Scout refuses the money controls it knows, whatever the prompt says.
+
+Can't tell? "I don't know" is a recorded result.
+
+Tomorrow? Scout keeps the evidence, and the path can be saved and replayed, same steps.
+
+Your assistant walks. Scout makes it prove it. It still can't check what nobody wrote down.

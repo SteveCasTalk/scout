@@ -6,4 +6,4 @@ Before it touches anything, it checks: still the right app, exactly one matching
 
 Next, a simple question: did I get where I meant to? Tap More options, and "Who can watch" should appear. If it doesn't, the run ends Inconclusive. That's a broken path, not a broken app.
 
-Only then the real question: is the app doing what the ticket says? These checks are the only way a run can fail. Then it starts over on the new screen. Who chooses the moves? A saved path replays them, Jev picks them in unattended runs, and your coding agent picks them in driver mode.
+Only then the real question: is the app doing what the ticket says? It looks at the "during run" checks that are still open. A failed required check fails the run. A missed click doesn't. Then it starts over on the new screen. Who chooses the moves? A saved path replays them, Jev picks them in unattended runs, and your coding agent picks them in driver mode, and asks for each check.

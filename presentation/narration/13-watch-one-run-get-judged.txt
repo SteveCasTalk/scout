@@ -1,0 +1,9 @@
+Now watch Scout judge that same case.
+
+How does it know when to check? It doesn't guess. The first checkpoint is asked on the opening screen: still open. After Continue: still open. Then the password screen: satisfied, zero point nine seven, with step two as proof. Decided, so it isn't asked again. The password is typed by Scout's local runner, never by the model.
+
+Login. Profile. The other two checks wait for the last screen. Then the fox says "done." Hold that thought.
+
+Now the final checks run on the last screen. "Follower" is there. "Login or Register" is gone. All three required checkpoints are satisfied. Passed.
+
+Same case, an earlier run. The fox went Continue, Back, Continue, Back. Scout spotted the loop and stopped it. The final checks were never reached, so it isn't Failed. It's Inconclusive. A stuck fox is not a broken app.
