@@ -9,7 +9,7 @@ Save each audio file next to its text file with the same name and `.wav` or `.mp
 - `[beat]` marks where an animation fires. The voice box can ignore it; it is stripped from the `.txt` files.
   In the `.txt` files a beat becomes a paragraph break, so you get a natural pause.
 - Acronyms are already spelled out for speech ("M C P", "X C U I Test", "UI Automator 2"). If the voice box mispronounces "Appium" or "Jev", respell them as "APP-ee-um" and "Jev" (rhymes with "rev").
-- Total: about 1,750 words (1754), roughly 12 minutes of voice. With pauses for animations and the demo clip, the film should come to about 15 minutes.
+- Total: about 1,850 words (1836), roughly 12 minutes of voice. With pauses for animations and the demo clip, the film should come to about 15 minutes.
 
 ---
 
@@ -34,8 +34,8 @@ What if something explored the app for him? [beat] Something that taps around li
 ### 07 · How the fox sees
 Scout doesn't guess from pixels. [beat] It reads the screen the way the operating system describes it, through accessibility. [beat] On Android that comes through Appium and UI Automator 2. On iOS, through Appium and X C U I Test. [beat] Every button, label and text field comes back with its role and its text. So when Scout taps "Log in," it knows it is tapping "Log in." [beat] But the fox only knows what the app tells it. An icon with no name is just "Button", and the fox won't guess. So name your controls. Screen reader users will thank you, and so will the fox.
 
-### 08 · Observe, choose, act
-The fox works in a loop. [beat] Observe: read the current screen. [beat] Choose: a decision model called Jev picks one operation and one target from a numbered list. [beat] Act: Scout looks at the screen again, makes sure the target is still there, and only then taps. [beat] Then the loop starts over, until the goal is reached, or the fox knows it can't be. Who walks it? Jev, in saved and unattended runs. Your coding agent, in driver mode.
+### 08 · One screen, six moves
+The fox works one screen at a time, in six moves. [beat] It reads the screen fresh, then picks one action and one target. Here, Jev is ninety six percent sure: tap Create. [beat] Before it touches anything, it checks: still the right app, exactly one matching control, nothing that costs money. If not, it stops. Blocked. Then it acts, and lets the screen settle. [beat] Next, a simple question: did I get where I meant to? Tap More options, and "Who can watch" should appear. If it doesn't, the run ends Inconclusive. That's a broken path, not a broken app. [beat] Only then the real question: is the app doing what the ticket says? These checks are the only way a run can fail. Then it starts over on the new screen. Who chooses the moves? A saved path replays them, Jev picks them in unattended runs, and your coding agent picks them in driver mode.
 
 ### 09 · The fox has manners
 One more thing before we let it loose. The fox has manners. [beat] It will not tap buy, subscribe, transfer, or delete account. [beat] On test builds it accepts consent screens, unless you tell it not to. [beat] It stays inside your app and won't wander into another one. [beat] Testing should never cost real money.

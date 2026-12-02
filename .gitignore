@@ -15,3 +15,6 @@ dashboard/node_modules/
 dashboard/.next/
 dashboard/tsconfig.tsbuildinfo
 .DS_Store
+
+# Recorded demo videos and raw takes (large; kept local)
+presentation/assets/demo/

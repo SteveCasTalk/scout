@@ -338,26 +338,38 @@ body.film { cursor: none; }
 .s-sees .fox-peek { position: absolute; right: clamp(.5rem, 2vw, 2rem); bottom: clamp(.5rem, 3vh, 2rem); height: min(26vh, 220px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(3deg); }
 
 /* ===========================================
-   SLIDE 8 · OBSERVE → CHOOSE → ACT (loop + real Jev answer)
+   SLIDE 8 · ONE SCREEN, SIX MOVES (per-screen loop + real Jev answer)
    =========================================== */
-.s-loop .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; }
-.ring { position: relative; width: min(42vw, 70vh, 560px); aspect-ratio: 1; justify-self: center; }
-.ring-track { position: absolute; inset: 12%; border: var(--stroke) dashed var(--ink); border-radius: 50%; }
-.station { position: absolute; width: 38%; aspect-ratio: 1.6; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
-  background: #fff; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); border-radius: 1em; padding: .3em; }
-.station b { font-family: var(--font-display); font-weight: 400; font-size: var(--h2-size); line-height: 1; }
-.station small { font-size: var(--small-size); font-weight: 600; line-height: 1.2; }
-.station.on { background: #fff6dd; }
-.st-observe { top: 0; left: 31%; }
-.st-choose { bottom: 4%; right: 0; }
-.st-act { bottom: 4%; left: 0; }
-.ring { --r: calc(min(42vw, 70vh, 560px) * .38); }
-.runner { position: absolute; left: 50%; top: 50%; width: 17%; aspect-ratio: 1; height: auto; max-height: none; margin: -8.5% 0 0 -8.5%;
+.s-loop .slide-content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(1rem, 3.5vw, 3.5rem); align-items: center; }
+.s-loop .left { display: flex; flex-direction: column; gap: clamp(.4rem, 1.6vh, 1rem); min-width: 0; }
+.lane { position: relative; display: flex; flex-direction: column; gap: clamp(.3rem, 1.1vh, .7rem); padding-right: clamp(2.4rem, 4vw, 3.6rem); }
+.lp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7em; background: #fff;
+  border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: clamp(.25rem, .9vh, .5rem) .8em; }
+.lp .n { font-family: var(--font-display); font-size: var(--h3-size); width: 1.8em; height: 1.8em; display: grid; place-items: center;
+  border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); line-height: 1; }
+.lp b { font-family: var(--font-display); font-weight: 400; font-size: var(--h3-size); letter-spacing: .03em; line-height: 1; }
+.lp small { display: block; font-size: var(--small-size); font-weight: 600; line-height: 1.25; color: var(--ink-soft); }
+.lp code { font-family: var(--font-mono); font-size: var(--small-size); color: var(--ink); }
+.lp .vstamp { font-size: clamp(.7rem, 1.2vw, 1.05rem); }
+.lp.path { background: #e7f0fe; } .lp.path .n { background: var(--sky); color: #fff; }
+.lp.app { background: #fff0e2; } .lp.app .n { background: var(--fox); color: #fff; }
+.lane-back { position: absolute; right: .2em; top: 1.2em; bottom: 1.2em; width: clamp(1.4rem, 2.6vw, 2.4rem);
+  border: var(--stroke) dashed var(--ink); border-left: 0; border-radius: 0 1.2em 1.2em 0; }
+.lane-back::before { content: ''; position: absolute; top: -.55em; left: -.2em; border: .5em solid transparent; border-right-color: var(--ink); transform: translateX(-60%); }
+.lane .runner { position: absolute; right: -.4em; top: 82%; width: clamp(2.2rem, 4vw, 3.4rem); aspect-ratio: 1; height: auto; max-height: none;
   object-fit: cover; object-position: 50% 12%; border-radius: 50%; border: var(--stroke) solid var(--ink); background: #fff;
   box-shadow: 3px 3px 0 var(--ink); opacity: 0; transition: opacity .4s; z-index: 3; }
-.s-loop.loop-on .runner { opacity: 1; animation: orbit 3.6s linear infinite; }
-@keyframes orbit { from { transform: rotate(0deg) translateY(calc(-1 * var(--r))) rotate(0deg); } to { transform: rotate(360deg) translateY(calc(-1 * var(--r))) rotate(-360deg); } }
+.s-loop.loop-on .lane .runner { opacity: 1; animation: lane-run 3.2s var(--ease-out) infinite; }
+@keyframes lane-run { 0% { top: 82%; } 70%, 100% { top: -2%; } }
+.lane-again { align-self: flex-end; font-weight: 800; font-size: var(--small-size); margin-right: .4em; }
 .s-loop .right { display: flex; flex-direction: column; gap: clamp(.6rem, 2.4vh, 1.4rem); min-width: 0; }
+.two-q { padding: clamp(.6rem, 1.6vw, 1.1rem); display: flex; flex-direction: column; gap: .6em; }
+.two-q .q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2em .8em; align-items: center; border-left: .35em solid var(--sky); padding: .2em 0 .2em .7em; }
+.two-q .q.app { border-left-color: var(--fox); }
+.two-q .q b { font-size: var(--body-size); font-weight: 800; line-height: 1.25; }
+.two-q .q small { grid-column: 1 / -1; font-size: var(--small-size); font-weight: 600; color: var(--ink-soft); }
+.two-q .vstamp { font-size: clamp(.75rem, 1.3vw, 1.1rem); }
+.vstamp.c-block { color: #b07d00; } .vstamp.c-inc { color: #6b6b6b; } .vstamp.c-fail { color: var(--bug); }
 .jev { padding: clamp(.6rem, 1.6vw, 1.2rem); display: flex; flex-direction: column; gap: .45em; font-size: var(--body-size); }
 .jev-head { display: flex; justify-content: space-between; font-family: var(--font-display); font-size: var(--h3-size); letter-spacing: .03em; }
 .jev-head .mono { font-family: var(--font-mono); font-size: var(--small-size); align-self: center; color: var(--ink-soft); letter-spacing: 0; }
@@ -367,10 +379,6 @@ body.film { cursor: none; }
 .pbar i { height: .9em; border: 2px solid var(--ink); background: linear-gradient(90deg, var(--fox) var(--p), #fff var(--p)); }
 .pbar.dim { opacity: .6; }
 .pbar em { font-style: normal; font-weight: 700; text-align: right; }
-.act-steps { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; font-weight: 800; font-size: var(--body-size); }
-.act-steps span { border: 2px solid var(--ink); padding: .25em .6em; background: #fff; }
-.act-steps .go { background: var(--pass); color: #fff; }
-.loop-cap { font-size: var(--body-size); }
 
 /* ===========================================
    CASE CARDS + ONE CHECK, TWO PHONES (slide 15)
@@ -857,20 +865,31 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 08 · Observe, choose, act. Beats: observe / choose (real Jev answer) / act / loop + who walks
-       Jev numbers are from run runner-output/20261119-151055-012781 (Twomi, Android). -->
-  <section class="slide s-loop" data-id="08-observe-choose-act" data-beats="4" data-flags="4:loop-on" aria-label="Observe, choose, act">
+  <!-- 08 · One screen, six moves. Beats: read + choose (real Jev answer) / safety + act (Blocked exit) /
+       did I get there? (Inconclusive exit) / judge the ticket's checks (the only Failed) + loop + who walks.
+       Per-step order is scout_mobile/execution_runtime.py run_action (fresh observe, package check, locate one target,
+       dispatch, wait_text, assess_checkpoints) and driver.py for driver mode.
+       Jev numbers: run runner-output/20261119-151055-012781 (Twomi, Android). Step 5 example: CA-5298 case step_3
+       (More options → wait_text "Who can watch"). Step 6 example: CA-5935 check ai_pick_selected_by_default, run 20261202-020526-482505. -->
+  <section class="slide s-loop" data-id="08-observe-choose-act" data-beats="4" data-flags="4:loop-on" aria-label="One screen, six moves">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
-      <div class="ring">
-        <div class="ring-track"></div>
-        <div class="station st-observe" data-beat="1"><b>Observe</b><small>read the screen</small></div>
-        <div class="station st-choose" data-beat="2"><b>Choose</b><small>Jev picks one action + one target</small></div>
-        <div class="station st-act" data-beat="3"><b>Act</b><small>look again, then tap</small></div>
-        <img class="runner" src="assets/fox/highfive.png" alt="">
+      <div class="left">
+        <h2>One screen, <span class="hl">six moves.</span></h2>
+        <div class="lane">
+          <div class="lp" data-beat="1"><span class="n">1</span><span><b>Read</b><small>a fresh list of the screen's text and controls</small></span></div>
+          <div class="lp" data-beat="1"><span class="n">2</span><span><b>Choose</b><small>one action, one target</small></span></div>
+          <div class="lp" data-beat="2"><span class="n">3</span><span><b>Check</b><small>right app · exactly one match · no money</small></span><span class="vstamp c-block">Blocked</span></div>
+          <div class="lp" data-beat="2"><span class="n">4</span><span><b>Act</b><small>tap, then let the screen settle</small></span></div>
+          <div class="lp path" data-beat="3"><span class="n">5</span><span><b>Did I get there?</b><small><code>More options</code> → <code>"Who can watch"</code> appears</small></span><span class="vstamp c-inc">Inconclusive</span></div>
+          <div class="lp app" data-beat="4"><span class="n">6</span><span><b>Is the app right?</b><small>the ticket's checks, on this screen · <code>"AI pick" checked ✓</code></small></span><span class="vstamp c-fail">Failed</span></div>
+          <div class="lane-back" data-beat="4"></div>
+          <img class="runner" src="assets/fox/highfive.png" alt="">
+        </div>
+        <span class="lane-again" data-beat="4">↻ next screen, until the goal is reached</span>
       </div>
       <div class="right">
-        <div class="panel jev" data-beat="2">
+        <div class="panel jev" data-beat="1">
           <div class="jev-head"><span>Jev decision</span><span class="mono">392 ms · jev-1.14.0</span></div>
           <div class="jev-q">Which action?</div>
           <div class="pbar"><span>TAP</span><i style="--p:96%"></i><em>0.96</em></div>
@@ -879,9 +898,11 @@ body.film { cursor: none; }
           <div class="jev-q">Which target? <small>(14 numbered controls)</small></div>
           <div class="pbar"><span>[8] Create</span><i style="--p:100%"></i><em>1.00</em></div>
         </div>
-        <div class="act-steps" data-beat="3"><span>still there?</span>→<span>same control?</span>→<span class="go">tap</span></div>
-        <span class="caption loop-cap" data-beat="4">…and again, until the goal is reached, or the fox knows it can't be.</span>
-        <p class="walker" data-beat="4"><b>Who walks?</b> Jev, in saved and unattended runs. Your coding agent, in driver mode.</p>
+        <div class="panel two-q" data-beat="3">
+          <div class="q" data-beat="3"><b>Did I get where I meant to?</b><span class="vstamp c-inc">Inconclusive</span><small>no: a broken path, not a broken app</small></div>
+          <div class="q app" data-beat="4"><b>Is the app doing what the ticket says?</b><span class="vstamp c-fail">Failed</span><small>no: the only way a run can fail</small></div>
+        </div>
+        <p class="walker" data-beat="4"><b>Who chooses?</b> A saved path replays its steps. Jev chooses in unattended runs. Your coding agent chooses in driver mode.</p>
       </div>
     </div>
   </section>
