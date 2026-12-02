@@ -1,6 +1,6 @@
 # "Lazy Steve and the Fox" — Scout presentation storyboard (draft v1)
 
-**Talk:** Thursday · target ~28 min (23 talk + 5 Q&A) · 26 slides · audience: mobile devs + testers
+**Talk:** Thursday · target ~28 min (23 talk + 5 Q&A) · 25 slides · audience: mobile devs + testers
 **Tagline:** *Be lazy. Not careless.*
 **Through-line:** Steve doesn't become less lazy. He makes his laziness *safe* by letting a fox test the app for him.
 
@@ -41,7 +41,7 @@ One real case from ticket to verdict, then the rules, then the separate design c
 |---|---|---|---|
 | 12 | From ticket to checkpoints | The iOS sign-in acceptance criterion; three checkpoint stickers snap on; a "pick the method" panel; a mustard "who writes it" strip (title spans both columns) | Real iOS case: `password_step` (`classification`, `during_run`), `profile_signed_in` (`text_present` "Follower", `final`), `no_login_prompt` (`text_absent` "Login or Register", `final`), all required; observable only. The ticket says what, the author picks how: exact copy → `text_present`/`text_absent` (CA-5254 AC1 "Generate with prompt", AC9), on/off/picked → `control_state` (AC1 "Generate Video" checked, AC11), varying value → `text_matches`, description only → `classification` until seen. Imports start as `classification` (`build_checkpoints`), a device run swaps in exact checks, a design can draft them |
 | 13 | Watch one run get judged | A step timeline with one row per checkpoint (asked · still open → satisfied; finals wait for the last screen); Passed stamp; then the stuck run | Run `20261130-110453-708697`: password_step satisfied 0.97 at step 2, DONE at 5 (a claim), final checks at 6 → Passed (31 s). Run `20261130-110251-571787`: Continue ↔ Back loop stopped, finals not reached → Inconclusive, not Failed |
-| 14 | Who says "Passed"? | Left: two rule cards (the walker isn't the judge; literal vs judgment checks). Right: a flowchart, four questions top to bottom to five verdicts; punchline caption | Jev's "DONE" is a claim; `during_run` checkpoints are checked on the opening screen and after every step until decided, `final` on the last screen only (satisfied / violated / not_observable / not_reached); in driver mode nothing is checked automatically, Scout judges each `mobile_check` the agent calls. Literal checks use no model; a judgment must cite its proof step at ≥ 0.85 (0.92 step 12 → satisfied; 0.62 → `not_observable`). **Passed** = all required satisfied · **Failed** = any required violated (illustrative example, not a run) · **Blocked** = setup missing or a guard stopped the run · **Inconclusive** = anything else · **Execution error** = device/model problem. "I don't know is an answer. A fake pass is not." |
+| 14 | Who says "Passed"? | Left: two rule cards (the walker isn't the judge; literal vs judgment checks). Right: a flowchart, four questions top to bottom to five verdicts; punchline caption | Jev's "DONE" is a claim; the checkpoints are the referee (satisfied / violated / not_observable / not_reached). Literal checks use no model; a judgment must cite its proof step at ≥ 0.85 (0.92 step 12 → satisfied; 0.62 → `not_observable`). **Passed** = all required satisfied · **Failed** = any required violated (illustrative example, not a run) · **Blocked** = setup missing or a guard stopped the run · **Inconclusive** = anything else · **Execution error** = device/model problem. "I don't know is an answer. A fake pass is not." |
 | 15 | Does it look like the design? | The Claude Design prototype and the app screenshot side by side; five criteria tick in (one match, four deviations); a Deviation stamp lands next to the run's own Inconclusive stamp | Real comparison `65c055df7ac1` in run `20261201-094455-024842` (Android, Twomi UAT 1.20.0, creator promo card vs `Exclusive.dc.html` "V2 Creator promo card"). Criteria `same_screen`, `layout`, `copy`, `controls`, `visual_style`, each `match` / `deviation` / `not_comparable` with the element named. Judged by the host model; user content is ignored; recorded beside the run and never changes its status |
 
 ## Act 4 — How Steve and Tess use it (≈6 min, the core)
@@ -51,7 +51,7 @@ One real case from ticket to verdict, then the rules, then the separate design c
 | # | Slide | Visual / animation | What it says (precise) |
 |---|---|---|---|
 | 16 | Driver mode, the default | Left: Claude Code / Codex + scout-mcp chips, Steve's editor scene, his one sentence. Right: a driver transcript that grows per beat; "Never guesses" stamp | Scout is an MCP server (84 tools). Driver mode is the default: the agent drives, Scout keeps device, guards and evidence and runs no model. `mobile_session_start` → `mobile_snapshot` refs → `mobile_tap` by `@ref` → `STALE_REF` / `AMBIGUOUS_TARGET` fail closed → `mobile_check` (`control_state` "Save" enabled) judged by Scout → Passed (iOS session `20261130-163339-039628`). Unattended alternative: Jev drives via `run_mobile_test_from_prompt` |
-| 17 | Same assistant, with and without Scout | Three columns: the question, AI assistant alone, AI assistant + Scout; all the pains first (same order as slide 6), then one Scout answer per beat; punchline caption | By design, not a benchmark; "alone" = an assistant with plain ADB/Appium control and no extra harness. Who says Passed (Scout, literal checks use no model) · the right button (`STALE_REF` / `AMBIGUOUS_TARGET`) · money (`CONSEQUENTIAL_CONTROL`, `APP_BOUNDARY`) · can't tell (`not_observable` → Inconclusive) · tomorrow (evidence files, saved path replays the same steps). A check nobody wrote isn't checked |
+| 17 | Same assistant, with and without Scout | Two columns: the five pains recalled from slide 6, and one Scout answer per beat; punchline caption | By design, not a benchmark; "alone" = an assistant with plain ADB/Appium control and no extra harness. Who says Passed (Scout, literal checks use no model) · the right button (`STALE_REF` / `AMBIGUOUS_TARGET`) · money (`CONSEQUENTIAL_CONTROL`, `APP_BOUNDARY`) · can't tell (`not_observable` → Inconclusive) · tomorrow (evidence files, saved path replays the same steps). A check nobody wrote isn't checked |
 | 18 | Cases, suites and both phones | Left: Tess's case card with checkpoint stickers, then Tess going home. Right: the suite run streaming in; one check on two phones; the compare strip | Case `TC-5298-10` (two final, required checkpoints; rules from Act 3, max 12, ≥1 required). `run_test_suite` on `CA-5298 LIVE` (23 cases; also `CA-4797 Idol fanclub`, 79), real latest statuses. `TC-5298-09` "Save" enabled: Android saved case Passed, iOS driver session Passed (saved typed paths are Android-only); same dashboard and evidence. `compare_platform_runs` once a case is saved on both platforms |
 | 19 | Servers have bad days | The fox runs the same case through 3 doors: success / empty / error | Network sandbox (mitmproxy fixtures), scenario matrix with per-variant checkpoints |
 | 20 | They meet: dashboard | Steve and Tess high-five over the dashboard | Runs, per-step Jev decisions (probabilities, confidence, latency), evidence, human review; second opinions sit beside Scout's verdict and never overwrite it |
@@ -61,11 +61,10 @@ One real case from ticket to verdict, then the rules, then the separate design c
 
 | # | Slide | Visual / animation | What it says (precise) |
 |---|---|---|---|
-| 22 | From prompt to phone | Architecture diagram, left to right, one node per beat: your prompt → Scout → Appium → Android / iPhone; dashed return path and the dashboard last | Prompt in Claude Code or Codex over MCP → Scout (`scout-mcp` + runner: guards, checkpoints, evidence; Jev picks the move, or the host agent in driver mode, where Scout runs no model) → local Appium server → UiAutomator2 + ADB on Android, XCUITest + WebDriverAgent on iOS. Back: accessibility tree + screenshot; the verdict and evidence go to the dashboard |
-| 23 | Demo | Live: saved case on Android + driver session on iOS → dashboard. Pre-recorded MP4 fallback | Run from the real repo |
-| 24 | Friday 6 PM, again | Steve's Friday 6pm, redone: finishes → fox walks both phones → green, and the PR card with its evidence → "very good at attaching proof" → merge → he leaves on time | PR evidence from run `20261120-092551-972081`: `TC-5254-56` Passed, 3/3 checkpoints, 8 steps, 30.8 s, 7 screenshots, `result.json` / `trace.json` / `jev-output.json`, recording when switched on |
-| 25 | Start in 3 steps | Fox holding a 3-item checklist | `docs/onboarding.md` → Appium setup → add `scout-mcp` to your agent |
-| 26 | Ending | Steve asleep again, but the fox is on watch with the clipboard | **Be lazy. Not careless.** |
+| 22 | Demo | Live: saved case on Android + driver session on iOS → dashboard. Pre-recorded MP4 fallback | Run from the real repo |
+| 23 | Friday 6 PM, again | Steve's Friday 6pm, redone: finishes → fox walks both phones → green, and the PR card with its evidence → "very good at attaching proof" → merge → he leaves on time | PR evidence from run `20261120-092551-972081`: `TC-5254-56` Passed, 3/3 checkpoints, 8 steps, 30.8 s, 7 screenshots, `result.json` / `trace.json` / `jev-output.json`, recording when switched on |
+| 24 | Start in 3 steps | Fox holding a 3-item checklist | `docs/onboarding.md` → Appium setup → add `scout-mcp` to your agent |
+| 25 | Ending | Steve asleep again, but the fox is on watch with the clipboard | **Be lazy. Not careless.** |
 
 ---
 
@@ -85,7 +84,7 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
   - **Live mode:** presenter advances with arrow keys / clicker; each slide's animations play as "beats" on click.
   - **Film mode:** `?autoplay` plays every slide on a timeline synced to a per-slide narration script + voice track (TTS), then recorded to MP4.
 - **Language:** English.
-- **Demo:** live on real Android + iOS, with a pre-recorded MP4 fallback embedded in slide 23.
+- **Demo:** live on real Android + iOS, with a pre-recorded MP4 fallback embedded in slide 22.
 - **Art style:** **comic / manga** (bold ink lines, screentone, light color wash). Reference sheet: `assets/style-test/steve-comic.png`. Every later asset is generated with this sheet attached.
 
 - **Narration:** you generate the audio with your own voice box from `NARRATION.md` / `narration/*.txt`. Save each audio file next to its text file with the same name.
@@ -126,8 +125,8 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
 - **iOS demo device:** your physical iPhone 14 Pro Max ("PhucNK", paired, Developer Mode), with Twomi UAT `com.twomi.app.uat` 1.20.0 built locally from the accessibility branch.
 
 ## Deck status (2026-12-01)
-- `index.html` contains all 26 slides (restructured from 29 so each idea is introduced once; slide 22 “From prompt to phone” added 2026-12-01; slide 6 “The AI shortcut”, slide 8 “AI is the brain, Scout is the body” and slide 17 “Same assistant, with and without Scout” added 2026-12-02). Every slide's beat count matches its `narration/*.txt`, and each was checked at 1280×720 and 1024×768 with every beat revealed.
-- Merges: slide 12 = old 11 + 12 · slide 14 = old 10 + 14 + 15 · slide 16 = old 17 + 18 · slide 18 = old 20 + 21 + 9 · slide 24 = old 19 + 27. "The fox has manners" moved from Act 5 to slide 11.
+- `index.html` contains all 25 slides (restructured from 29 so each idea is introduced once; “From prompt to phone” (added 2026-12-01) was merged into slide 8 on 2026-12-02; slide 6 “The AI shortcut”, slide 8 “AI is the brain, Scout is the body” and slide 17 “Same assistant, with and without Scout” added 2026-12-02). Every slide's beat count matches its `narration/*.txt`, and each was checked at 1280×720 and 1024×768 with every beat revealed.
+- Merges: slide 12 = old 11 + 12 · slide 14 = old 10 + 14 + 15 · slide 16 = old 17 + 18 · slide 18 = old 20 + 21 + 9 · slide 23 = old 19 + 27. "The fox has manners" moved from Act 5 to slide 11.
 - Real data used:
   - slide 9: Twomi Android accessibility labels
   - slide 10: Jev decision from run `20261119-151055-012781`
@@ -139,8 +138,8 @@ Workflow: generate the Steve character sheet first, approve it, then pass it as 
   - slide 18: saved case `TC-5298-10`, suites `CA-5298 LIVE` / `CA-4797 Idol fanclub`, `TC-5298-09` on Android plus the iOS driver session
   - slide 20: dashboard screenshot and counts
   - slide 21: the CA-5254 + Winter Memories pipeline breakdown
-  - slide 23: Twomi 1.20.0 on the demo phones
-  - slide 24: passed run `20261120-092551-972081` as the PR's evidence
+  - slide 22: Twomi 1.20.0 on the demo phones
+  - slide 23: passed run `20261120-092551-972081` as the PR's evidence
 - Still to add: `assets/demo/fallback.mp4` (the recorded demo run). Optional: regenerate `assets/scenes/friday-again.png`, whose wall clock reads about 12:00 rather than 6:00.
 
 ## Still open

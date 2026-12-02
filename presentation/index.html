@@ -324,7 +324,7 @@ body.film { cursor: none; }
 .s-idea .chips { display: flex; gap: .6em; }
 
 /* ===========================================
-   DIAGRAMS (slides 8, 14, 22): inline SVG in the deck's own ink, fonts and hard shadows.
+   DIAGRAMS (slides 8 and 14): inline SVG in the deck's own ink, fonts and hard shadows.
    Layout rules from github.com/cathrynlavery/diagram-design (MIT): orthogonal connectors, one or two focal nodes, masked labels.
    =========================================== */
 .dg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -406,12 +406,6 @@ body.film { cursor: none; }
 @keyframes lane-run { 0% { top: 82%; } 70%, 100% { top: -2%; } }
 .lane-again { align-self: flex-end; font-weight: 800; font-size: var(--small-size); margin-right: .4em; }
 .s-loop .right { display: flex; flex-direction: column; gap: clamp(.6rem, 2.4vh, 1.4rem); min-width: 0; }
-.two-q { padding: clamp(.6rem, 1.6vw, 1.1rem); display: flex; flex-direction: column; gap: .6em; }
-.two-q .q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2em .8em; align-items: center; border-left: .35em solid var(--sky); padding: .2em 0 .2em .7em; }
-.two-q .q.app { border-left-color: var(--fox); }
-.two-q .q b { font-size: var(--body-size); font-weight: 800; line-height: 1.25; }
-.two-q .q small { grid-column: 1 / -1; font-size: var(--small-size); font-weight: 600; color: var(--ink-soft); }
-.two-q .vstamp { font-size: clamp(.75rem, 1.3vw, 1.1rem); }
 .vstamp.c-block { color: #b07d00; } .vstamp.c-inc { color: #6b6b6b; } .vstamp.c-fail { color: var(--bug); }
 .jev { padding: clamp(.6rem, 1.6vw, 1.2rem); display: flex; flex-direction: column; gap: .45em; font-size: var(--body-size); }
 .jev-head { display: flex; justify-content: space-between; font-family: var(--font-display); font-size: var(--h3-size); letter-spacing: .03em; }
@@ -460,7 +454,7 @@ body.film { cursor: none; }
 .tx-source { font-size: clamp(.55rem, 1vw, .8rem); color: var(--ink-soft); }
 .never { align-self: flex-end; margin-top: .2em; background: var(--paper); }
 
-/* --- PR card (slide 24) --- */
+/* --- PR card (slide 23) --- */
 .pr { padding: 0; width: 100%; }
 .pr-head { font-weight: 800; font-size: var(--h3-size); padding: .6em .9em; border-bottom: var(--stroke) solid var(--ink); display: flex; gap: .6em; align-items: center; }
 .pr-state { font-family: var(--font-mono); font-size: var(--small-size); background: var(--pass); color: #fff; padding: .2em .6em; border-radius: 999px; }
@@ -693,7 +687,7 @@ body.film { cursor: none; }
 .beside.on .vstamp { animation: slam .45s var(--ease-pop) both; }
 
 /* ===========================================
-   MERGED SLIDES: who walks (10), who says Passed (14), driver mode (16), cases + both phones (18), Friday again (24)
+   MERGED SLIDES: who walks (10), who says Passed (14), driver mode (16), cases + both phones (18), Friday again (23)
    =========================================== */
 .walker { font-size: var(--small-size); font-weight: 600; line-height: 1.35; background: #fff; border: 2px solid var(--ink); padding: .4em .8em; box-shadow: 3px 3px 0 var(--ink); }
 
@@ -734,21 +728,16 @@ body.film { cursor: none; }
    SLIDE 17 · AI ASSISTANT, WITH AND WITHOUT SCOUT
    =========================================== */
 .s-alone .slide-content { display: flex; flex-direction: column; gap: clamp(.5rem, 2vh, 1.2rem); }
-.vs { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(.3rem, 1vh, .6rem) clamp(.5rem, 1.4vw, 1.2rem); align-items: stretch; }
+.vs { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: clamp(.3rem, 1vh, .6rem) clamp(.5rem, 1.4vw, 1.2rem); align-items: stretch; }
 .vs-head { font-family: var(--font-display); font-size: var(--h3-size); letter-spacing: .03em; }
-.vs-q { font-size: var(--body-size); font-weight: 800; line-height: 1.25; align-self: center; }
+.vs-q { font-size: var(--h3-size); font-weight: 800; line-height: 1.25; align-self: center; }
+.vs-q::before { content: "✗ "; color: var(--bug); }
 .vs-cell { font-size: var(--body-size); line-height: 1.3; padding: .45em .7em; border: 2px dashed var(--ink-soft); background: rgba(255,253,247,.7); display: flex; flex-direction: column; justify-content: center; }
 .vs-cell.scout { border: 2px solid var(--ink); background: #fff0e2; box-shadow: 3px 3px 0 var(--ink); font-weight: 700; }
 .vs-cell small { font-family: var(--font-mono); font-size: var(--small-size); font-weight: 500; color: var(--ink-soft); }
 .s-alone .foot { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; }
 .s-alone .foot small { font-size: var(--small-size); font-weight: 600; color: var(--ink-soft); }
 
-/* ===========================================
-   SLIDE 22 · FROM PROMPT TO PHONE: the block flow, top to bottom: prompt → Scout → Appium → Android / iOS
-   Facts: README.md (Appium/UiAutomator2 on Android, Appium/XCUITest on macOS for iOS, ADB for Android discovery),
-   docs/mcp.md (scout-mcp, driver mode), docs/appium-trial.md (local Appium server, started on demand).
-   =========================================== */
-.s-flow .slide-content { display: flex; flex-direction: column; gap: clamp(.8rem, 3.4vh, 2.2rem); }
 .flow { display: flex; flex-direction: column; align-items: stretch; }
 </style>
 </head>
@@ -757,7 +746,7 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 1 · WORKS ON MY PHONE ============ -->
 
-  <!-- Arrowheads shared by the diagrams (slides 8, 14, 22) -->
+  <!-- Arrowheads shared by the diagrams (slides 8 and 14) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
         <defs>
           <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1b1a17"/></marker>
@@ -903,19 +892,19 @@ body.film { cursor: none; }
       <h2>AI is the brain. <span class="hl">Scout is the body.</span></h2>
       <svg class="dg" viewBox="0 0 1200 428" role="img" aria-labelledby="brain-title brain-desc">
         <title id="brain-title">AI is the brain, Scout is the body</title>
-        <desc id="brain-desc">The AI sends the next move through Scout's hands to the phone; the screen comes back through Scout's eyes. Scout also has reflexes and memory.</desc>
+        <desc id="brain-desc">The AI sends the next move through Scout's hands to the phone; the screen comes back through Scout's eyes, both through Appium. Scout also has reflexes and memory.</desc>
         <path class="ln" data-beat="4" d="M268 212H384"/><path class="ln" data-beat="4" d="M860 212H964"/>
         <path class="ln back" data-beat="3" d="M392 132H276"/><path class="ln back" data-beat="3" d="M972 132H868"/>
-        <g data-beat="4"><rect class="mask" x="288" y="182" width="84" height="20"/><text class="lb mid" x="330" y="197">NEXT MOVE</text></g><g data-beat="4"><rect class="mask" x="888" y="182" width="52" height="20"/><text class="lb mid" x="914" y="197">TOUCH</text></g><g data-beat="3"><rect class="mask" x="276" y="102" width="108" height="20"/><text class="lb mid" x="330" y="117">WHAT IT SEES</text></g><g data-beat="3"><rect class="mask" x="884" y="102" width="60" height="20"/><text class="lb mid" x="914" y="117">SCREEN</text></g>
+        <g data-beat="4"><rect class="mask" x="288" y="182" width="84" height="20"/><text class="lb mid" x="330" y="197">NEXT MOVE</text></g><g data-beat="4"><rect class="mask" x="868" y="182" width="92" height="20"/><text class="lb mid" x="914" y="197">VIA APPIUM</text></g><g data-beat="3"><rect class="mask" x="276" y="102" width="108" height="20"/><text class="lb mid" x="330" y="117">WHAT IT SEES</text></g><g data-beat="3"><rect class="mask" x="884" y="102" width="60" height="20"/><text class="lb mid" x="914" y="117">SCREEN</text></g>
         <g data-beat="1"><rect class="box brainy" x="8" y="64" width="260" height="216"/><text class="mid" x="138" y="124" style="font-size:52px">🧠</text>
           <text class="nm mid" x="138" y="166">AI · the brain</text><text class="mid" x="138" y="198">Understands the goal.</text><text class="mid" x="138" y="222">Picks the next move.</text><text class="sb mid" x="138" y="258">Claude Code · Codex · Jev</text></g>
         <g data-beat="2"><rect class="box focal" x="392" y="8" width="468" height="408"/><image href="assets/fox/front.png" x="412" y="16" width="48" height="68"/><text class="nm" x="472" y="62">Scout · the body</text></g>
         <g data-beat="2"><rect class="box" x="972" y="64" width="220" height="216"/><text class="mid" x="1082" y="130" style="font-size:52px">📱</text><text class="nm mid" x="1082" y="176">The phone</text>
-          <rect class="row droid" x="996" y="196" width="172" height="30"/><text class="sb mid" x="1082" y="216">Android</text><rect class="row apple" x="996" y="234" width="172" height="30"/><text class="sb mid" x="1082" y="254">iPhone</text></g>
+          <rect class="row droid" x="984" y="196" width="196" height="30"/><text class="sb mid" x="1082" y="216">Android · UiAutomator2</text><rect class="row apple" x="984" y="234" width="196" height="30"/><text class="sb mid" x="1082" y="254">iPhone · XCUITest</text></g>
         <g data-beat="3"><rect class="row" x="412" y="100" width="428" height="64"/><text class="nm" x="428" y="141" style="font-size:23px">Eyes</text><text x="544" y="138">Reads the text and controls</text></g>
         <g data-beat="4"><rect class="row" x="412" y="180" width="428" height="64"/><text class="nm" x="428" y="221" style="font-size:23px">Hands</text><text x="544" y="218">Taps, types and swipes</text></g>
         <g data-beat="5"><rect class="row" x="412" y="260" width="428" height="64"/><text class="nm" x="428" y="301" style="font-size:23px">Reflexes</text><text x="544" y="287">Pulls back from money, other apps</text><text x="544" y="309">and controls that changed</text></g>
-        <g data-beat="6"><rect class="row" x="412" y="340" width="428" height="64"/><text class="nm" x="428" y="381" style="font-size:23px">Memory</text><text x="544" y="367">Keeps screenshots, trace, result.</text><text x="544" y="389">Saved path = muscle memory</text></g>
+        <g data-beat="6"><rect class="row" x="412" y="340" width="428" height="64"/><text class="nm" x="428" y="381" style="font-size:23px">Memory</text><text x="544" y="367">Evidence lands in the dashboard.</text><text x="544" y="389">Saved path = muscle memory</text></g>
       </svg>
       <span class="caption" data-beat="7">The brain decides where to go. The body brings back proof.</span>
     </div>
@@ -974,8 +963,8 @@ body.film { cursor: none; }
           <div class="lp" data-beat="1"><span class="n">2</span><span><b>Choose</b><small>one action, one target</small></span></div>
           <div class="lp" data-beat="2"><span class="n">3</span><span><b>Check</b><small>right app · exactly one match · no money</small></span><span class="vstamp c-block">Blocked</span></div>
           <div class="lp" data-beat="2"><span class="n">4</span><span><b>Act</b><small>tap, then let the screen settle</small></span></div>
-          <div class="lp path" data-beat="3"><span class="n">5</span><span><b>Did I get there?</b><small><code>More options</code> → <code>"Who can watch"</code> appears</small></span><span class="vstamp c-inc">Inconclusive</span></div>
-          <div class="lp app" data-beat="4"><span class="n">6</span><span><b>Is the app right?</b><small>the <code>during_run</code> checks still open · <code>"AI pick" checked ✓</code></small></span><span class="vstamp c-fail">Failed</span></div>
+          <div class="lp path" data-beat="3"><span class="n">5</span><span><b>Did I get there?</b><small><code>More options</code> → <code>"Who can watch"</code> appears. If not: a broken path, not a broken app</small></span><span class="vstamp c-inc">Inconclusive</span></div>
+          <div class="lp app" data-beat="4"><span class="n">6</span><span><b>Is the app right?</b><small>the <code>during_run</code> checks still open. A failed required one fails the run</small></span><span class="vstamp c-fail">Failed</span></div>
           <div class="lane-back" data-beat="4"></div>
           <img class="runner" src="assets/fox/highfive.png" alt="">
         </div>
@@ -990,10 +979,6 @@ body.film { cursor: none; }
           <div class="pbar dim"><span>SWIPE_DOWN</span><i style="--p:2%"></i><em>0.02</em></div>
           <div class="jev-q">Which target? <small>(14 numbered controls)</small></div>
           <div class="pbar"><span>[8] Create</span><i style="--p:100%"></i><em>1.00</em></div>
-        </div>
-        <div class="panel two-q" data-beat="3">
-          <div class="q" data-beat="3"><b>Did I get where I meant to?</b><span class="vstamp c-inc">Inconclusive</span><small>no: a broken path, not a broken app</small></div>
-          <div class="q app" data-beat="4"><b>Is the app doing what the ticket says?</b><span class="vstamp c-fail">Failed</span><small>no: a required check fails a run, a missed click doesn't</small></div>
         </div>
         <p class="walker" data-beat="4"><b>Who chooses?</b> A saved path replays its steps. Jev chooses in unattended runs. Your coding agent chooses in driver mode, and asks for each check.</p>
       </div>
@@ -1117,9 +1102,8 @@ body.film { cursor: none; }
         <div class="panel judge" data-beat="1">
           <div class="judge-head">The walker isn't the judge</div>
           <div class="claim"><span>Jev walks, then says</span><span class="bubble">"DONE!"</span><span class="stamp">a claim, not a verdict</span></div>
-          <div>The <b>checkpoints</b> are the referee. <b class="mono">during_run</b>: opening screen and every step, until decided. <b class="mono">final</b>: last screen only.</div>
+          <div>The <b>checkpoints</b> are the referee. Each one ends as:</div>
           <div class="mono methods">satisfied · violated · not_observable · not_reached</div>
-          <div class="ex">Your coding agent drives? No automatic checks: Scout judges each <span class="mono">mobile_check</span> it calls, on a fresh screen.</div>
         </div>
         <div class="panel judge" data-beat="2">
           <div class="judge-head">Two kinds of check</div>
@@ -1224,33 +1208,28 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 17 · Same assistant, with and without Scout. Beats: all the pains (from slide 6) / who judges / right button / money / can't tell / tomorrow / punchline
+  <!-- 17 · Same assistant, with and without Scout. Beats: who judges (pains recalled from slide 6) / right button / money / can't tell / tomorrow / punchline
        By-design comparison, not a benchmark: the left column is an assistant given plain device control (ADB or Appium) and no
        extra harness. Scout side: scout_mobile/driver.py (refs, guards, mobile_check), docs/mcp.md "Driver mode", and typed paths
        with finish="verify" (execution_contract.py), which replay recorded actions with no model choosing taps. -->
-  <section class="slide s-alone" data-id="17-same-assistant-with-scout" data-beats="7" aria-label="Same assistant, with and without Scout">
+  <section class="slide s-alone" data-id="17-same-assistant-with-scout" data-beats="6" aria-label="Same assistant, with and without Scout">
     <span class="act-tag path-dev">Act 4 · Steve's path (Dev)</span>
     <div class="slide-content">
       <h2>Same assistant. <span class="hl">Now with proof.</span></h2>
       <div class="vs">
-        <div></div><div class="vs-head" data-beat="1">AI assistant alone</div><div class="vs-head" data-beat="2">AI assistant + Scout</div>
-        <div class="vs-q" data-beat="1">Who says "Passed"?</div>
-        <div class="vs-cell" data-beat="1">The same assistant that did the tapping</div>
-        <div class="vs-cell scout" data-beat="2">Scout, on a fresh screen, check by check<small>mobile_check · literal checks use no model</small></div>
-        <div class="vs-q" data-beat="1">Is that the right button?</div>
-        <div class="vs-cell" data-beat="1">It decides from its last look at the screen</div>
-        <div class="vs-cell scout" data-beat="3">Re-reads first. Screen changed? One exact match, or no tap<small>STALE_REF · AMBIGUOUS_TARGET</small></div>
-        <div class="vs-q" data-beat="1">Could it buy something?</div>
-        <div class="vs-cell" data-beat="1">Depends on the prompt and its judgment</div>
-        <div class="vs-cell scout" data-beat="4">Known money controls are refused, whatever the prompt says<small>CONSEQUENTIAL_CONTROL · APP_BOUNDARY</small></div>
-        <div class="vs-q" data-beat="1">What if it can't tell?</div>
-        <div class="vs-cell" data-beat="1">It may still give you an answer</div>
-        <div class="vs-cell scout" data-beat="5">"I don't know" is a recorded result<small>not_observable → Inconclusive</small></div>
-        <div class="vs-q" data-beat="1">Can I trust it tomorrow?</div>
-        <div class="vs-cell" data-beat="1">A chat reply; next time it explores again</div>
-        <div class="vs-cell scout" data-beat="6">Saved evidence, and a path that replays the same steps<small>result.json · trace.json · screenshots · saved case</small></div>
+        <div class="vs-head">The five pains</div><div class="vs-head">With Scout</div>
+        <div class="vs-q">It grades its own work</div>
+        <div class="vs-cell scout" data-beat="1">Scout judges, on a fresh screen<small>mobile_check</small></div>
+        <div class="vs-q">It can tap the wrong thing</div>
+        <div class="vs-cell scout" data-beat="2">Re-reads first. Screen changed? One exact match, or no tap<small>STALE_REF · AMBIGUOUS_TARGET</small></div>
+        <div class="vs-q">It might spend money</div>
+        <div class="vs-cell scout" data-beat="3">Known money controls are refused, whatever the prompt says<small>CONSEQUENTIAL_CONTROL</small></div>
+        <div class="vs-q">It can guess</div>
+        <div class="vs-cell scout" data-beat="4">"I don't know" is a recorded result<small>not_observable → Inconclusive</small></div>
+        <div class="vs-q">It starts over tomorrow</div>
+        <div class="vs-cell scout" data-beat="5">A saved path replays the same steps<small>saved case</small></div>
       </div>
-      <div class="foot" data-beat="7"><span class="caption">Your assistant walks. Scout makes it prove it.</span><small>By design, not a benchmark. Either way, a check nobody wrote isn't checked.</small></div>
+      <div class="foot" data-beat="6"><span class="caption">Your assistant walks. Scout makes it prove it.</span><small>By design, not a benchmark. A check nobody wrote still isn't checked.</small></div>
     </div>
   </section>
 
@@ -1382,33 +1361,8 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 5 · PROOF ============ -->
 
-  <!-- 22 · From prompt to phone. Beats: your prompt / Scout / Appium / the phones / what comes back
-       The block flow of one run: prompt → Scout (MCP server + runner) → Appium (UiAutomator2 / XCUITest) → Android / iPhone. -->
-  <section class="slide s-flow" data-id="22-from-prompt-to-phone" data-beats="5" aria-label="From prompt to phone">
-    <span class="act-tag act5">Act 5 · Watch the fox work</span>
-    <div class="slide-content">
-      <h2>From prompt <span class="hl">to phone.</span></h2>
-      <svg class="dg" viewBox="0 0 1200 400" role="img" aria-labelledby="flow-title flow-desc">
-        <title id="flow-title">From prompt to phone</title>
-        <desc id="flow-desc">A prompt goes over MCP to Scout, through Appium to an Android phone or iPhone; the screen comes back, and the verdict goes to the dashboard.</desc>
-        <path class="ln" data-beat="2" d="M228 124H328"/><path class="ln" data-beat="3" d="M612 124H712"/>
-        <path class="ln both" data-beat="4" d="M900 108H932Q940 108 940 100V76Q940 68 948 68H976"/><path class="ln both" data-beat="4" d="M900 172H932Q940 172 940 180V204Q940 212 948 212H976"/>
-        <path class="ln back" data-beat="5" d="M716 180H616"/><path class="ln" data-beat="5" d="M472 264V316"/>
-        <g data-beat="2"><rect class="mask" x="262" y="94" width="36" height="20"/><text class="lb mid" x="280" y="109">MCP</text></g><g data-beat="3"><rect class="mask" x="630" y="94" width="68" height="20"/><text class="lb mid" x="664" y="109">ACTIONS</text></g><g data-beat="5"><rect class="mask" x="634" y="150" width="60" height="20"/><text class="lb mid" x="664" y="165">SCREEN</text></g><g data-beat="5"><rect class="mask" x="490" y="280" width="68" height="20"/><text class="lb mid" x="524" y="295">VERDICT</text></g>
-        <g data-beat="1"><rect class="box brainy" x="8" y="56" width="220" height="136"/><text class="nm mid" x="118" y="96">Your prompt</text><text class="mid" x="118" y="128">“Test sign-in on</text><text class="mid" x="118" y="150">both phones.”</text><text class="sb mid" x="118" y="178">Claude Code · Codex</text></g>
-        <g data-beat="2"><rect class="box focal" x="332" y="8" width="280" height="256"/><image href="assets/fox/front.png" x="348" y="18" width="44" height="62"/><text class="nm" x="404" y="60">Scout</text>
-          <text x="352" y="112">Guards every tap</text><text x="352" y="140">Checks the checkpoints</text><text x="352" y="168">Keeps the evidence</text><text x="352" y="196">Next move: Jev, or your agent</text><text class="sb" x="352" y="240">scout-mcp · runner</text></g>
-        <g data-beat="3"><rect class="box" x="716" y="64" width="184" height="152"/><text class="nm mid" x="808" y="104">Appium</text><text class="mid" x="808" y="136">Reads, taps,</text><text class="mid" x="808" y="158">types, swipes</text><text class="sb mid" x="808" y="194">local server</text></g>
-        <g data-beat="4"><rect class="box droid" x="980" y="20" width="212" height="96"/><text class="nm mid" x="1086" y="62">Android</text><text class="sb mid" x="1086" y="92">UiAutomator2 · ADB</text></g>
-        <g data-beat="4"><rect class="box apple" x="980" y="164" width="212" height="96"/><text class="nm mid" x="1086" y="206">iPhone</text><text class="sb mid" x="1086" y="236">XCUITest · WDA</text></g>
-        <g data-beat="5"><rect class="box" x="332" y="320" width="280" height="72"/><text class="nm mid" x="472" y="352">Dashboard</text><text class="sb mid" x="472" y="378">verdict and evidence</text></g>
-        <g data-beat="5"><text class="sb" x="640" y="352">Back comes an accessibility tree</text><text class="sb" x="640" y="374">and a screenshot.</text></g>
-      </svg>
-    </div>
-  </section>
-
-  <!-- 23 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
-  <section class="slide s-demo" data-id="23-demo" data-beats="1" aria-label="Demo">
+  <!-- 22 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
+  <section class="slide s-demo" data-id="22-demo" data-beats="1" aria-label="Demo">
     <span class="act-tag act5">Act 5 · Watch the fox work</span>
     <div class="slide-content">
       <h2 class="demo-title">Live <span class="hl">demo</span></h2>
@@ -1421,11 +1375,11 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 24 · Friday 6 PM, again. Beats: finishes / fox walks both / green + the PR's evidence / proof / merge / home
+  <!-- 23 · Friday 6 PM, again. Beats: finishes / fox walks both / green + the PR's evidence / proof / merge / home
        Merged from old 19 (Dev path: self-test before the PR) into old 27 (Friday 6 PM, again).
        PR evidence numbers are from the real run runner-output/20261120-092551-972081 (Samsung SM-S906E, 1.20.0-UAT):
        TC-5254-56 Passed, 3 / 3 checkpoints ("generating" seen, no error text ×2), 8 steps, 30.8 s, 7 screenshots. -->
-  <section class="slide s-again" data-id="24-friday-6-p-m-again" data-beats="6" aria-label="Friday 6 PM, again">
+  <section class="slide s-again" data-id="23-friday-6-p-m-again" data-beats="6" aria-label="Friday 6 PM, again">
     <span class="act-tag act5">Act 5 · Friday, again</span>
     <div class="slide-content">
       <div class="left">
@@ -1455,8 +1409,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 25 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
-  <section class="slide s-start" data-id="25-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
+  <!-- 24 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
+  <section class="slide s-start" data-id="24-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
     <span class="act-tag act5">Act 5 · Your own fox</span>
     <div class="slide-content">
       <h2>Want your own fox? <span class="hl">Three steps.</span></h2>
@@ -1469,8 +1423,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 26 · Ending. Beats: still asleep / someone on watch / tagline -->
-  <section class="slide s-end" data-id="26-ending" data-beats="3" aria-label="Ending">
+  <!-- 25 · Ending. Beats: still asleep / someone on watch / tagline -->
+  <section class="slide s-end" data-id="25-ending" data-beats="3" aria-label="Ending">
     <div class="art"><img src="assets/scenes/ending.png" alt="Steve asleep at his desk while the fox keeps watch over two green phones"
          onerror="this.onerror=null; this.src='assets/fox/onwatch.png'; this.parentElement.classList.add('fallback');"></div>
     <div class="end-block">

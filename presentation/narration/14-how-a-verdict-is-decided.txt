@@ -1,6 +1,6 @@
 So who says "Passed"? Not the fox that walks.
 
-Remember that "done"? It's a claim, not a verdict. The checkpoints are the referee. "During run" checks are asked on the opening screen and after every step, until they're decided. "Final" checks get only the last screen. When your coding agent drives, nothing is checked automatically: Scout judges each check the agent asks for.
+Remember that "done"? It's a claim, not a verdict. The checkpoints are the referee.
 
 Literal checks use no model. A judgment must point to the step that proves it, with at least eighty five percent confidence, or it's "not observable." The fox doesn't round up.
 

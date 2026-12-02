@@ -2,7 +2,7 @@ Here is the simplest way to think about it.
 
 The AI is the brain. It understands the goal and picks the next move.
 
-But a brain needs a body. Scout is that body, and it reaches out to the phone.
+But a brain needs a body. Scout is that body. It reaches the phone through Appium, Android or iPhone.
 
 It has eyes: it reads the screen's text and controls.
 
@@ -10,6 +10,6 @@ It has hands: it taps, types and swipes.
 
 It has reflexes: it pulls back from money, from other apps, and from controls that changed.
 
-And it has memory: screenshots, a trace, a result. A saved path is muscle memory. No brain picks the taps.
+And it has memory: the evidence lands in the dashboard. A saved path is muscle memory. No brain picks the taps.
 
 The brain decides where to go. The body brings back proof.
