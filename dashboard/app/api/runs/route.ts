@@ -6,7 +6,7 @@ export async function GET(request: Request) { try {
     const { db, owner } = await context(request);
     // Open pages poll this small marker instead of downloading every trace.
     if (new URL(request.url).searchParams.has('version')) {
-        const row = await db.prepare('SELECT (SELECT COUNT(*) FROM runs WHERE owner=?1) AS runs,(SELECT MAX(created) FROM runs WHERE owner=?1) AS run,(SELECT COUNT(*) FROM evidence WHERE owner=?1) AS evidence,(SELECT COUNT(*) FROM test_cases WHERE owner=?1) AS cases,(SELECT MAX(updated) FROM test_cases WHERE owner=?1) AS edited').bind(owner).first();
+        const row = await db.prepare('SELECT (SELECT COUNT(*) FROM runs WHERE owner=?1) AS runs,(SELECT MAX(created) FROM runs WHERE owner=?1) AS run,(SELECT COUNT(*) FROM evidence WHERE owner=?1) AS evidence,(SELECT COUNT(*) FROM test_cases WHERE owner=?1) AS cases,(SELECT MAX(updated) FROM test_cases WHERE owner=?1) AS edited,(SELECT COUNT(*) FROM review_notes WHERE owner=?1) AS notes,(SELECT MAX(updated) FROM review_notes WHERE owner=?1) AS noted').bind(owner).first();
         return Response.json({ version: JSON.stringify(row) });
     }
     const { results } = await db.prepare('SELECT id,workspace_id,case_id,external_run_id,snapshot,status,build,device,device_info_json,app_logs,notes,source,trace_json,created FROM runs WHERE owner=? ORDER BY created DESC').bind(owner).all();

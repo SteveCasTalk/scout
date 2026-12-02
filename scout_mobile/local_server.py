@@ -129,6 +129,9 @@ class Handler(BaseHTTPRequestHandler):
                         continue
                     if not isinstance(result, dict) or not str(result.get("case_id", "")).startswith(("prompt-", "driver-")):
                         continue
+                    # Filed on the saved cases it covered (sync_run_result retries that), not as a case of its own.
+                    if result.get("covered_cases") and not result.get("checkpoints"):
+                        continue
                     artifacts = [p.name for p in evidence_inventory(folder)]
                     runs.append({"run_id": folder.name, "result": result, "artifacts": artifacts})
             page = runs[:50]

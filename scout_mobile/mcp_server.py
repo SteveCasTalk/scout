@@ -815,6 +815,28 @@ def _library_dashboard():
         return _LIBRARY_CLIENTS[url]
 
 
+def _covered_cases(case_ids: list[str], platform: str, package: str) -> list[dict[str, Any]]:
+    """Pin the saved cases a driver session will record results for."""
+    saved = {case['id']: case for case in _library_dashboard().request('/api/cases')}
+    covers = []
+    for case_id in dict.fromkeys(case_ids):
+        case = saved.get(case_id)
+        if case is None:raise ValueError(f'No saved case has ID {case_id}.')
+        if case['platform'] != platform or (case['app_id'] and case['app_id'] != package):
+            raise ValueError(f"{case['title']} is for {case['platform']} {case['app_id']}, not this session's app.")
+        if not case['checkpoints']:raise ValueError(f"{case['title']} has no checkpoints to check.")
+        execution = case.get('execution') or {}
+        if case.get('sandbox') or execution.get('temporal_assertions') or execution.get('media_assertions'):
+            raise ValueError(f"{case['title']} needs network fixtures or timed or media assertions, which a driver session does not provide.")
+        conditions = case.get('starting_conditions') or {}
+        covers.append({'id': case['id'], 'workspace_id': case['workspace_id'], 'revision': case['revision'], 'title': case['title'],
+                       'platform': platform, 'package': package,
+                       'checkpoints': [{key: item[key] for key in ('id', 'expected', 'scope', 'required', 'method', 'state') if item.get(key) is not None}
+                                       for item in case['checkpoints']],
+                       'has_starting_conditions': any(value not in (None, '', [], {}, False, 'any') for value in conditions.values())})
+    return covers
+
+
 def _prompt_account(email: str, password: str) -> dict:
     """The bridge removes this before it fingerprints or saves the start request."""
     email, password = validate_prompt_account(email, password)
@@ -1120,6 +1142,46 @@ def add_review_note(workspace_id: str, target_type: Literal['case', 'run'], targ
         body = '[Assistant analysis]\n' + body
     return _library_dashboard().request('/api/notes', {
         'workspace_id': workspace_id, 'target_type': target_type, 'target_id': target_id, 'body': body})
+
+
+@mcp.tool()
+def record_session_on_case(workspace_id: str, case_id: str, run_id: str, checks: dict[str, str]) -> dict[str, Any]:
+    """Record a finished driver session on a saved case it tested, so the case shows a result instead of Not run.
+
+    checks maps the case's checkpoint IDs to the IDs of the session's own checks, e.g. {"highlight": "card_opens"}. Use the
+    driver session's run_id on this computer. Scout's verdicts from that session count only where the session checked exactly
+    what the case's current revision asks (same method, text and state). Anything else is recorded as not reached, so a case
+    edited after the session cannot pass from old evidence. text_absent cannot be confirmed afterwards. Never map a check that
+    was made on another case's screen. For new work, pass case_ids to mobile_session_start instead.
+    """
+    from .dashboard_client import record_session_on_case as record
+    client = _library_dashboard()
+    result = _read_run_json(_run_directory(run_id), 'result.json', {})
+    case = _covered_cases([case_id], str(result.get('platform') or ''), str(result.get('package') or ''))[0]
+    if case['workspace_id'] != workspace_id:
+        raise ValueError('That case is not in this workspace.')
+    return record(client, run_id, case, checks)
+
+
+NOT_RUN_REASONS = {'needs_live_event': 'needs a live event', 'unlabelled_control': 'a control has no label Scout can use',
+                   'needs_account_or_data': 'needs an account or test data', 'needs_device': 'needs a device that is not available',
+                   'blocked_by_bug': 'blocked by a known bug', 'needs_rerun': 'needs a re-run after a change', 'other': ''}
+
+
+@mcp.tool()
+def record_not_run_reason(workspace_id: str, case_id: str,
+                          reason: Literal['needs_live_event', 'unlabelled_control', 'needs_account_or_data', 'needs_device', 'blocked_by_bug', 'needs_rerun', 'other'],
+                          explanation: str) -> dict[str, Any]:
+    """Say why a saved case has not been run, in one or two plain sentences. The dashboard shows it beside Not run until
+    the case gets a run. It is a labeled assistant note and never changes a verdict. If you already tested the case in a
+    driver session, use record_session_on_case instead of explaining it away.
+    """
+    explanation = explanation.strip()
+    if not 1 <= len(explanation) <= 1000:
+        raise ValueError('explanation must be 1–1000 characters.')
+    label = NOT_RUN_REASONS[reason]
+    return _library_dashboard().request('/api/notes', {'workspace_id': workspace_id, 'target_type': 'case', 'target_id': case_id,
+                                                      'body': '[Assistant analysis]\nNot run: ' + (f'{label}. ' if label else '') + explanation})
 
 
 @mcp.tool()
@@ -1687,7 +1749,8 @@ def run_android_test(case_file: str, package: str | None = None, serial: str | N
 def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'Android', serial: str | None = None,
                          title: str = '', launch: bool = True, allow_consent: bool = True, allowed_packages: list[str] | None = None,
                          project: str = 'General', ticket_key: str = '', account: str = '', test_email: str = '', test_password: str = '',
-                         reply_detail: Literal['full', 'changes'] = 'full', adb: str | None = None) -> dict[str, Any]:
+                         reply_detail: Literal['full', 'changes'] = 'full', adb: str | None = None,
+                         case_ids: list[str] | None = None) -> dict[str, Any]:
     """Start a driver-mode session, the default way to explore and verify on a device: you choose every action,
     Scout runs no model and judges each mobile_check. Holds the device lease until
     mobile_session_end (or 15 idle minutes), so no other Scout run can use the device meanwhile.
@@ -1708,6 +1771,9 @@ def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'An
     mobile_type credential=email|password. Never pass credentials as mobile_type text.
     reply_detail='changes' makes action replies list only what changed since the last snapshot (added, changed and
     removed controls, new and gone text); unchanged controls keep their earlier refs. mobile_snapshot stays complete.
+    case_ids names up to 6 saved cases this session covers (current revision, same platform and app). Check their own
+    checkpoints with mobile_check(case_id=..., id=<checkpoint id>); ending the session records a result on each case, which
+    passes only when every required checkpoint was checked and satisfied.
     On an Android permission dialog, mobile_tap accepts its deny-style button; granting needs allow_consent (on by default).
     """
     load_local_env()
@@ -1717,8 +1783,12 @@ def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'An
     except ValueError as exc:
         return {'version': 1, 'ok': False, 'command': 'session_start', 'error': {'code': 'DEVICE_NOT_FOUND', 'message': str(exc), 'suggestion': 'List devices and pass serial explicitly.', 'disposition': {'delivery': 'not_delivered', 'retry': 'never'}}}
     from . import driver
+    try:
+        covers = _covered_cases(case_ids, platform, (package or '').strip()) if case_ids else None
+    except ValueError as exc:
+        return driver.DriverError('INVALID_ARGS', str(exc)[:500], 'Read the cases with get_test_case, or start without case_ids.', retry='never').envelope('session_start')
     return driver.start(platform, (package or '').strip(), device_serial, adb_path, title, allow_consent, launch, allowed_packages, project, ticket_key, account,
-                        test_email, test_password, reply_detail)
+                        test_email, test_password, reply_detail, covers)
 
 
 @mcp.tool()
@@ -1793,10 +1863,10 @@ def mobile_wait(session_id: str, text: str | None = None, absent_text: str | Non
 
 
 @mcp.tool()
-def mobile_check(session_id: str, id: str, method: Literal['text_present', 'text_absent', 'text_matches', 'control_state', 'time_label'],
+def mobile_check(session_id: str, id: str, method: Literal['text_present', 'text_absent', 'text_matches', 'control_state', 'time_label'] | None = None,
                  expected: str = '', state: Literal['enabled', 'disabled', 'checked', 'unchecked'] | None = None, required: bool = True,
                  context_text: str = '', timeout_ms: int = 0, poll_ms: int = 250, near_text: str = '', since: str = '',
-                 rules: list[dict[str, Any]] | None = None, tolerance_s: int = 2) -> dict[str, Any]:
+                 rules: list[dict[str, Any]] | None = None, tolerance_s: int = 2, case_id: str = '') -> dict[str, Any]:
     """Have Scout judge one condition on a fresh screen and record it as a checkpoint: satisfied, violated or
     not_observable. No model is used.
     - text_present / text_absent: case-insensitive substring of the screen text (control labels are not screen text).
@@ -1810,10 +1880,12 @@ def mobile_check(session_id: str, id: str, method: Literal['text_present', 'text
     context_text must be on screen or the verdict is not_observable (absence on the wrong screen is never a failure).
     near_text limits a text check to the text items next to it, so a label is matched to its own row.
     timeout_ms polls until the condition holds. Re-checking the same id records a new attempt; the latest verdict
-    counts. A session with checks ends Passed, Failed or Inconclusive from its required checks (at most 12)."""
+    counts. A session with checks ends Passed, Failed or Inconclusive from its required checks (at most 12).
+    case_id (one of the session's case_ids) checks that saved case's checkpoint `id` as the case defines it: leave method,
+    expected and state out. text_absent then needs context_text. The verdict counts for that case only."""
     from . import driver
-    return driver.call(session_id, 'check', 'check', id, method, expected, state, required, context_text, timeout_ms, poll_ms,
-                       near_text, since, rules, tolerance_s)
+    return driver.call(session_id, 'check', 'check', id, method or '', expected, state, required, context_text, timeout_ms, poll_ms,
+                       near_text, since, rules, tolerance_s, case_id)
 
 
 @mcp.tool()
@@ -1821,7 +1893,7 @@ def mobile_batch(session_id: str, steps: list[dict[str, Any]], until_text: str |
     """Run up to 20 steps in one call. Each step is {"op": ...} with that tool's arguments: tap/clear (ref, or an
     exact label, or a resource id), long_press (a target or text, optional hold_ms), type (+ text or credential,
     optional keep_keyboard), swipe (direction, optional target or text inside the area), back,
-    wait (text or absent_text, timeout_ms), check (check_id, method, expected, state, context_text, timeout_ms),
+    wait (text or absent_text, timeout_ms), check (check_id, method, expected, state, context_text, timeout_ms, case_id),
     find (query), snapshot. Every step is guarded and recorded like a single call. The batch stops at the first
     failure (ok false; error.details lists the results so far) or as soon as `until_text` is on screen. Only the final
     screen is returned. A label or id target is resolved on the screen as it is when that step runs and must match

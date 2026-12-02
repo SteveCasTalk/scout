@@ -100,6 +100,7 @@ export default function Dashboard() {
     useEffect(() => { void load(); }, [load]);
     // Runs are saved by Scout as they end; pick them up without a manual refresh.
     const savedVersion = useRef('');
+    const [savedTick, setSavedTick] = useState(0);
     useEffect(() => {
         let active = true, checking = false;
         const check = async () => {
@@ -109,7 +110,7 @@ export default function Dashboard() {
                 const { version } = await api<{ version: string }>('/api/runs?version=1');
                 if (active && version !== savedVersion.current) {
                     const [c, r, e] = await Promise.all([api<TestCase[]>('/api/cases'), api<Run[]>('/api/runs'), api<Evidence[]>('/api/evidence')]);
-                    if (active) { savedVersion.current = version; casesRef.current = c; setCases(c); setRuns(r); setEvidence(e); }
+                    if (active) { savedVersion.current = version; casesRef.current = c; setCases(c); setRuns(r); setEvidence(e); setSavedTick(tick => tick + 1); }
                 }
             } catch { /* The next check retries; Refresh reports errors. */ }
             finally { checking = false; }
@@ -121,7 +122,7 @@ export default function Dashboard() {
     }, []);
     useEffect(() => { if (!selectedWorkspaceId) return; let active = true; void api<CheckpointReview[]>(`/api/checkpoint-reviews?workspace=${encodeURIComponent(selectedWorkspaceId)}`).then(items => { if (active) setCheckpointReviews(items); }).catch(error => { if (active) toast.error(`Could not load checkpoint reviews: ${(error as Error).message}`); }); return () => { active = false; }; }, [selectedWorkspaceId]);
     async function saveCheckpointReview(item: CheckpointResult, decision: 'accept' | 'dispute', explanation: string) { if (!selectedRun) throw new Error('Open a saved run to review its checkpoint.'); const review = await api<CheckpointReview>('/api/checkpoint-reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ run_id: selectedRun.id, checkpoint_id: item.id, decision, explanation }) }); setCheckpointReviews(old => [review, ...old]); toast.success('Checkpoint review saved'); }
-    useEffect(() => { if (!selectedWorkspaceId) return; let active = true; void api<ReviewNote[]>(`/api/notes?workspace=${encodeURIComponent(selectedWorkspaceId)}`).then(items => { if (active) setReviewNotes(items); }).catch(error => { if (active) toast.error(`Could not load notes: ${(error as Error).message}`); }); return () => { active = false; }; }, [selectedWorkspaceId]);
+    useEffect(() => { if (!selectedWorkspaceId) return; let active = true; void api<ReviewNote[]>(`/api/notes?workspace=${encodeURIComponent(selectedWorkspaceId)}`).then(items => { if (active) setReviewNotes(items); }).catch(error => { if (active) toast.error(`Could not load notes: ${(error as Error).message}`); }); return () => { active = false; }; }, [selectedWorkspaceId, savedTick]);
     async function createNote(type: 'case' | 'run', id: string, body: string) { const note = await api<ReviewNote>('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target_type: type, target_id: id, body }) }); setReviewNotes(old => [note, ...old]); }
     async function updateNote(note: ReviewNote, body: string) { const saved = await api<Pick<ReviewNote, 'id' | 'body' | 'updated'>>('/api/notes', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: note.id, body }) }); setReviewNotes(old => old.map(item => item.id === saved.id ? { ...item, ...saved } : item)); }
     async function deleteNote(note: ReviewNote) { await api('/api/notes', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: note.id }) }); setReviewNotes(old => old.filter(item => item.id !== note.id)); }
@@ -511,7 +512,7 @@ export default function Dashboard() {
          designOutcome={designByRun[selectedRun.id]}
          backLabel={view === 'Canvas' ? 'Back to canvas' : 'Back to test cases'}
          onBack={() => setSelectedRun(null)}
-         canRunAgain={selectedRun.source !== 'Driver session' && !!caseOfRun(selectedRun)}
+         canRunAgain={!!caseOfRun(selectedRun) && (selectedRun.source !== 'Driver session' || caseOfRun(selectedRun)?.suite !== 'Driver sessions')}
          running={runningCaseId === selectedRun.case_id}
          runDisabled={!localRunnerReady || !!runningCaseId || saving}
          onRunAgain={() => { const current = caseOfRun(selectedRun); if (current) void runOnDashboard(current); }}

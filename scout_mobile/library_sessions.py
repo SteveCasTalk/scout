@@ -139,6 +139,22 @@ class Sessions:
             raise
         return self.snapshot(session_id)
 
+    def explain_skipped(self,session,cases,client):
+        """Note on each skipped case that has never run why this suite did not reach it. Never fails the session."""
+        if session['kind']=='matrix' or not session.get('skipped_case_ids'):return
+        last=session['outcomes'][-1] if session['outcomes'] else {}
+        title=next((c['title'] for c in cases if c['id']==last.get('case_id')),'')
+        why={'starting_conditions_blocked':'was blocked','runner_error':'had a runner error','sync_failed':'could not be saved'}.get(session.get('stop_reason'),'did not pass')
+        cause=('the suite was stopped' if session['status']=='stopped' else 'the suite ended with an error' if session['status']=='error'
+               else f'the suite stopped because "{title}" {why}')
+        for case in cases:
+            if case['id'] not in session['skipped_case_ids']:continue
+            try:
+                if client.library(action='history',workspace=session['workspace_id'],case_id=case['id'],kind='runs',limit=1)['items']:continue
+                client.request('/api/notes',{'workspace_id':session['workspace_id'],'target_type':'case','target_id':case['id'],
+                                            'body':f'[Scout]\nNot run: {cause} before reaching this case.'})
+            except (OSError,ValueError,KeyError,TypeError,AttributeError):continue
+
     def worker(self,session,cases,client,mode,limit,consent,run_lock):
         try:
             self.publish_matrix(session,client)
@@ -202,6 +218,7 @@ class Sessions:
                                skipped_entry_ids=[c.get('matrix',{}).get('variant_id',c['id']) for c in cases if c.get('matrix',{}).get('variant_id',c['id']) not in completed])
                 self.persist(session)
         finally:
+            self.explain_skipped(session,cases,client)
             try:
                 self.publish_matrix(session,client)
                 with self.lock:self.persist(session)

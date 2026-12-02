@@ -452,6 +452,63 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(ended['typed_path']['checkpoints'][0]['method'], 'text_present')
         self.assertEqual(ended['checks'][0]['verdict'], 'satisfied')
 
+    CASE = '22222222-2222-4222-8222-222222222222'
+
+    def cover(self, *checkpoints, **extra):
+        return {'id': self.CASE, 'workspace_id': 'w', 'revision': 3, 'title': 'TC06', 'checkpoints': list(checkpoints), **extra}
+
+    @staticmethod
+    def point(identity, expected, method='text_present', required=True, **extra):
+        return {'id': identity, 'expected': expected, 'scope': 'during_run', 'required': required, 'method': method, **extra}
+
+    def covered(self, session):
+        ended = driver.end(session)['data']
+        saved = json.loads((self.root / 'runner-output' / ended['run_id'] / 'result.json').read_text())
+        return ended, saved
+
+    def test_covered_case_passes_only_on_all_its_required_checkpoints(self):
+        for checked, status in ((['a'], 'Inconclusive'), (['a', 'b'], 'Passed')):
+            reply, _ = self.start(screen(button('Save'), text='Highlight · Live'),
+                                  covers=[self.cover(self.point('a', 'Highlight'), self.point('b', 'Live'), self.point('c', 'Gone', required=False))])
+            session = reply['data']['session_id']
+            for identity in checked:
+                self.assertEqual(driver.call(session, 'check', 'check', identity, '', case_id=self.CASE)['data']['verdict'], 'satisfied')
+            ended, saved = self.covered(session)
+            self.assertEqual((ended['covered_cases'][0]['status'], ended['status']), (status, status))
+            case = saved['covered_cases'][0]
+            self.assertEqual((case['revision'], case['status'], len(case['checkpoint_results'])), (3, status, 3))
+            self.assertEqual(saved['checkpoints'], [])
+
+    def test_covered_case_fails_on_a_violated_checkpoint(self):
+        reply, _ = self.start(screen(button('Save'), text='Live'), covers=[self.cover(self.point('a', 'Highlight'))])
+        session = reply['data']['session_id']
+        driver.call(session, 'check', 'check', 'a', '', case_id=self.CASE)
+        self.assertEqual(self.covered(session)[0]['covered_cases'][0]['status'], 'Failed')
+
+    def test_covered_case_checks_cannot_be_loosened_or_borrowed(self):
+        reply, _ = self.start(screen(button('Save'), text='Highlight'), covers=[self.cover(
+            self.point('a', 'Highlight'), self.point('ai', 'Looks right', 'classification'), self.point('gone', 'Old', 'text_absent'))])
+        session = reply['data']['session_id']
+        def code(*args, **kwargs):return driver.call(session, 'check', 'check', *args, **kwargs)['error']['code']
+        self.assertEqual(code('a', 'text_present', 'High', case_id=self.CASE), 'INVALID_ARGS')
+        self.assertEqual(code('a', '', case_id='other'), 'INVALID_ARGS')
+        self.assertEqual(code('missing', '', case_id=self.CASE), 'INVALID_ARGS')
+        self.assertEqual(code('ai', '', case_id=self.CASE), 'UNSUPPORTED_ACTION')
+        self.assertEqual(code('gone', '', case_id=self.CASE), 'INVALID_ARGS')
+        self.assertTrue(driver.call(session, 'check', 'check', 'gone', '', case_id=self.CASE, context_text='Highlight')['ok'])
+        # The session's own check of the same text does not count for the case.
+        self.assertTrue(driver.call(session, 'check', 'check', 'a', 'text_present', 'Highlight')['ok'])
+        ended, saved = self.covered(session)
+        self.assertEqual(ended['covered_cases'][0]['status'], 'Inconclusive')
+        verdicts = {item['id']: item['verdict'] for item in saved['covered_cases'][0]['checkpoint_results']}
+        self.assertEqual(verdicts, {'a': 'not_reached', 'ai': 'not_reached', 'gone': 'satisfied'})
+
+    def test_covered_case_without_checks_gets_no_result(self):
+        reply, _ = self.start(screen(button('Save')), covers=[self.cover(self.point('a', 'Highlight'))])
+        ended, saved = self.covered(reply['data']['session_id'])
+        self.assertIn('Not recorded', ended['covered_cases'][0]['status'])
+        self.assertNotIn('covered_cases', saved)
+
     def test_violated_required_check_fails_the_session(self):
         reply, fake = self.start(screen(button('Elsa'), text='Elsa · 2026-11-27 · Scout timestamp test'))
         session = reply['data']['session_id']

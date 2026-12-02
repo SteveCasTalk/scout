@@ -96,6 +96,104 @@ class SyncLocalRunTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Choose a workspace'):
             dashboard_client.sync_local_run(FakeDashboard(('One', 'Two')), 'run1')
 
+    def covered(self, case_id, status='Passed'):
+        return {'case_id': case_id, 'workspace_id': WORKSPACE, 'revision': 3, 'title': 'TC06', 'status': status, 'notes': 'n',
+                'checkpoint_results': [{'id': 'a', 'verdict': 'satisfied'}]}
+
+    def test_covered_cases_get_their_own_run_instead_of_a_session_case(self):
+        other = '33333333-3333-4333-8333-333333333333'
+        self.write(covered_cases=[self.covered(CASE), self.covered(other, 'Failed')],
+                   steps=[{'step': 0, 'operation': 'CHECK', 'case_id': CASE}, {'step': 1, 'operation': 'CHECK', 'case_id': other}])
+        client = FakeDashboard()
+        reply = dashboard_client.sync_local_run(client, 'run1')
+        self.assertEqual(client.cases, [])
+        self.assertEqual([(run['caseId'], run['revision'], run['status']) for run in client.runs.values()], [(CASE, 3, 'Passed'), (other, 3, 'Failed')])
+        first = client.runs['run1-' + CASE[:8] + '-v3']
+        self.assertEqual([step['operation'] for step in first['trace']], ['CHECK', 'VERIFY_CHECKPOINTS'])
+        self.assertEqual(first['trace'][-1]['checkpoint_results'][0]['id'], 'a')
+        self.assertEqual(len(reply['covered_cases']), 2)
+
+    def test_a_case_edited_during_the_session_is_reported_and_others_still_save(self):
+        self.write(covered_cases=[self.covered(CASE), self.covered('33333333-3333-4333-8333-333333333333')])
+        client = FakeDashboard()
+        original = client.request
+        def request(path, packet=None, **kwargs):
+            if path == '/api/runs' and packet['caseId'] == CASE:raise ValueError('The test changed.')
+            return original(path, packet, **kwargs)
+        client.request = request
+        rows = dashboard_client.sync_local_run(client, 'run1')['covered_cases']
+        self.assertIn('The test changed', rows[0]['sync_error'])
+        self.assertIn('dashboard_run_id', rows[1])
+
+    def test_cases_a_session_cannot_cover_are_refused(self):
+        case = {'id': CASE, 'workspace_id': WORKSPACE, 'revision': 1, 'title': 'TC', 'platform': 'Android', 'app_id': 'com.example',
+                'checkpoints': [{'id': 'a', 'expected': 'x', 'scope': 'final', 'required': True, 'method': 'text_present'}],
+                'starting_conditions': {'login_state': 'any', 'required_data': []}, 'sandbox': None, 'execution': None}
+        for change, message in (({}, ''), ({'platform': 'iOS'}, 'not this session'), ({'checkpoints': []}, 'no checkpoints'), ({'sandbox': {'id': 's'}}, 'fixtures'),
+                                ({'execution': {'temporal_assertions': [{}]}}, 'timed')):
+            with mock.patch.object(mcp_server, '_library_dashboard', return_value=mock.Mock(request=mock.Mock(return_value=[{**case, **change}]))):
+                if message:
+                    with self.assertRaisesRegex(ValueError, message):mcp_server._covered_cases([CASE], 'Android', 'com.example')
+                else:
+                    covers = mcp_server._covered_cases([CASE], 'Android', 'com.example')
+                    self.assertEqual((covers[0]['revision'], covers[0]['has_starting_conditions']), (1, False))
+
+    def saved_case(self, *points, **extra):
+        return {'id': CASE, 'workspace_id': WORKSPACE, 'revision': 4, 'title': 'TC06', 'platform': 'Android', 'package': 'com.example',
+                'checkpoints': [{'scope': 'during_run', 'required': True, **point} for point in points], **extra}
+
+    def session(self, **extra):
+        check = lambda identity, expected, method='text_present', verdict='satisfied', **more: {
+            'id': identity, 'expected': expected, 'method': method, 'verdict': verdict, 'confidence': 1.0, 'reason': 'r', 'evidence_steps': [1], 'observed': '', **more}
+        self.write(checkpoint_results=[check('opens', 'Highlight'), check('bad', 'Live', verdict='violated'), check('gone', 'Old', 'text_absent')], **extra)
+
+    def record(self, case, checks):
+        client = FakeDashboard()
+        return dashboard_client.record_session_on_case(client, 'run1', case, checks), client
+
+    def test_finished_session_passes_a_case_only_on_matching_checks(self):
+        self.session()
+        a = {'id': 'a', 'expected': 'Highlight', 'method': 'text_present'}
+        reply, client = self.record(self.saved_case(a), {'a': 'opens'})
+        self.assertEqual((reply['status'], client.runs['run1-' + CASE[:8] + '-v4']['status']), ('Passed', 'Passed'))
+        # A checkpoint added after the session keeps the case from passing on old evidence.
+        added = {'id': 'send', 'expected': 'Send', 'method': 'control_state', 'state': 'enabled'}
+        self.assertEqual(self.record(self.saved_case(a, added), {'a': 'opens'})[0]['status'], 'Inconclusive')
+        # Absence cannot be confirmed afterwards.
+        gone = {'id': 'gone', 'expected': 'Old', 'method': 'text_absent'}
+        self.assertEqual(self.record(self.saved_case(a, gone), {'a': 'opens', 'gone': 'gone'})[0]['status'], 'Inconclusive')
+
+    def test_finished_session_keeps_a_violation_and_refuses_mismatches(self):
+        self.session()
+        self.assertEqual(self.record(self.saved_case({'id': 'a', 'expected': 'Live', 'method': 'text_present'}), {'a': 'bad'})[0]['status'], 'Failed')
+        for case, checks, message in (
+                (self.saved_case({'id': 'a', 'expected': 'Other', 'method': 'text_present'}), {'a': 'opens'}, 'something different'),
+                (self.saved_case({'id': 'a', 'expected': 'Highlight', 'method': 'text_present'}), {'a': 'nope'}, 'Unknown'),
+                (self.saved_case({'id': 'a', 'expected': 'Highlight', 'method': 'text_present'}, package='com.other'), {'a': 'opens'}, 'different platform')):
+            with self.assertRaisesRegex(ValueError, message):self.record(case, checks)
+
+    def test_only_driver_sessions_can_be_recorded(self):
+        self.session(case_id='prompt-1')
+        with self.assertRaisesRegex(ValueError, 'driver session'):
+            self.record(self.saved_case({'id': 'a', 'expected': 'Highlight', 'method': 'text_present'}), {'a': 'opens'})
+
+    def test_not_run_reason_is_a_labeled_note(self):
+        client = mock.Mock()
+        with mock.patch.object(mcp_server, '_library_dashboard', return_value=client):
+            mcp_server.record_not_run_reason(WORKSPACE, CASE, 'needs_live_event', 'Nobody was on air.')
+            with self.assertRaises(ValueError):mcp_server.record_not_run_reason(WORKSPACE, CASE, 'other', '  ')
+        self.assertEqual(client.request.call_args.args[1]['body'], '[Assistant analysis]\nNot run: needs a live event. Nobody was on air.')
+
+    def test_suite_explains_skipped_cases_that_never_ran(self):
+        from scout_mobile.library_sessions import SESSIONS
+        client = mock.Mock()
+        client.library.side_effect = [{'items': []}, {'items': [{'id': 'r'}]}]
+        session = {'kind': 'regression', 'status': 'completed', 'stop_reason': 'starting_conditions_blocked', 'workspace_id': WORKSPACE,
+                   'skipped_case_ids': ['b', 'c'], 'outcomes': [{'case_id': 'a'}]}
+        SESSIONS.explain_skipped(session, [{'id': 'a', 'title': 'TC01'}, {'id': 'b', 'title': 'TC02'}, {'id': 'c', 'title': 'TC03'}], client)
+        self.assertEqual(client.request.call_count, 1)
+        self.assertEqual(client.request.call_args.args[1]['body'], '[Scout]\nNot run: the suite stopped because "TC01" was blocked before reaching this case.')
+
     def test_failure_is_reported_not_raised(self):
         with mock.patch.object(mcp_server, '_library_dashboard', side_effect=ValueError('Local dashboard unavailable.')):
             self.assertIn('Local dashboard unavailable', mcp_server._sync_finished('run1')['sync_error'])

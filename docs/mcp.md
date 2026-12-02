@@ -279,7 +279,7 @@ snapshot-and-ref design of agent-desktop.
 
 | Tool | What it does |
 |---|---|
-| `mobile_session_start` | Takes the device lease, launches the app, and returns the first snapshot. Parameters: `package`, `platform`, `serial`, `allowed_packages`, `allow_consent` (default `true`). |
+| `mobile_session_start` | Takes the device lease, launches the app, and returns the first snapshot. Parameters: `package`, `platform`, `serial`, `allowed_packages`, `allow_consent` (default `true`), `case_ids`. |
 | `mobile_snapshot` / `mobile_find` | Observes the screen. Controls come back with refs such as `@s1a2b3c4d5:e3`, plus page text and the foreground app. `include_bounds=true` adds bounds and class. |
 | `mobile_tap`, `mobile_type`, `mobile_clear`, `mobile_swipe`, `mobile_back` | Performs one action, waits for the screen to settle, and returns the settled screen as a new snapshot. |
 | `mobile_long_press` | Presses and holds a control (`ref`) or a unique piece of visible text (`text`, exact match) for `hold_ms` (300–2000, default 800), for actions that open on a long press, such as a comment's Edit/Delete sheet. The tap guards apply, and text that appears more than once is refused with `AMBIGUOUS_TARGET`. The draft turns it into a typed `LONG_PRESS` step (capability `long_press`): a ref becomes the control's resource ID or label, and text replays on that exact text at a point clear of nearby controls. |
@@ -372,6 +372,30 @@ dashboard shows like any run's checkpoints. A session without checks stays `expl
 typed-path draft includes the checks as checkpoints, except `time_label` (it depends on when the item was
 created; use `text_matches` for the format in a replay). In `result.json` a `time_label` check is recorded
 as a `text_present` checkpoint for the label it expected, with `accepted_labels` and `since`.
+
+**Covering saved cases.** A saved case that cannot run as a script (a control without a label, a live show) can be
+tested by hand and still get its own result. Pass its ID in `case_ids` (up to 6) to `mobile_session_start`, then
+check its checkpoints with `mobile_check(case_id=..., id=<checkpoint id>)`. Ending the session records one
+"Driver session" run on each case that was checked.
+- Scout takes the method, text and state from the case, pinned at its current revision. A check that differs is refused,
+  and a verdict counts only for the case it names.
+- The case passes only when every required checkpoint was checked and satisfied. A violated one makes it Failed;
+  anything unchecked makes it Inconclusive.
+- A `text_absent` checkpoint needs `context_text`. A `classification` checkpoint cannot be checked, so a case that
+  requires one cannot pass this way. `final` checkpoints are judged when you check them: check them at the end of the
+  case's path.
+- The case's starting conditions are not checked, and the run's notes say so. Cases with network fixtures or timed or
+  media assertions are refused. If a case is edited during the session, its result is not saved.
+
+**Recording a finished session.** `record_session_on_case(workspace_id, case_id, run_id, checks)` gives a saved case the
+result of a driver session that already tested it. `checks` maps the case's checkpoint IDs to the session's check IDs.
+Scout's verdict counts only where the session checked exactly what the case's current revision asks (same method, text
+and state); everything else is not reached. So a case edited after the session cannot pass from old evidence.
+`text_absent` cannot be confirmed afterwards, and a session recorded on another computer cannot be used.
+
+**Why a case has not run.** `record_not_run_reason(workspace_id, case_id, reason, explanation)` leaves a labeled note that
+the dashboard shows beside Not run until the case gets a run. When a suite stops early, Scout leaves the reason on each
+skipped case that has never run.
 
 **Batches.** `mobile_batch` takes up to 20 steps, each `{"op": ...}` with that tool's arguments
 (`tap`, `type`, `clear`, `swipe`, `back`, `wait`, `check`, `find`, `snapshot`). A step can name its

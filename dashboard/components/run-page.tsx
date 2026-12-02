@@ -23,7 +23,7 @@ const bytes = (n: number) => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 102
 const ACCEPT = 'image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/x-wav,text/plain,application/json';
 const isImport = (run: Run) => ['Scout import', 'Jev import'].includes(run.source);
 const SOURCE_EYEBROW = (run: Run) => run.source === 'Prompt run' ? 'Prompt run' : run.source === 'Driver session' ? 'Driver session' : isImport(run) ? 'Scout runner import' : 'Manually recorded';
-const SOURCE_DETAIL = (run: Run) => run.source === 'Prompt run' ? 'Prompt-driven MCP run' : run.source === 'Driver session' ? 'Host-driven driver session (exploration, no verdict)' : isImport(run) ? 'Scout mobile runner import' : 'Manual report';
+const SOURCE_DETAIL = (run: Run) => run.source === 'Prompt run' ? 'Prompt-driven MCP run' : run.source === 'Driver session' ? (checkpointResults(run).length ? 'Driver session: the agent chose the steps, Scout judged the checks' : 'Driver session: exploration, no verdict') : isImport(run) ? 'Scout mobile runner import' : 'Manual report';
 const TABS = [['canvas', 'Canvas'], ['details', 'Run details'], ['network', 'Network'], ['logs', 'Logs'], ['device', 'Device info'], ['notes', 'Notes']] as const;
 type Tab = typeof TABS[number][0];
 type ViewerMode = 'file' | 'app' | 'design' | 'both';

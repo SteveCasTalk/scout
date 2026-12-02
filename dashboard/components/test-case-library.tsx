@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from 'react';
 import { ArrowUpRight, Download, FileText, Film, Image as ImageIcon, Eraser, Pencil, Play, Plus, Trash2, Workflow } from 'lucide-react';
-import { CheckpointReport, checkpointResults, unevaluatedReason } from './checkpoints';
+import { CheckpointReport, checkpointResults, notRunNote, unevaluatedReason } from './checkpoints';
 import { NotesPanel } from './run-diagnostics';
 import { StartingConditionsReport } from './starting-conditions';
 import { DesignBadge, useDesignOutcomes } from './design-comparison';
@@ -194,7 +194,9 @@ function CaseRow({ row, index, props, design, busy, organizing, selected, onSele
     const { test, runs, latest, files } = row;
     const checkedRun = latest?.snapshot.revision === test.revision ? latest : undefined;
     const bodyId = useId();
-    const meta = latest ? [latest.snapshot.platform, latest.build, latest.device].filter(Boolean).join(' · ') : `${test.platform} · ${detail} · v${test.revision}`;
+    const why = checkedRun ? undefined : notRunNote(props.notes, test.id, latest);
+    const byDriver = (run: Run) => run.source === 'Driver session' && test.suite !== 'Driver sessions' && 'driver session';
+    const meta = latest ? [latest.snapshot.platform, latest.build, latest.device, byDriver(latest), !checkedRun && `edited since this run (now v${test.revision})`].filter(Boolean).join(' · ') : `${test.platform} · ${detail} · v${test.revision}`;
     const runnable = ['Android', 'iOS'].includes(test.platform);
     const images = files.filter(file => file.mime.startsWith('image/')).length, videos = files.filter(file => file.mime.startsWith('video/')).length;
     return <div className={`sx-case sx-rise${open ? ' is-open' : ''}`} style={{ animationDelay: `${0.05 * (index % 8)}s` }}>
@@ -202,7 +204,7 @@ function CaseRow({ row, index, props, design, busy, organizing, selected, onSele
             {organizing && <input type="checkbox" aria-label={`Select ${test.title}`} checked={selected} disabled={busy} onChange={event => onSelect(event.target.checked)}/>}
             <button type="button" className="sx-case-toggle" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
                 <StatusChip value={latest?.status || 'Not run'} className="sx-chip-fixed"/>
-                <span className="sx-case-text"><b>{test.title}</b><span>{meta}</span></span>
+                <span className="sx-case-text"><b>{test.title}</b><span>{meta}</span>{!checkedRun && (why || !latest) && <span className="sx-case-why">{why ? `Not run: ${why.text} (${why.by})` : 'Not run: no reason recorded yet'}</span>}</span>
                 {latest && <DesignBadge outcome={design[latest.id]}/>}
                 <span className="sx-case-when">{latest ? date(new Date(runStartedAt(latest)).toISOString()) : 'Never run'}</span>
             </button>
@@ -214,11 +216,11 @@ function CaseRow({ row, index, props, design, busy, organizing, selected, onSele
             <p className="sx-case-facts">{test.platform} · {detail} · v{test.revision} · {plural(runs.length, 'run')} · <ImageIcon size={13} aria-label="Screenshots"/> {images} <Film size={13} aria-label="Recordings"/> {videos}{latest?.snapshot.matrix && ` · Scenario: ${latest.snapshot.matrix.variant_label}`}</p>
             <div className="case-actions"><Button size="sm" variant="outline" onClick={() => props.onEdit(test)}><Pencil size={13}/>Edit case</Button><Button size="sm" variant="ghost" onClick={() => props.onExport(test)}><Download size={13}/>Export</Button><Button size="sm" variant="ghost" onClick={() => props.onCanvas(test)}><Workflow size={13}/>Canvas</Button><Button size="sm" variant="outline" onClick={() => props.onMatrix(test)}>Scenario matrix</Button><Button size="sm" variant="ghost" onClick={() => props.onDelete(test)} disabled={busy} aria-label={`Delete test case ${test.title}`}><Trash2 size={13} aria-hidden="true"/>Delete test case</Button><Button size="sm" variant="ghost" onClick={() => props.onClearRuns(test)} disabled={busy || !runs.length} aria-label={`Clear runs of ${test.title}`}><Eraser size={13} aria-hidden="true"/>Clear runs</Button><span className="case-action-spacer"/><Button size="sm" variant="outline" onClick={() => props.onRecord(test)}>Record run</Button>{runnable && <Button size="sm" onClick={() => props.onRun(test)} disabled={!props.runnerReady || !!props.runningCaseId || props.saving} title={!props.runnerReady ? 'Connect the local runner to execute this case' : undefined}><Play size={13}/>{props.runningCaseId === test.id ? 'Running…' : 'Run'}</Button>}</div>
             <div className="case-definition"><section><h4>Goal</h4><p>{test.goal}</p><h4>Expected result</h4><p>{test.expected}</p></section><section><h4>Steps</h4><ol>{test.steps.split('\n').filter(Boolean).map((step, i) => <li key={i}>{step}</li>)}</ol>{test.preconditions && <><h4>Preconditions</h4><p>{test.preconditions}</p></>}</section></div>
-            <StartingConditionsReport defined={test.starting_conditions}/><CheckpointReport definitions={test.checkpoints} results={checkedRun ? checkpointResults(checkedRun) : []} notEvaluated={unevaluatedReason(latest, test.revision)} run={checkedRun} files={files}/><NotesPanel targetType="case" targetId={test.id} notes={props.notes} onCreate={props.onCreateNote} onUpdate={props.onUpdateNote} onDelete={props.onDeleteNote}/>
+            <StartingConditionsReport defined={test.starting_conditions}/><CheckpointReport definitions={test.checkpoints} results={checkedRun ? checkpointResults(checkedRun) : []} notEvaluated={unevaluatedReason(latest, test.revision, why?.text)} run={checkedRun} files={files}/><NotesPanel targetType="case" targetId={test.id} notes={props.notes} onCreate={props.onCreateNote} onUpdate={props.onUpdateNote} onDelete={props.onDeleteNote}/>
             <div className="case-history-heading"><h4>Run history</h4><span>{runs.length} runs · {files.length} evidence files</span></div>
             {runs.length ? runs.map(run => {
                 const artifacts = files.filter(file => file.run_id === run.id);
-                return <div className="case-history-item" key={run.id}><button type="button" className="case-history-open" onClick={() => props.onOpenRun(run)}><Play size={14} aria-hidden="true"/><span><b>{date(new Date(runStartedAt(run)).toISOString())}</b><small>{run.device} · Build {run.build} · v{run.snapshot.revision}{run.snapshot.matrix && ` · ${run.snapshot.matrix.variant_label}`}</small></span><span className="status-stack"><StatusChip value={run.status}/><DesignBadge outcome={design[run.id]}/></span><ArrowUpRight size={15} aria-hidden="true"/></button>{run.status !== 'Passed' && <p className="case-run-reason">{run.notes || 'No reason was recorded.'}</p>}{artifacts.length > 0 && <details className="case-artifacts"><summary>{artifacts.length} evidence files</summary><div>{artifacts.map(file => <button type="button" key={file.id} onClick={() => props.onOpenRun(run, file)}>{file.mime.startsWith('video/') ? <Film size={14}/> : file.mime.startsWith('image/') ? <ImageIcon size={14}/> : <FileText size={14}/>}<span>{file.name}</span><ArrowUpRight size={12}/></button>)}</div></details>}</div>;
+                return <div className="case-history-item" key={run.id}><button type="button" className="case-history-open" onClick={() => props.onOpenRun(run)}><Play size={14} aria-hidden="true"/><span><b>{date(new Date(runStartedAt(run)).toISOString())}</b><small>{run.device} · Build {run.build} · v{run.snapshot.revision}{byDriver(run) && ' · driver session'}{run.snapshot.matrix && ` · ${run.snapshot.matrix.variant_label}`}</small></span><span className="status-stack"><StatusChip value={run.status}/><DesignBadge outcome={design[run.id]}/></span><ArrowUpRight size={15} aria-hidden="true"/></button>{run.status !== 'Passed' && <p className="case-run-reason">{run.notes || 'No reason was recorded.'}</p>}{artifacts.length > 0 && <details className="case-artifacts"><summary>{artifacts.length} evidence files</summary><div>{artifacts.map(file => <button type="button" key={file.id} onClick={() => props.onOpenRun(run, file)}>{file.mime.startsWith('video/') ? <Film size={14}/> : file.mime.startsWith('image/') ? <ImageIcon size={14}/> : <FileText size={14}/>}<span>{file.name}</span><ArrowUpRight size={12}/></button>)}</div></details>}</div>;
             }) : <div className="case-history-empty"><Play size={20}/><div><b>Ready for its first run</b><p>Run or record a manual result. Screenshots and recordings will stay with the run.</p></div></div>}
         </div>
     </div>;

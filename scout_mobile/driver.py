@@ -73,6 +73,7 @@ DURATION_UNITS = {'s': 1, 'm': 60, 'h': 3600, 'd': 86400}
 TEMPLATE_FIELDS = frozenset({'seconds', 'minutes', 'hours', 'days', 'yyyy', 'MM', 'dd'})
 CHECK_ID = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
 MAX_CHECKS = 12
+MAX_COVERED = 6  # saved cases one session can record results for
 MAX_BATCH = 20
 BATCH_OPS = frozenset({'tap', 'long_press', 'type', 'clear', 'swipe', 'back', 'wait', 'check', 'snapshot', 'find'})
 
@@ -163,7 +164,7 @@ class DriverSession:
     def __init__(self, platform: str, package: str, serial: str, adb: str = 'adb', title: str = '',
                  allow_consent: bool = True, appium_url: str = '', allowed_packages: list[str] | None = None,
                  project: str = 'General', ticket_key: str = '', account: str = '', test_email: str = '', test_password: str = '',
-                 reply_detail: str = 'full'):
+                 reply_detail: str = 'full', covers: list[dict[str, Any]] | None = None):
         if platform not in {'Android', 'iOS'}:raise DriverError('INVALID_ARGS', 'Platform must be Android or iOS.', retry='never')
         if not PACKAGE.fullmatch(package or ''):raise DriverError('INVALID_ARGS', 'package must be a valid app package or bundle ID.', retry='never')
         extra = list(dict.fromkeys(item.strip() for item in (allowed_packages or [])))
@@ -177,6 +178,9 @@ class DriverSession:
         self.reply_detail = reply_detail
         self.last_snapshot: Snapshot | None = None
         self.checks: dict[str, dict[str, Any]] = {}
+        # Saved cases this session records results for: pinned definition plus the verdicts of their own checkpoints.
+        self.covers = {case['id']: {**case, 'verdicts': {}} for case in covers or []}
+        if len(self.covers) > MAX_COVERED:raise DriverError('INVALID_ARGS', f'A session covers at most {MAX_COVERED} saved cases.', retry='never')
         self._clock: tuple[float, str | None] = (0.0, None)
         # The account comes from the prompt (this session only), a named local account, or the default
         # SCOUT_TEST_EMAIL / SCOUT_TEST_PASSWORD, in that order. It is typed only through credential=email|password.
@@ -250,7 +254,13 @@ class DriverSession:
         if self.ended is not None:return self.ended
         result: dict[str, Any] = {}
         try:
-            if self.checks:
+            covered = self.covered_results()
+            if covered and not self.checks:
+                states = {item['status'] for item in covered}
+                status = 'Failed' if 'Failed' in states else 'Passed' if states == {'Passed'} else 'Inconclusive'
+                note = (f'Driver-mode session: {self.actions} host-chosen action(s). {reason} Results were recorded on {len(covered)} saved case(s): '
+                        + '; '.join(f"{item['title']} = {item['status']}" for item in covered) + '.')
+            elif self.checks:
                 # Checks are the session's assertions: the verdict comes from their latest results, like checkpoints.
                 note = (f'Driver-mode session: {self.actions} host-chosen action(s) and {len(self.checks)} check(s) evaluated by Scout '
                         f'on the device screen. {reason} Actions were chosen by the MCP host; the checks are literal text and control-state checks.')
@@ -259,7 +269,11 @@ class DriverSession:
                 self.agent.stop_code = 'exploration_only'
                 note = f'Driver-mode exploration session: {self.actions} host-chosen action(s). {reason} This is exploration evidence, not a test verdict.'
                 status = 'Inconclusive'
-            try:result = self.agent.write_result(status, note, None)
+            try:
+                result = self.agent.write_result(status, note, None)
+                if covered:
+                    result['covered_cases'] = covered
+                    (self.agent.output / 'result.json').write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
             except (DeviceError, OSError, ValueError) as exc:result = {'status': 'Execution error', 'notes': f'Result could not be written: {exc}'}
         finally:
             self.agent.close_evidence()
@@ -271,7 +285,34 @@ class DriverSession:
                       'actions': self.actions, 'steps': len(self.agent.history), 'typed_path': typed,
                       'checks': [{key: verdict.get(key) for key in ('id', 'method', 'expected', 'state', 'required', 'verdict', 'reason', 'attempts') if key in verdict}
                                  for verdict in self.agent.checkpoint_verdicts.values()]}
+        if self.covers:
+            recorded = {item['case_id']: item for item in covered}
+            self.ended['covered_cases'] = [
+                {'case_id': key, 'title': case['title'], 'revision': case['revision'],
+                 'status': recorded[key]['status'] if key in recorded else 'Not recorded: no check named this case',
+                 'unmet': [f"{item['id']}={item['verdict']}" for item in recorded[key]['checkpoint_results'] if item['verdict'] != 'satisfied'] if key in recorded else []}
+                for key, case in self.covers.items()]
         return self.ended
+
+    def covered_results(self) -> list[dict[str, Any]]:
+        """One result per covered case that had at least one of its own checkpoints checked. A case passes only when
+        Scout found every required checkpoint of the pinned revision satisfied."""
+        found = []
+        for case in self.covers.values():
+            if not case['verdicts']:continue
+            results = []
+            for checkpoint in case['checkpoints']:
+                reason = ('A driver session makes no AI judgement, so it cannot check this.' if checkpoint['method'] == 'classification'
+                          else 'This session did not check it.')
+                results.append(case['verdicts'].get(checkpoint['id']) or {**checkpoint, 'verdict': 'not_reached', 'confidence': 0.0, 'reason': reason,
+                                                                         'evidence_steps': [], 'observed': ''})
+            required = [item['verdict'] for item in results if item['required']]
+            status = 'Failed' if 'violated' in required else 'Passed' if required and set(required) == {'satisfied'} else 'Inconclusive'
+            note = (f'Driver session {self.run_id}: the host chose the actions; Scout checked this case\'s own checkpoints (v{case["revision"]}).'
+                    + (' The case\'s starting conditions were not checked by Scout.' if case.get('has_starting_conditions') else ''))
+            found.append({'case_id': case['id'], 'workspace_id': case['workspace_id'], 'revision': case['revision'], 'title': case['title'],
+                          'status': status, 'notes': note, 'checkpoint_results': results})
+        return found
 
     def typed_path(self) -> dict[str, Any]:
         draft = draft_path(self.agent.history, self.package, list(self.typed_texts))
@@ -763,7 +804,7 @@ class DriverSession:
 
     def check(self, check_id: str, method: str, expected: str = '', state: str | None = None, required: bool = True,
               context_text: str = '', timeout_ms: int = 0, poll_ms: int = 250, near_text: str = '', since: str = '',
-              rules: list[dict[str, Any]] | None = None, tolerance_s: int = 2) -> dict[str, Any]:
+              rules: list[dict[str, Any]] | None = None, tolerance_s: int = 2, case_id: str = '') -> dict[str, Any]:
         """Scout judges one condition on a fresh screen and records it as a checkpoint verdict. No model is used.
 
         text_present / text_absent: case-insensitive substring of the screen text (control labels are not screen text).
@@ -772,14 +813,19 @@ class DriverSession:
         time_label: the relative-time label `rules` give for an item created at `since`, read against the device clock.
         context_text must be on screen for the check to count; near_text limits text checks to the few text items around
         it, so a label is matched to its own item, not another one on the same screen.
+        case_id records the verdict on that covered case's checkpoint `check_id`, as the case defines it.
         """
         if self.ended is not None:raise DriverError('SESSION_ENDED', 'This session has ended.', 'Start a new session.', retry='never')
+        case = checkpoint = None
+        if case_id:
+            case, checkpoint = self._covered_checkpoint(case_id, check_id, method, expected, state, context_text, near_text, since, rules)
+            method, expected, state, required = checkpoint['method'], checkpoint['expected'], checkpoint.get('state'), checkpoint['required']
         spec = self._check_spec(check_id, method, expected, state, required, context_text, near_text, since, rules, tolerance_s)
         if not 0 <= timeout_ms <= 30000 or not 50 <= poll_ms <= 5000:
             raise DriverError('INVALID_ARGS', 'timeout_ms must be 0–30000 and poll_ms 50–5000.', retry='never')
-        if check_id in self.checks and self.checks[check_id] != spec:
+        if not case and check_id in self.checks and self.checks[check_id] != spec:
             raise DriverError('INVALID_ARGS', f'Check {check_id!r} was defined differently earlier; use a new id for a different check.', retry='never')
-        if check_id not in self.checks and len(self.checks) >= MAX_CHECKS:
+        if not case and check_id not in self.checks and len(self.checks) >= MAX_CHECKS:
             raise DriverError('INVALID_ARGS', f'A session records at most {MAX_CHECKS} checks; re-check an existing id instead.', retry='never')
         deadline = time.monotonic() + timeout_ms / 1000
         polls = 0
@@ -794,7 +840,16 @@ class DriverSession:
         entry = {'operation': 'CHECK', 'check_id': check_id, 'method': method, 'verdict': verdict,
                  'label': self.agent.redact(spec['expected'] or ' or '.join(labels or []))[:200]}
         if labels is not None:entry['accepted_labels'] = labels
+        if case:entry['case_id'] = case_id
         entry = self._record(entry, screen, screen)
+        if case:
+            attempts = case['verdicts'].get(check_id, {}).get('attempts', 0) + 1
+            case['verdicts'][check_id] = {**checkpoint, 'verdict': verdict, 'confidence': 1.0 if verdict in {'satisfied', 'violated'} else 0.0,
+                                          'reason': reason, 'evidence_steps': [entry['step']], 'observed': observed[:2000], 'attempts': attempts}
+            left = [item['id'] for item in case['checkpoints'] if item['required'] and item['id'] not in case['verdicts']]
+            return {'id': check_id, 'case_id': case_id, 'verdict': verdict, 'reason': reason, 'attempts': attempts, 'polls': polls, 'step': entry['step'],
+                    'required_left': left, 'device_time': now, 'screenshot': entry['screenshot'],
+                    'snapshot': self._reply_snapshot(self.last_snapshot, self._take(screen, foreground))}
         attempts = self.agent.checkpoint_verdicts.get(check_id, {}).get('attempts', 0) + 1
         self.checks[check_id] = spec
         replay = self._replay_definition(spec, labels)
@@ -809,6 +864,23 @@ class DriverSession:
                  'device_time': now, 'screenshot': entry['screenshot'], 'snapshot': self._reply_snapshot(self.last_snapshot, self._take(screen, foreground))}
         if labels is not None:reply['accepted_labels'] = labels
         return reply
+
+    def _covered_checkpoint(self, case_id, check_id, method, expected, state, context_text, near_text, since, rules):
+        """The pinned case and its checkpoint. The case says what to look for; the host only says when to look."""
+        bad = lambda message: DriverError('INVALID_ARGS', message, retry='never')
+        case = self.covers.get(case_id)
+        if case is None:raise bad('This session does not cover that case; pass it in case_ids when starting the session.')
+        checkpoint = next((item for item in case['checkpoints'] if item['id'] == check_id), None)
+        if checkpoint is None:raise bad(f'The case has no checkpoint {check_id!r}. It has: ' + ', '.join(item['id'] for item in case['checkpoints']) + '.')
+        if checkpoint['method'] == 'classification':
+            raise DriverError('UNSUPPORTED_ACTION', 'That checkpoint needs an AI judgement, which a driver session does not make.',
+                              'Give the case an exact text or control_state checkpoint, or run the saved case.', retry='never')
+        if (method and method != checkpoint['method']) or (expected and expected.strip() != checkpoint['expected']) or (state and state != checkpoint.get('state')):
+            raise bad('The check differs from the saved case. Leave method, expected and state out; Scout takes them from the case.')
+        if near_text or since or rules is not None:raise bad('near_text, since and rules do not apply to a saved case\'s checkpoint.')
+        if checkpoint['method'] == 'text_absent' and not context_text:
+            raise bad('Pass context_text: text that proves this is the right screen. Absence on another screen proves nothing.')
+        return case, checkpoint
 
     def _check_spec(self, check_id, method, expected, state, required, context_text, near_text, since, rules, tolerance_s) -> dict[str, Any]:
         """Validate a check and return its full definition (what a re-check must repeat exactly)."""
@@ -942,7 +1014,7 @@ class DriverSession:
                 elif op == 'wait':reply = self.wait(step.get('text'), step.get('absent_text'), int(step.get('timeout_ms', 5000)), int(step.get('poll_ms', 250)))
                 elif op == 'check':reply = self.check(step.get('check_id', ''), step.get('method', ''), step.get('expected', ''), step.get('state'),
                                                       step.get('required', True), step.get('context_text', ''), int(step.get('timeout_ms', 0)), int(step.get('poll_ms', 250)),
-                                                      step.get('near_text', ''), step.get('since', ''), step.get('rules'), step.get('tolerance_s', 2))
+                                                      step.get('near_text', ''), step.get('since', ''), step.get('rules'), step.get('tolerance_s', 2), step.get('case_id', ''))
                 elif op == 'find':reply = self.find(step.get('query', ''))
                 else:reply = self.snapshot()
             except DriverError as exc:
@@ -1003,12 +1075,12 @@ def _expire() -> None:
 
 def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str = '', allow_consent: bool = True, launch: bool = True,
           allowed_packages: list[str] | None = None, project: str = 'General', ticket_key: str = '', account: str = '',
-          test_email: str = '', test_password: str = '', reply_detail: str = 'full') -> dict[str, Any]:
+          test_email: str = '', test_password: str = '', reply_detail: str = 'full', covers: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     _expire()
     try:
         session = DriverSession(platform, package, serial, adb, title, allow_consent, allowed_packages=allowed_packages,
                                 project=project, ticket_key=ticket_key, account=account, test_email=test_email, test_password=test_password,
-                                reply_detail=reply_detail)
+                                reply_detail=reply_detail, covers=covers)
         snapshot = session.start(launch)
     except DriverError as exc:
         return exc.envelope('session_start')
@@ -1017,6 +1089,8 @@ def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str
     with _REGISTRY:_SESSIONS[session.id] = session
     return ok('session_start', {'session_id': session.id, 'run_id': session.run_id, 'platform': platform, 'package': package, 'device': serial,
                                 'allow_consent': allow_consent, 'allowed_packages': session.allowed_packages, 'account': session.account or ('from prompt' if session.account_source == 'prompt' else 'default'), 'reply_detail': session.reply_detail, 'device_clock': session.clock,
+                                **({'covered_cases': [{'case_id': case['id'], 'title': case['title'], 'revision': case['revision'],
+                                                       'checkpoints': case['checkpoints']} for case in session.covers.values()]} if session.covers else {}),
                                 'snapshot': snapshot})
 
 

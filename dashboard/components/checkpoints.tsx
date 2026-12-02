@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ExpandRow, VerdictChip } from './studio-ui';
-import type { Checkpoint, CheckpointResult, CheckpointReview, Evidence, Run } from '@/lib/contracts';
+import type { Checkpoint, CheckpointResult, CheckpointReview, Evidence, ReviewNote, Run } from '@/lib/contracts';
 export function checkpointResults(run: Run): CheckpointResult[] { return [...(run.trace || [])].reverse().find(step => step.checkpoint_results)?.checkpoint_results || []; }
 export function CheckpointEditor({ value, onChange }: { value: Checkpoint[]; onChange: (value: Checkpoint[]) => void }) {
     function update(index: number, patch: Partial<Checkpoint>) { onChange(value.map((item, i) => i === index ? { ...item, ...patch } : item)); }
@@ -55,9 +55,16 @@ const VERDICT_TONE = { satisfied: 'good', violated: 'bad', not_observable: 'warn
 export function runReason(run: Run): string {
     return run.notes.split(/ (?:Checkpoints:|Verified account:|Reason code:)/)[0].trim().replace(/([^.!?])$/, '$1.') || 'No reason was recorded.';
 }
+// The newest "Not run: …" note an agent or Scout left on the case since its last run.
+export function notRunNote(notes: ReviewNote[], caseId: string, latest?: Run): { text: string; by: string } | undefined {
+    const note = notes.filter(item => item.target_type === 'case' && item.target_id === caseId && (!latest || item.created > latest.created))
+        .sort((a, b) => b.created.localeCompare(a.created)).map(item => /^(?:\[(Assistant analysis|Scout)\]\s*)?Not run: ([\s\S]+)/.exec(item.body)).find(Boolean);
+    return note ? { text: note[2].trim(), by: note[1] === 'Scout' ? 'Scout' : note[1] ? 'AI agent' : 'note' } : undefined;
+}
 // Why a case's checks have no results: never run, run before an edit, or ended before any check.
-export function unevaluatedReason(latest: Run | undefined, revision: number): string {
-    if (!latest) return 'Not run yet: this case has no runs.';
+export function unevaluatedReason(latest: Run | undefined, revision: number, recorded = ''): string {
+    if (recorded) return `Not run: ${recorded}`;
+    if (!latest) return 'Not run yet: no reason has been recorded.';
     if (latest.snapshot.revision !== revision) return `Not run since the last edit: the latest run (${latest.status}) used v${latest.snapshot.revision}, and the case is now v${revision}.`;
     return `The latest run (${latest.status}) ended before any check: ${runReason(latest)}`;
 }

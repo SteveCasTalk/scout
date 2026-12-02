@@ -62,7 +62,10 @@ mobile testing workflow for this repository.
   device lease is released. Without checks its evidence is exploration-only. Record
   what the ticket expects with `mobile_check` (Scout judges it, with `context_text`
   for the right screen); the session then ends Passed, Failed or Inconclusive from
-  those checks. Use `mobile_batch` for repetitive steps such as swiping until a text
+  those checks. To test a saved case by hand, pass its ID in `case_ids` and check its own checkpoints with
+  `mobile_check` `case_id`, so the result is recorded on that case. For a session that already
+  ended, use `record_session_on_case`. When a saved case cannot be run, say why with
+  `record_not_run_reason`; never leave it unexplained. Use `mobile_batch` for repetitive steps such as swiping until a text
   appears.
 - Use `run_mobile_test_from_prompt` (Jev chooses the actions) only when the user
   asks for an unattended prompt run. Pass the selected `platform`, `package`,

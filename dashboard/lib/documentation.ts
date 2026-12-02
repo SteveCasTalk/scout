@@ -44,7 +44,7 @@ export const documentation: DocSection[] = [
         ['Sandbox scenario', 'A saved network fixture describing scoped HTTP responses or WebSocket behavior.'],
         ['Scenario matrix / batch', 'One base case with multiple fixture variants and variant-specific expectations. A batch is one execution of selected variants.'],
         ['Review', 'A timestamped human decision about a checkpoint. It is retained separately from Jev’s original verdict.'],
-        ['Driver session', 'A run where the coding agent chooses each action (tap, type, swipe) and records checks as it goes. It appears in the dashboard as a Driver session run.'],
+        ['Driver session', 'A run where the coding agent chooses each action (tap, type, swipe) and records checks as it goes. It appears in the dashboard as a Driver session run, or on the saved cases it covers (case_ids).'],
         ['Typed execution', 'Fixed steps saved on a case (REQUIRE, TAP, OBSERVE, SWIPE, TYPE_TEXT…) that run without a model choosing actions.'],
         ['Design comparison', 'The host model’s judgment of a run screenshot against a Claude Design screen or image. Shown as a Design badge beside the status; it never changes the verdict.']
       ] }

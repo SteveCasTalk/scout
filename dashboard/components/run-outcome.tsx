@@ -22,7 +22,7 @@ export function outcomeExplanation(run: Run) {
     return 'Scout did not collect enough evidence to verify a pass or fail. The recorded reason below explains where it stopped.';
 }
 
-const SOURCE_NOTE: Record<Run['source'], string> = { 'Manual': 'manual report', 'Scout import': 'Scout runner', 'Jev import': 'Scout runner', 'Prompt run': 'prompt run', 'Driver session': 'exploration session' };
+const SOURCE_NOTE: Record<Run['source'], string> = { 'Manual': 'manual report', 'Scout import': 'Scout runner', 'Jev import': 'Scout runner', 'Prompt run': 'prompt run', 'Driver session': 'driver session, steps chosen by the agent' };
 
 // showReason: false when the page already shows outcomeExplanation(run) above (the run page summary card).
 export function RunOutcome({ run, files, onEvidence, showReason = true }: { run: Run; files: Evidence[]; onEvidence: (file: Evidence) => void; showReason?: boolean }) {

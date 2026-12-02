@@ -196,6 +196,80 @@ def sync_local_run(client: DashboardClient, run_id: str, workspace_id: str | Non
     if (folder/'.saved-case.json').is_file() or not (folder/'result.json').is_file():
         raise ValueError('A finished run without a pinned saved case is required.')
     result = json.loads((folder/'result.json').read_text(encoding='utf-8'))
+    if result.get('covered_cases'):
+        reply = {'covered_cases': _sync_covered(client, run_id, folder, result, workspace_id)}
+        # The session is filed on its own only when it also had checks of its own.
+        return {**reply, **_sync_session(client, run_id, folder, result, workspace_id)} if result.get('checkpoints') else reply
+    return _sync_session(client, run_id, folder, result, workspace_id)
+
+
+def _sync_covered(client: DashboardClient, run_id: str, folder: Path, result: dict, workspace_id: str | None) -> list[dict]:
+    """One run per saved case a driver session covered. The dashboard refuses a case edited since the session began."""
+    saved = []
+    steps = [step for step in result['steps'] if step.get('operation') != 'VERIFY_CHECKPOINTS']
+    last = max((step['step'] for step in steps), default=-1)
+    for case in result['covered_cases']:
+        row = {'case_id': case['case_id'], 'title': case['title'], 'status': case['status']}
+        if workspace_id and case['workspace_id'] != workspace_id:
+            continue
+        mine = [step for step in steps if step.get('operation') != 'CHECK' or step.get('case_id') in (None, case['case_id'])]
+        mine.append({'step': last+1, 'operation': 'VERIFY_CHECKPOINTS', 'elapsed_ms': result.get('elapsed_ms', 0),
+                     'checkpoint_results': case['checkpoint_results'], 'screenshot': None})
+        body = _run_body({**result, 'steps': mine, 'status': case['status'], 'notes': case['notes']}, f"{run_id}-{case['case_id'][:8]}-v{case['revision']}",
+                         case['case_id'], case['revision'], 'Driver session')
+        try:
+            run = client.request('/api/runs', body)
+            if run.get('duplicate'):row['already_recorded'] = True
+            row.update(_attach_evidence(client, run['id'], folder, case['workspace_id']))
+        except (OSError, ValueError, KeyError) as exc:
+            row['sync_error'] = f'Result kept locally; retry sync_run_result. {exc}'[:300]
+        saved.append(row)
+    return saved
+
+
+def record_session_on_case(client: DashboardClient, run_id: str, case: dict, checks: dict[str, str]) -> dict:
+    """Record a finished driver session on a saved case, from the verdicts Scout gave during that session.
+
+    `checks` maps the case's checkpoint IDs to the session's check IDs. A verdict counts only when the session checked
+    exactly what the case's current revision asks; nothing is taken from the caller's word.
+    """
+    folder = ROOT/'runner-output'/run_id
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', run_id) or not (folder/'result.json').is_file():
+        raise ValueError('That session has no result on this computer.')
+    result = json.loads((folder/'result.json').read_text(encoding='utf-8'))
+    if not str(result.get('case_id') or '').startswith('driver-'):
+        raise ValueError('Only a driver session can be recorded on a saved case.')
+    if result.get('platform') != case['platform'] or result.get('package') != case['package']:
+        raise ValueError('That session tested a different platform or app.')
+    seen = {item['id']: item for item in result.get('checkpoint_results', [])}
+    points = {item['id'] for item in case['checkpoints']}
+    unknown = [f'{key}→{value}' for key, value in checks.items() if key not in points or value not in seen]
+    if unknown:
+        raise ValueError('Unknown checkpoint or session check: ' + ', '.join(unknown)[:300])
+    results = []
+    for point in case['checkpoints']:
+        item, reason = seen.get(checks.get(point['id'], '')), 'The session did not check this.'
+        if item and (item['method'], item['expected'], item.get('state')) != (point['method'], point['expected'], point.get('state')):
+            item, reason = None, 'The session checked something different from what the case asks now.'
+        elif item and item.get('since'):
+            item, reason = None, 'The session checked a time label, which the case does not describe.'
+        elif item and point['method'] == 'text_absent':
+            item, reason = None, 'Absence cannot be confirmed afterwards: the session did not record which screen it was on.'
+        results.append({**point, **({key: item[key] for key in ('verdict', 'confidence', 'reason', 'evidence_steps', 'observed')} if item
+                                    else {'verdict': 'not_reached', 'confidence': 0.0, 'reason': reason, 'evidence_steps': [], 'observed': ''})})
+    if all(item['verdict'] == 'not_reached' for item in results):
+        raise ValueError('None of those checks matches the case: ' + '; '.join(f"{item['id']}: {item['reason']}" for item in results)[:400])
+    required = [item['verdict'] for item in results if item['required']]
+    status = 'Failed' if 'violated' in required else 'Passed' if set(required) == {'satisfied'} else 'Inconclusive'
+    note = (f"Recorded afterwards from driver session {run_id}: the host chose the actions; these are the verdicts Scout gave in that session, "
+            f"kept only where they match this case's checkpoints (v{case['revision']}). The case's starting conditions were not checked by Scout.")
+    row = {'case_id': case['id'], 'workspace_id': case['workspace_id'], 'revision': case['revision'], 'title': case['title'], 'status': status,
+           'notes': note, 'checkpoint_results': results}
+    reply = _sync_covered(client, run_id, folder, {**result, 'covered_cases': [row]}, None)[0]
+    return {**reply, 'checkpoints': [{key: item[key] for key in ('id', 'verdict', 'reason')} for item in results]}
+
+
+def _sync_session(client: DashboardClient, run_id: str, folder: Path, result: dict, workspace_id: str | None) -> dict:
     run_case = str(result.get('case_id') or '')
     source = 'Driver session' if run_case.startswith('driver-') else 'Prompt run' if run_case.startswith('prompt-') else 'Scout import'
     cases = client.request('/api/cases')
