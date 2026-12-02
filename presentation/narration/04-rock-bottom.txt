@@ -1,4 +1,6 @@
-Steve, buried under tickets, has a thought.
+Teve, buried under tickets, has a thought.
+
+Every fix means testing again, on two platforms, on more than one device. By hand.
 
 "There has to be a lazier way."
 

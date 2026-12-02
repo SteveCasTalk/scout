@@ -1,9 +1,0 @@
-Meet Tess. Tess is the tester.
-
-Tess has an Android phone in one hand and an iPhone in the other,
-
-and Tess has reopened forty seven tickets this sprint.
-
-Every fix means testing again, on two platforms, on more than one device. By hand.
-
-That doesn't scale. And Tess is running out of hands.

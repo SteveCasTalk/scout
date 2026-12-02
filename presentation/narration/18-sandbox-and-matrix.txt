@@ -1,6 +1,6 @@
 Real apps talk to servers, and servers have bad days.
 
-With the network sandbox, Tess replaces real responses with fixtures.
+With the network sandbox, Teve replaces real responses with fixtures.
 
 With a scenario matrix, the fox runs the same case through several doors:
 

@@ -1,6 +1,6 @@
-So how do Steve and Tess use it? Steve first.
+So how does Teve use it?
 
-Steve lives in his coding agent, Claude Code or Codex. Scout plugs into it as an M C P server.
+Teve lives in his coding agent, Claude Code or Codex. Scout plugs into it as an M C P server.
 
 He types one sentence: on the iPhone, edit a video's caption and check that Save turns on. His agent starts a driver session on the phone. That's the default: the agent drives, Scout keeps the device and the evidence.
 

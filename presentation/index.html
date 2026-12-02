@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lazy Steve and the Fox · Scout</title>
+<title>Lazy Teve and the Fox · Scout</title>
 <!--
-  "Lazy Steve and the Fox": how Scout tests Android & iOS, for devs and testers.
+  "Lazy Teve and the Fox": how Scout tests Android & iOS, for devs and testers.
   Storyboard: STORYBOARD.md · Narration: NARRATION.md and narration/NN-*.txt
 
   TWO MODES, ONE SOURCE
@@ -31,8 +31,8 @@
   --ink: #1b1a17;
   --ink-soft: #4a463d;
   --fox: #f26b1d;          /* Scout the fox */
-  --olive: #6b7a3a;        /* Steve's tee */
-  --mustard: #e9b92f;      /* Tess's hoodie */
+  --olive: #6b7a3a;        /* Teve's tee */
+  --mustard: #e9b92f;      
   --bug: #d6336c;          /* the bugs */
   --sky: #3b82f6;
   --pass: #2f9e44;
@@ -216,7 +216,7 @@ body.film { cursor: none; }
 .s-title .sub { font-size: var(--h3-size); font-weight: 800; background: var(--paper); border: var(--stroke) solid var(--ink); padding: .3em .7em; }
 
 /* ===========================================
-   SLIDE 2 · MEET STEVE (character select)
+   SLIDE 2 · MEET TEVE (character select)
    =========================================== */
 .s-meet .slide-content { flex-direction: row; align-items: center; gap: clamp(1rem, 4vw, 4rem); }
 .s-meet .portrait { flex: 0 0 auto; height: min(78vh, 720px); aspect-ratio: 265 / 875; background: #fffdf7; }
@@ -239,8 +239,8 @@ body.film { cursor: none; }
 .s-friday .left { display: flex; flex-direction: column; gap: var(--content-gap); align-items: flex-start; }
 .s-friday .clock { font-family: var(--font-display); font-size: clamp(2.2rem, 7vw, 6.4rem); line-height: .9; }
 .s-friday .clock span { color: var(--fox); }
-.s-friday .steve { width: min(26vw, 300px); aspect-ratio: 285/368; }
-.s-friday .steve img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.s-friday .teve { width: min(26vw, 300px); aspect-ratio: 285/368; }
+.s-friday .teve img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
 .merge-btn {
   font-family: var(--font-display); font-size: var(--h2-size); background: var(--pass); color: #fff;
   border: var(--stroke) solid var(--ink); padding: .2em .8em; box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
@@ -263,36 +263,25 @@ body.film { cursor: none; }
 .s-friday .verdict { font-size: var(--h3-size); }
 
 /* ===========================================
-   SLIDE 4 · ENTER TESS
-   =========================================== */
-.s-tess .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; }
-.s-tess .tess { height: min(72vh, 660px); aspect-ratio: 3 / 4; background: #fffdf7; display: grid; place-items: center; }
-.s-tess .tess img { width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: center top; }
-.s-tess .tess .placeholder { font-family: var(--font-display); font-size: var(--h2-size); text-align: center; color: var(--ink-soft); }
-.s-tess .right { display: flex; flex-direction: column; gap: clamp(.6rem, 3vh, 1.8rem); }
-.counter { font-family: var(--font-display); font-size: clamp(3.2rem, 12vw, 10rem); line-height: .85; color: var(--bug); -webkit-text-stroke: clamp(1px, .2vw, 3px) var(--ink); paint-order: stroke fill; }
-.counter small { display: block; font-family: var(--font-body); font-weight: 800; font-size: var(--h3-size); color: var(--ink); -webkit-text-stroke: 0; }
-.equation { font-family: var(--font-mono); font-weight: 700; font-size: var(--h3-size); background: #fff; border: var(--stroke) solid var(--ink); padding: .5em .8em; box-shadow: 4px 4px 0 var(--ink); }
-.equation b { color: var(--bug); }
-
-/* ===========================================
-   SLIDE 5 · ROCK BOTTOM
+   SLIDE 4 · ROCK BOTTOM
    =========================================== */
 .s-bottom .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; }
 .s-bottom .pile { height: min(74vh, 680px); aspect-ratio: 308 / 375; }
 .s-bottom .pile img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
 .s-bottom .right { display: flex; flex-direction: column; gap: clamp(1rem, 5vh, 3rem); align-items: flex-start; }
 .s-bottom .thought { font-size: clamp(1.4rem, 3.6vw, 3.2rem); font-family: var(--font-display); font-weight: 400; letter-spacing: .02em; }
+.equation { font-family: var(--font-mono); font-weight: 700; font-size: var(--h3-size); background: #fff; border: var(--stroke) solid var(--ink); padding: .5em .8em; box-shadow: 4px 4px 0 var(--ink); }
+.equation b { color: var(--bug); }
 .s-bottom .note { font-size: var(--h3-size); font-weight: 600; line-height: 1.3; max-width: 22em; }
 .s-bottom .note em { font-style: normal; background: linear-gradient(transparent 55%, var(--mustard) 55%); }
 
 /* ===========================================
-   SLIDE 6 · THE AI SHORTCUT (pain points, before Scout appears)
+   SLIDE 5 · THE AI SHORTCUT (pain points, before Scout appears)
    =========================================== */
 .s-ai .slide-content { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(1rem, 3vw, 3rem); align-items: center; }
 .s-ai .left { gap: clamp(.6rem, 2.4vh, 1.4rem); }
-.s-ai .steve { height: min(36vh, 300px); align-self: center; }
-.s-ai .steve img { height: 100%; width: auto; max-height: none; }
+.s-ai .teve { height: min(36vh, 300px); align-self: center; }
+.s-ai .teve img { height: 100%; width: auto; max-height: none; }
 .s-ai .bubble { font-size: var(--body-size); font-weight: 700; }
 .s-ai .reply { align-self: flex-end; background: #e7f0fe; }
 .pains { list-style: none; display: flex; flex-direction: column; gap: clamp(.35rem, 1.3vh, .8rem); width: 100%; }
@@ -308,7 +297,7 @@ body.film { cursor: none; }
 .chip.ios { background: #d7e6ff; }
 
 /* ===========================================
-   SLIDE 7 · THE IDEA
+   SLIDE 6 · THE IDEA
    =========================================== */
 .s-idea .slide-content { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(1rem, 3vw, 3rem); align-items: center; }
 .s-idea .left { display: flex; flex-direction: column; gap: clamp(.8rem, 3vh, 2rem); }
@@ -324,7 +313,7 @@ body.film { cursor: none; }
 .s-idea .chips { display: flex; gap: .6em; }
 
 /* ===========================================
-   DIAGRAMS (slides 8 and 14): inline SVG in the deck's own ink, fonts and hard shadows.
+   DIAGRAMS (slides 7 and 13): inline SVG in the deck's own ink, fonts and hard shadows.
    Layout rules from github.com/cathrynlavery/diagram-design (MIT): orthogonal connectors, one or two focal nodes, masked labels.
    =========================================== */
 .dg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -348,13 +337,13 @@ body.film { cursor: none; }
 .s-verdicts .right-flow .dg { max-height: 68vh; }
 
 /* ===========================================
-   SLIDE 8 · AI IS THE BRAIN, SCOUT IS THE BODY
+   SLIDE 7 · AI IS THE BRAIN, SCOUT IS THE BODY
    =========================================== */
 .s-body .slide-content { display: flex; flex-direction: column; gap: clamp(.6rem, 2.6vh, 1.6rem); }
 .s-body .caption { align-self: flex-start; }
 
 /* ===========================================
-   SLIDE 9 · HOW THE FOX SEES (CSS phone + accessibility tree)
+   SLIDE 8 · HOW THE FOX SEES (CSS phone + accessibility tree)
    =========================================== */
 .s-sees .slide-content { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1rem, 4vw, 4rem); align-items: center; }
 .phone { height: min(74vh, 640px); aspect-ratio: 9 / 19; border: var(--stroke) solid var(--ink); border-radius: clamp(18px, 3vh, 34px); background: var(--ink); padding: clamp(6px, 1vh, 10px); box-shadow: var(--shadow) var(--shadow) 0 rgba(27,26,23,.35); }
@@ -380,7 +369,7 @@ body.film { cursor: none; }
 .s-sees .fox-peek { position: absolute; right: clamp(.5rem, 2vw, 2rem); bottom: clamp(.5rem, 3vh, 2rem); height: min(26vh, 220px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(3deg); }
 
 /* ===========================================
-   SLIDE 10 · ONE SCREEN, SIX MOVES (per-screen loop + real Jev answer)
+   SLIDE 9 · ONE SCREEN, SIX MOVES (per-screen loop + real Jev answer)
    =========================================== */
 .s-loop .slide-content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(1rem, 3.5vw, 3.5rem); align-items: center; }
 .s-loop .left { display: flex; flex-direction: column; gap: clamp(.4rem, 1.6vh, 1rem); min-width: 0; }
@@ -417,7 +406,7 @@ body.film { cursor: none; }
 .pbar em { font-style: normal; font-weight: 700; text-align: right; }
 
 /* ===========================================
-   CASE CARDS + ONE CHECK, TWO PHONES (slide 18)
+   CASE CARDS + ONE CHECK, TWO PHONES (slide 17)
    =========================================== */
 .case-card { padding: clamp(.8rem, 2vw, 1.6rem); text-align: left; max-width: min(40vw, 460px); display: flex; flex-direction: column; gap: .5em; }
 .case-id { font-size: var(--small-size); color: var(--ink-soft); }
@@ -426,10 +415,9 @@ body.film { cursor: none; }
 .compare { font-size: var(--body-size); font-weight: 600; background: var(--mustard); border: 2px solid var(--ink); padding: .4em .9em; box-shadow: 3px 3px 0 var(--ink); }
 
 /* ===========================================
-   ACT 4 SHARED: path colors (Dev = olive/Steve, Tester = mustard/Tess)
+   ACT 4 SHARED: path colors (olive = driver mode, mustard = saved cases)
    =========================================== */
 .act-tag.path-dev { background: var(--olive); }
-.act-tag.path-test { background: var(--mustard); color: var(--ink); }
 .hl-t { color: var(--mustard); -webkit-text-stroke: clamp(.5px, .1vw, 1.5px) var(--ink); }
 .s-dev .slide-content, .s-test .slide-content, .s-meetup .slide-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1rem, 3.4vw, 3.4rem); align-items: center; }
 .right, .left { display: flex; flex-direction: column; gap: clamp(.5rem, 2vh, 1.2rem); min-width: 0; align-items: flex-start; }
@@ -440,7 +428,7 @@ body.film { cursor: none; }
 .chip.fox-chip { background: var(--fox); color: #fff; }
 .bubble.you { font-size: var(--body-size); font-weight: 700; }
 
-/* --- 16 · driver mode transcript --- */
+/* --- 15 · driver mode transcript --- */
 .s-driver .slide-content { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
 .transcript { padding: clamp(.8rem, 1.8vw, 1.4rem); display: flex; flex-direction: column; gap: clamp(.5rem, 1.8vh, 1rem); position: relative; width: 100%; }
 .tx { display: flex; flex-direction: column; gap: .35em; font-family: var(--font-mono); font-size: clamp(.6rem, 1.15vw, .9rem); }
@@ -453,7 +441,7 @@ body.film { cursor: none; }
 .tx-source { font-size: clamp(.55rem, 1vw, .8rem); color: var(--ink-soft); }
 .never { align-self: flex-end; margin-top: .2em; background: var(--paper); }
 
-/* --- PR card (slide 23) --- */
+/* --- PR card (slide 22) --- */
 .pr { padding: 0; width: 100%; }
 .pr-head { font-weight: 800; font-size: var(--h3-size); padding: .6em .9em; border-bottom: var(--stroke) solid var(--ink); display: flex; gap: .6em; align-items: center; }
 .pr-state { font-family: var(--font-mono); font-size: var(--small-size); background: var(--pass); color: #fff; padding: .2em .6em; border-radius: 999px; }
@@ -465,7 +453,7 @@ body.film { cursor: none; }
 .pr-facts span { color: var(--ink-soft); font-weight: 600; }
 .pr-facts small { color: var(--ink-soft); font-size: var(--small-size); }
 
-/* --- case card stickers (slide 18) --- */
+/* --- case card stickers (slide 17) --- */
 .case-card.wide { max-width: 100%; width: 100%; }
 .stickers { display: flex; flex-direction: column; gap: .6em; margin-top: .3em; }
 .sticker { display: block; background: #fff7cf; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: .45em .7em; font-size: var(--body-size); line-height: 1.3; }
@@ -477,7 +465,7 @@ body.film { cursor: none; }
 .scopes b { font-family: var(--font-mono); }
 .scopes .rule { background: var(--ink); color: var(--paper); }
 
-/* --- suite runs (slide 18) --- */
+/* --- suite runs (slide 17) --- */
 .s-suite .slide-content { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-rows: 1fr auto; }
 .runs { width: 100%; padding: 0; }
 .runs-head { font-family: var(--font-mono); font-weight: 700; font-size: var(--small-size); background: var(--ink); color: var(--paper); padding: .5em .9em; display: flex; justify-content: space-between; }
@@ -491,10 +479,8 @@ body.film { cursor: none; }
 .runs.on li:nth-child(2) { animation-delay: .25s; } .runs.on li:nth-child(3) { animation-delay: .5s; }
 .runs.on li:nth-child(4) { animation-delay: .75s; } .runs.on li:nth-child(5) { animation-delay: 1s; } .runs.on li:nth-child(6) { animation-delay: 1.25s; }
 @keyframes stream { from { opacity: 0; transform: translateX(-12px); } }
-.home { grid-column: 1 / -1; display: flex; align-items: center; gap: 1em; justify-self: center; }
-.home img { height: min(16vh, 130px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 
-/* --- 19 · sandbox + matrix --- */
+/* --- 18 · sandbox + matrix --- */
 .s-matrix .slide-content { display: flex; flex-direction: column; align-items: stretch; gap: clamp(.5rem, 2vh, 1.2rem); }
 .s-matrix .top { display: flex; align-items: center; gap: 1.2em; flex-wrap: wrap; }
 .weather { font-family: var(--font-mono); font-weight: 700; font-size: var(--body-size); background: #2b2f3a; color: #ffd84d; padding: .4em .8em; border: 2px solid var(--ink); transform: rotate(-1deg); }
@@ -512,8 +498,9 @@ body.film { cursor: none; }
 .door small { font-family: var(--font-mono); font-size: var(--small-size); background: rgba(255,255,255,.75); border: 2px solid var(--ink); padding: .25em .4em; }
 .door.happy { background: #c9f2b4; } .door.empty { background: #e7e2d6; } .door.error { background: #ffc9d6; }
 
-/* --- 20 · dashboard --- */
+/* --- 19 · dashboard --- */
 .s-meetup .slide-content { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
+.s-meetup .scene.small { width: auto; height: 34vh; aspect-ratio: 285 / 375; align-self: center; }
 .dash { width: 100%; }
 .dash img { width: 100%; height: auto; max-height: 74vh; object-fit: contain; display: block; }
 .scene.small { width: 100%; aspect-ratio: 16 / 9; }
@@ -524,7 +511,7 @@ body.film { cursor: none; }
 .counts { font-size: var(--small-size); color: var(--ink-soft); }
 
 /* ===========================================
-   ACT 3 VERDICT STAMPS (slide 14) + ACT 2 GUARDS (slide 11)
+   ACT 3 VERDICT STAMPS (slide 13) + ACT 2 GUARDS (slide 10)
    =========================================== */
 .act-tag.act4 { background: var(--bug); }
 .act-tag.act5 { background: var(--fox); }
@@ -588,13 +575,13 @@ body.film { cursor: none; }
    NARROW SCREENS: stack two-column slides
    =========================================== */
 @media (max-width: 760px) {
-  .s-meet .slide-content, .s-friday .slide-content, .s-tess .slide-content, .s-bottom .slide-content { grid-template-columns: 1fr; flex-direction: column; }
-  .s-meet .portrait, .s-tess .tess, .s-bottom .pile { height: 34vh; }
+  .s-meet .slide-content, .s-friday .slide-content, .s-bottom .slide-content { grid-template-columns: 1fr; flex-direction: column; }
+  .s-meet .portrait, .s-bottom .pile { height: 34vh; }
   .board { height: 46vh; }
 }
 
 /* ===========================================
-   ACT 3 · THE FOX NEVER LIES: ticket → checkpoints, one run judged, design check; slide 21 story
+   ACT 3 · THE FOX NEVER LIES: ticket → checkpoints, one run judged, design check; slide 20 story
    =========================================== */
 .s-watch .slide-content { align-items: center; text-align: center; gap: clamp(.6rem, 2.4vh, 1.4rem); }
 .claim { grid-column: 2; display: flex; align-items: center; gap: .8em; flex-wrap: wrap; margin-top: .3em; }
@@ -686,7 +673,7 @@ body.film { cursor: none; }
 .beside.on .vstamp { animation: slam .45s var(--ease-pop) both; }
 
 /* ===========================================
-   MERGED SLIDES: who walks (10), who says Passed (14), driver mode (16), cases + both phones (18), Friday again (23)
+   MERGED SLIDES: who walks (9), who says Passed (13), driver mode (15), cases + both phones (17), Friday again (22)
    =========================================== */
 .walker { font-size: var(--small-size); font-weight: 600; line-height: 1.35; background: #fff; border: 2px solid var(--ink); padding: .4em .8em; box-shadow: 3px 3px 0 var(--ink); }
 
@@ -710,9 +697,6 @@ body.film { cursor: none; }
 .s-suite .slide-content { grid-template-rows: 1fr; }
 .s-suite h2 { font-size: clamp(1.25rem, 4vw, 3.2rem); }
 .s-suite .right, .s-suite .left { gap: clamp(.4rem, 1.4vh, .8rem); }
-.s-suite .home { grid-column: auto; justify-self: start; }
-.s-suite .home img { height: min(12vh, 96px); }
-.s-suite .home .caption { font-size: var(--body-size); }
 .runs-foot { font-size: var(--small-size); color: var(--ink-soft); font-weight: 600; padding: 0 .9em .6em; }
 .two { padding: .5em .8em; display: flex; flex-direction: column; align-items: center; gap: .35em; width: 100%; }
 .two-row { display: flex; align-items: center; justify-content: center; gap: .6em; flex-wrap: wrap; font-size: var(--small-size); }
@@ -724,7 +708,7 @@ body.film { cursor: none; }
 .s-again .proof { align-self: center; font-size: var(--body-size); }
 
 /* ===========================================
-   SLIDE 17 · AI ASSISTANT, WITH AND WITHOUT SCOUT
+   SLIDE 16 · AI ASSISTANT, WITH AND WITHOUT SCOUT
    =========================================== */
 .s-alone .slide-content { display: flex; flex-direction: column; gap: clamp(.5rem, 2vh, 1.2rem); }
 .vs { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: clamp(.3rem, 1vh, .6rem) clamp(.5rem, 1.4vw, 1.2rem); align-items: stretch; }
@@ -745,7 +729,7 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 1 · WORKS ON MY PHONE ============ -->
 
-  <!-- Arrowheads shared by the diagrams (slides 8 and 14) -->
+  <!-- Arrowheads shared by the diagrams (slides 7 and 13) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
         <defs>
           <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1b1a17"/></marker>
@@ -756,24 +740,24 @@ body.film { cursor: none; }
   <!-- 01 · Title. Beats: mobile dev / a little lazy / the story -->
   <section class="slide s-title" data-id="01-title" data-beats="3" aria-label="Title">
     <div class="art" id="title-art">
-      <img src="assets/scenes/title.png" alt="Steve asleep on his keyboard while a bug crawls out of his phone"
-           onerror="this.onerror=null; this.src='assets/steve/sleepy.png'; this.alt='Steve yawning'; this.parentElement.classList.add('fallback');">
+      <img src="assets/scenes/title.png" alt="Teve asleep on his keyboard while a bug crawls out of his phone"
+           onerror="this.onerror=null; this.src='assets/teve/sleepy.png'; this.alt='Teve yawning'; this.parentElement.classList.add('fallback');">
     </div>
     <div class="title-block">
-      <h1>Lazy Steve<br>&amp; the <span class="fox">Fox</span></h1>
-      <span class="caption" data-beat="1">This is Steve. Mobile developer.</span>
+      <h1>Lazy Teve<br>&amp; the <span class="fox">Fox</span></h1>
+      <span class="caption" data-beat="1">This is Teve. Mobile developer.</span>
       <span class="stamp pop" data-beat="2" style="--tilt:-6deg">a little bit lazy</span>
       <span class="sub" data-beat="3">How Scout tests Android &amp; iOS for you: for devs and testers</span>
     </div>
   </section>
 
-  <!-- 02 · Meet Steve. Beats: coding / excuses / self-testing / flossing -->
-  <section class="slide s-meet" data-id="02-meet-steve" data-beats="4" aria-label="Meet Steve">
+  <!-- 02 · Meet Teve. Beats: coding / excuses / self-testing / flossing -->
+  <section class="slide s-meet" data-id="02-meet-teve" data-beats="4" aria-label="Meet Teve">
     <span class="act-tag">Act 1 · Works on my phone</span>
     <div class="slide-content">
-      <div class="panel portrait"><img src="assets/steve/front.png" alt="Steve, full body"></div>
+      <div class="panel portrait"><img src="assets/teve/front.png" alt="Teve, full body"></div>
       <div class="sheet">
-        <h2 class="name">Player 1: Steve <small>Class: Mobile Dev · Weapon: "Works on my phone"</small></h2>
+        <h2 class="name">Player 1: Teve <small>Class: Mobile Dev · Weapon: "Works on my phone"</small></h2>
         <div class="stat" data-beat="1"><span>Coding</span><span class="bar"><i style="--v:90%"></i></span><span class="num">9</span></div>
         <div class="stat" data-beat="2"><span>Excuses</span><span class="bar"><i style="--v:100%"></i></span><span class="num">10</span></div>
         <div class="stat low" data-beat="3"><span>Self-testing</span><span class="bar"><i style="--v:10%"></i></span><span class="num">1</span></div>
@@ -788,7 +772,7 @@ body.film { cursor: none; }
     <div class="slide-content">
       <div class="left">
         <div class="clock">Friday <span>6:00 PM</span></div>
-        <div class="panel steve"><img src="assets/steve/smug.png" alt="Steve looking smug"></div>
+        <div class="panel teve"><img src="assets/teve/smug.png" alt="Teve looking smug"></div>
         <div class="merge-btn" data-beat="1">MERGE ✓</div>
       </div>
       <div class="panel board">
@@ -804,46 +788,30 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 04 · Enter Tess. Beats: Tess slides in / 47 counter / the math / out of hands -->
-  <section class="slide s-tess" data-id="04-enter-tess" data-beats="4" aria-label="Enter Tess">
+  <!-- 04 · Rock bottom. Beats: testing by hand / the thought / the clarification -->
+  <section class="slide s-bottom" data-id="04-rock-bottom" data-beats="3" aria-label="Rock bottom">
     <span class="act-tag">Act 1 · Works on my phone</span>
     <div class="slide-content">
-      <div class="panel tess slide-in" data-beat="1">
-        <img src="assets/tess/exhausted.png" alt="Tess the tester holding an Android phone and an iPhone"
-             onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'placeholder',textContent:'Tess 📱📱'}))">
-      </div>
+      <div class="panel pile"><img src="assets/teve/defeated.png" alt="Teve buried under paper tickets"></div>
       <div class="right">
-        <h2>Meet Tess. <span style="color:var(--mustard);-webkit-text-stroke:1px var(--ink)">The tester.</span></h2>
-        <div class="counter" data-beat="2"><span data-count-to="47">0</span><small>tickets reopened this sprint</small></div>
-        <div class="equation" data-beat="3">every fix × <b>2</b> platforms × <b>N</b> devices = by hand</div>
-        <span class="caption" data-beat="4">That doesn't scale. And Tess is running out of hands.</span>
+        <div class="equation" data-beat="1">every fix × <b>2</b> platforms × <b>N</b> devices = by hand</div>
+        <div class="bubble thought" data-beat="2"><span class="thought">"There has to be a lazier way."</span></div>
+        <p class="note" data-beat="3">Not a way to <em>skip</em> testing.<br>A way to make testing happen without clicking through the app forty times.</p>
       </div>
     </div>
   </section>
 
-  <!-- 05 · Rock bottom. Beats: the thought / the clarification -->
-  <section class="slide s-bottom" data-id="05-rock-bottom" data-beats="2" aria-label="Rock bottom">
-    <span class="act-tag">Act 1 · Works on my phone</span>
-    <div class="slide-content">
-      <div class="panel pile"><img src="assets/steve/defeated.png" alt="Steve buried under paper tickets"></div>
-      <div class="right">
-        <div class="bubble thought" data-beat="1"><span class="thought">"There has to be a lazier way."</span></div>
-        <p class="note" data-beat="2">Not a way to <em>skip</em> testing.<br>A way to make testing happen without clicking through the app forty times.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 06 · The AI shortcut. Beats: Steve asks, the AI says "looks good" / five pains, one per beat / punchline.
-       Pain points only, Scout hasn't appeared yet; slide 17 answers them in the same order. Illustrative: plain device control
+  <!-- 05 · The AI shortcut. Beats: Teve asks, the AI says "looks good" / five pains, one per beat / punchline.
+       Pain points only, Scout hasn't appeared yet; slide 16 answers them in the same order. Illustrative: plain device control
        (ADB or Appium) with no extra harness, not a measured comparison. -->
-  <section class="slide s-ai" data-id="06-the-ai-shortcut" data-beats="7" aria-label="The AI shortcut">
+  <section class="slide s-ai" data-id="05-the-ai-shortcut" data-beats="7" aria-label="The AI shortcut">
     <span class="act-tag">Act 1 · Works on my phone</span>
     <div class="slide-content">
       <div class="left">
         <h2>Can't my AI<br>just do it?</h2>
         <div class="bubble" data-beat="1">"Test the login on my phone."</div>
         <div class="bubble reply" data-beat="1">"Done! Login works. Looks good." &nbsp;✅</div>
-        <div class="steve"><img src="assets/steve/smug.png" alt="Steve looking smug"></div>
+        <div class="teve"><img src="assets/teve/smug.png" alt="Teve looking smug"></div>
       </div>
       <div class="right">
         <ul class="pains">
@@ -860,8 +828,8 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 2 · MEET THE FOX ============ -->
 
-  <!-- 07 · The idea. Beats: taps like a user / checks / tells the truth / meet Scout / Android + iOS -->
-  <section class="slide s-idea" data-id="07-the-idea" data-beats="5" aria-label="The idea">
+  <!-- 06 · The idea. Beats: taps like a user / checks / tells the truth / meet Scout / Android + iOS -->
+  <section class="slide s-idea" data-id="06-the-idea" data-beats="5" aria-label="The idea">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
       <div class="left">
@@ -874,7 +842,7 @@ body.film { cursor: none; }
       </div>
       <div class="right">
         <div class="panel scene pop" data-beat="4" style="--tilt:2deg">
-          <img src="assets/scenes/fox-arrives.png" alt="Scout the fox bursting out of a phone screen while Steve looks amazed"
+          <img src="assets/scenes/fox-arrives.png" alt="Scout the fox bursting out of a phone screen while Teve looks amazed"
                onerror="this.onerror=null; this.src='assets/fox/inspecting.png';">
         </div>
         <div class="meet" data-beat="4"><span class="caption">Meet Scout.</span> <span class="who">A curious fox who explores mobile apps</span></div>
@@ -883,9 +851,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 08 · AI is the brain, Scout is the body. Beats: the brain / the body reaches the phone / eyes / hands / reflexes / memory / punchline.
-       Brain = the host agent in driver mode, or Jev in unattended runs. Scout's own checks decide the verdict (slide 14). -->
-  <section class="slide s-body" data-id="08-brain-and-body" data-beats="7" aria-label="AI is the brain, Scout is the body">
+  <!-- 07 · AI is the brain, Scout is the body. Beats: the brain / the body reaches the phone / eyes / hands / reflexes / memory / punchline.
+       Brain = the host agent in driver mode, or Jev in unattended runs. Scout's own checks decide the verdict (slide 13). -->
+  <section class="slide s-body" data-id="07-brain-and-body" data-beats="7" aria-label="AI is the brain, Scout is the body">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
       <h2>AI is the brain. <span class="hl">Scout is the body.</span></h2>
@@ -909,9 +877,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 09 · How the fox sees. Beats: the tree / it knows what it taps
+  <!-- 08 · How the fox sees. Beats: the tree / it knows what it taps
        Labels below are the real accessibility labels Scout observed on Twomi's Android Account tab. -->
-  <section class="slide s-sees" data-id="09-how-the-fox-sees" data-beats="3" data-flags="2:knows-on" aria-label="How the fox sees">
+  <section class="slide s-sees" data-id="08-how-the-fox-sees" data-beats="3" data-flags="2:knows-on" aria-label="How the fox sees">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
       <div class="phone" aria-hidden="true">
@@ -942,13 +910,13 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 10 · One screen, six moves. Beats: read + choose (real Jev answer) / safety + act (Blocked exit) /
+  <!-- 09 · One screen, six moves. Beats: read + choose (real Jev answer) / safety + act (Blocked exit) /
        did I get there? (Inconclusive exit) / judge the open during_run checks (Failed) + loop + who walks.
        Per-step order is scout_mobile/execution_runtime.py run_action (fresh observe, package check, locate one target,
        dispatch, wait_text, assess_checkpoints) and driver.py for driver mode.
        Jev numbers: run runner-output/20261119-151055-012781 (Twomi, Android). Step 5 example: CA-5298 case step_3
        (More options → wait_text "Who can watch"). Step 6 example: CA-5935 check ai_pick_selected_by_default, run 20261202-020526-482505. -->
-  <section class="slide s-loop" data-id="10-observe-choose-act" data-beats="4" data-flags="4:loop-on" aria-label="One screen, six moves">
+  <section class="slide s-loop" data-id="09-observe-choose-act" data-beats="4" data-flags="4:loop-on" aria-label="One screen, six moves">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
       <div class="left">
@@ -980,8 +948,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 11 · The fox has manners (was "The fox won't buy stuff", moved up from Act 5). Beats: money controls / consent / app boundary / punchline -->
-  <section class="slide s-guards" data-id="11-the-fox-has-manners" data-beats="4" aria-label="The fox has manners">
+  <!-- 10 · The fox has manners (was "The fox won't buy stuff", moved up from Act 5). Beats: money controls / consent / app boundary / punchline -->
+  <section class="slide s-guards" data-id="10-the-fox-has-manners" data-beats="4" aria-label="The fox has manners">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
       <div class="left">
@@ -999,14 +967,14 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 3 · HOW A TEST BECOMES A VERDICT ============ -->
 
-  <!-- 12 · From ticket to checkpoints. Beats: ticket / during_run / two finals / pick the method / who writes it
+  <!-- 11 · From ticket to checkpoints. Beats: ticket / during_run / two finals / pick the method / who writes it
        Merged from old 11 (From ticket to checkpoints) and old 12 (Who picks the method?).
-       Spine: the real iOS sign-in case behind run runner-output/20261130-110453-708697 (iPhone, Twomi UAT 1.21.0), watched on slide 13.
+       Spine: the real iOS sign-in case behind run runner-output/20261130-110453-708697 (iPhone, Twomi UAT 1.21.0), watched on slide 12.
        Method examples: real case CA-5254 AC1 rev 1 ("Tapping + opens Generate Video" → mode_generate_video control_state
        "Generate Video" checked, prompt_tab_shown text_present "Generate with prompt", both required) and the AC9 / AC11
        checkpoints, workspace Twomi UAT. Importer rule: scout_mobile/skill_import.py build_checkpoints (classification per
-       clause, quoted copy as optional text_present). Missing starting conditions → Blocked before the first tap (slide 14). -->
-  <section class="slide s-ticket" data-id="12-from-ticket-to-checkpoints" data-beats="5" aria-label="From ticket to checkpoints">
+       clause, quoted copy as optional text_present). Missing starting conditions → Blocked before the first tap (slide 13). -->
+  <section class="slide s-ticket" data-id="11-from-ticket-to-checkpoints" data-beats="5" aria-label="From ticket to checkpoints">
     <span class="act-tag act4">Act 3 · The fox never lies</span>
     <div class="slide-content">
       <h2 class="t-head">From ticket to <span class="hl">checkpoints.</span></h2>
@@ -1044,11 +1012,11 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 13 · Watch one run get judged. Beats: password_step asked until decided / finals wait + DONE / final checks + Passed / the stuck run
+  <!-- 12 · Watch one run get judged. Beats: password_step asked until decided / finals wait + DONE / final checks + Passed / the stuck run
        "asked · still open" comes from the check schedule (engine/nodes/setup.py, act.py); the trace keeps only the last verdict.
        Passed: runner-output/20261130-110453-708697 (steps 0–7, 31 s). Inconclusive: 20261130-110251-571787
        (Continue ↔ ic Back loop stopped, finals not_reached, reason path_not_reached). Step numbers are the trace's. -->
-  <section class="slide s-watch" data-id="13-watch-one-run-get-judged" data-beats="4" aria-label="Watch one run get judged">
+  <section class="slide s-watch" data-id="12-watch-one-run-get-judged" data-beats="4" aria-label="Watch one run get judged">
     <span class="act-tag act4">Act 3 · The fox never lies</span>
     <div class="slide-content">
       <h2>Watch one run <span class="hl">get judged.</span></h2>
@@ -1082,14 +1050,14 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 14 · Who says "Passed"? Beats: walker isn't the judge / two kinds of check / Execution error / Blocked / Failed / Passed + Inconclusive / punchline
+  <!-- 13 · Who says "Passed"? Beats: walker isn't the judge / two kinds of check / Execution error / Blocked / Failed / Passed + Inconclusive / punchline
        Merged from old 10 (The walker isn't the judge), old 14 (How a verdict is decided) and old 15 (Five honest verdicts).
        Rules from scout_mobile/agent.py (assess_checkpoints after every step, checkpoint_outcome), checkpoints.py (evaluate)
        and driver.py (mobile_check). Judgment examples: run 20261130-104952-833485 (signed_in: "The signed-in app is shown",
        satisfied, 0.92, step 12) and run 20261120-092252-901224 (message: Jev proposed satisfied at 0.62, recorded as
        not_observable). Roll-up: any required violated → Failed, all required satisfied → Passed, anything else → Inconclusive.
        Verdict examples are real runs from 20 and 30 Nov 2026 (runner-output/), except Failed, which is illustrative. -->
-  <section class="slide s-verdicts" data-id="14-how-a-verdict-is-decided" data-beats="7" aria-label="Who says Passed?">
+  <section class="slide s-verdicts" data-id="13-how-a-verdict-is-decided" data-beats="7" aria-label="Who says Passed?">
     <span class="act-tag act4">Act 3 · The fox never lies</span>
     <div class="slide-content">
       <div class="left">
@@ -1136,10 +1104,10 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 15 · Does it look like the design? Beats: app vs design / match / deviations / overall beside the run
+  <!-- 14 · Does it look like the design? Beats: app vs design / match / deviations / overall beside the run
        Real comparison 65c055df7ac1 in runner-output/20261201-094455-024842 (Android, Twomi UAT 1.20.0,
        screenshot 014.png vs Exclusive.dc.html "V2 Creator promo card"). Explanations shortened from the record. -->
-  <section class="slide s-design" data-id="15-does-it-look-like-the-design" data-beats="4" aria-label="Does it look like the design?">
+  <section class="slide s-design" data-id="14-does-it-look-like-the-design" data-beats="4" aria-label="Does it look like the design?">
     <span class="act-tag act4">Act 3 · The fox never lies</span>
     <div class="slide-content">
       <div class="pair" data-beat="1">
@@ -1163,9 +1131,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- ============ ACT 4 · HOW STEVE AND TESS USE IT ============ -->
+  <!-- ============ ACT 4 · HOW TEVE USES IT ============ -->
 
-  <!-- 16 · Driver mode, the default. Beats: editor + MCP / one sentence starts a session / snapshot + tap by ref / stale ref refused / Scout judges the check (or Jev unattended)
+  <!-- 15 · Driver mode, the default. Beats: editor + MCP / one sentence starts a session / snapshot + tap by ref / stale ref refused / Scout judges the check (or Jev unattended)
        Merged from old 17 (Dev path: test from your editor) and old 18 (Dev path: driver mode).
        Tool and parameter names are Scout's real MCP API (scout_mobile/mcp_server.py); 84 = tools the scout server reports.
        Refs, refusal and checks: the iOS driver session 20261130-163339-039628 (iPhone 14 Pro Max, Twomi 1.20.0 UAT,
@@ -1173,14 +1141,14 @@ body.film { cursor: none; }
        without session_id. Error text is quoted from scout_mobile/driver.py; ref format from docs/mcp.md.
        Old 17's unattended example: run_mobile_test_from_prompt(platform="Android", package="com.torilab.twomi.uat",
        serial="RFCTB15BTEW", goal="Sign in; profile shows my name", max_steps=20) → result.json, trace.json, screenshots. -->
-  <section class="slide s-dev s-driver" data-id="16-driver-mode-the-default" data-beats="5" aria-label="Driver mode, the default">
-    <span class="act-tag path-dev">Act 4 · Steve's path (Dev)</span>
+  <section class="slide s-dev s-driver" data-id="15-driver-mode-the-default" data-beats="5" aria-label="Driver mode, the default">
+    <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="left">
         <h2>Test from your editor. <span class="hl">Driver mode.</span></h2>
         <div class="chips" data-beat="1"><span class="chip">Claude Code</span><span class="chip">Codex</span><span class="chip fox-chip">+ scout-mcp · 84 tools</span></div>
-        <div class="panel scene small" data-beat="1"><img src="assets/scenes/editor-run.png" alt="Steve relaxing with coffee while the fox drives the phone next to his laptop"
-             onerror="this.onerror=null; this.src='assets/steve/smug.png';"></div>
+        <div class="panel scene small" data-beat="1"><img src="assets/scenes/editor-run.png" alt="Teve relaxing with coffee while the fox drives the phone next to his laptop"
+             onerror="this.onerror=null; this.src='assets/teve/smug.png';"></div>
         <div class="bubble you" data-beat="2">"On the iPhone, edit a video's caption and check that Save turns on."</div>
         <p class="lede" data-beat="2">The default: <b>your agent drives</b>. Scout keeps the device, the guards and the evidence, and <b>judges every check</b>.</p>
       </div>
@@ -1203,12 +1171,12 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 17 · Same assistant, with and without Scout. Beats: who judges (pains recalled from slide 6) / right button / money / can't tell / tomorrow / punchline
+  <!-- 16 · Same assistant, with and without Scout. Beats: who judges (pains recalled from slide 5) / right button / money / can't tell / tomorrow / punchline
        By-design comparison, not a benchmark: the left column is an assistant given plain device control (ADB or Appium) and no
        extra harness. Scout side: scout_mobile/driver.py (refs, guards, mobile_check), docs/mcp.md "Driver mode", and typed paths
        with finish="verify" (execution_contract.py), which replay recorded actions with no model choosing taps. -->
-  <section class="slide s-alone" data-id="17-same-assistant-with-scout" data-beats="6" aria-label="Same assistant, with and without Scout">
-    <span class="act-tag path-dev">Act 4 · Steve's path (Dev)</span>
+  <section class="slide s-alone" data-id="16-same-assistant-with-scout" data-beats="6" aria-label="Same assistant, with and without Scout">
+    <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <h2>Same assistant. <span class="hl">Now with proof.</span></h2>
       <div class="vs">
@@ -1228,15 +1196,15 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 18 · Cases, suites and both phones. Beats: case with checkpoints / suite run / one check, two phones / compare / Tess goes home
+  <!-- 17 · Cases, suites and both phones. Beats: case with checkpoints / suite run / one check, two phones / compare
        Merged from old 20 (Tester path: cases with checkpoints), old 21 (Tester path: suites and regressions) and old 09 (One case, two phones).
        Case and checkpoints: the saved TC-5298-10 (workspace Twomi UAT). Suite sizes and latest statuses are real (dashboard, 30 Nov 2026):
        CA-5298 LIVE 23 cases, CA-4797 Idol fanclub 79 cases, both Android.
        Two phones, real runs 2026-11-30: Android saved case TC-5298-09 ("A change inside the text turns Save on", control_state "Save"
        enabled, final, required) Passed; iOS driver session 20261130-163339-039628 Passed with the same checks. Saved typed paths are
        Android-only, so iOS ran as a driver session. compare_platform_runs needs a saved case on each platform with a shared scenario key. -->
-  <section class="slide s-test s-suite" data-id="18-cases-suites-and-both-phones" data-beats="5" aria-label="Cases, suites and both phones">
-    <span class="act-tag path-test">Act 4 · Tess's path (Tester)</span>
+  <section class="slide s-test s-suite" data-id="17-cases-suites-and-both-phones" data-beats="4" aria-label="Cases, suites and both phones">
+    <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="left">
         <h2>Cases, suites, <span class="hl-t">both phones.</span></h2>
@@ -1248,8 +1216,7 @@ body.film { cursor: none; }
             <span class="sticker" style="--tilt:1.5deg"><b>save_on</b> control "Save" is enabled <small>final · required</small></span>
           </div>
         </div>
-        <div class="scopes" data-beat="1"><span>Tess writes the promises, <strong>by the rules from Act 3</strong>.</span><span class="rule">up to 12 · at least 1 required</span></div>
-        <div class="home" data-beat="5"><img src="assets/tess/highfive.png" alt="Tess waving goodbye"><span class="caption">6:00 PM. Tess goes home on time.</span></div>
+        <div class="scopes" data-beat="1"><span>Write the promises once, <strong>by the rules from Act 3</strong>.</span><span class="rule">up to 12 · at least 1 required</span></div>
       </div>
       <div class="right">
         <div class="panel runs" data-beat="2">
@@ -1273,9 +1240,9 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 19 · Tester path: sandbox and matrix. Beats: bad days / fixtures / matrix / happy / empty / error -->
-  <section class="slide s-test s-matrix" data-id="19-tester-path-sandbox-and-matrix" data-beats="6" aria-label="Tester path: sandbox and matrix">
-    <span class="act-tag path-test">Act 4 · Tess's path (Tester)</span>
+  <!-- 18 · Sandbox and matrix. Beats: bad days / fixtures / matrix / happy / empty / error -->
+  <section class="slide s-test s-matrix" data-id="18-sandbox-and-matrix" data-beats="6" aria-label="Sandbox and matrix">
+    <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="top">
         <h2>Servers have <span class="hl-t">bad days.</span></h2>
@@ -1291,16 +1258,15 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 20 · They meet at the dashboard. Beats: one dashboard / evidence / human review / reviews never overwrite
+  <!-- 19 · The dashboard. Beats: one dashboard / evidence / human review / reviews never overwrite
        Second opinions: record_run_verification (assistant) and record_checkpoint_review (human) are stored beside the run verdict.
        Screenshot and numbers: the local Scout dashboard, workspace "Twomi UAT", 30 Nov 2026. -->
-  <section class="slide s-meetup" data-id="20-they-meet-at-the-dashboard" data-beats="4" aria-label="They meet at the dashboard">
-    <span class="act-tag">Act 4 · Where Steve meets Tess</span>
+  <section class="slide s-meetup" data-id="19-the-dashboard" data-beats="4" aria-label="The dashboard">
+    <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="panel dash"><img src="assets/real/dashboard-overview.jpg" alt="Scout dashboard: 104 test cases, 215 recorded runs, 2,439 evidence files"></div>
       <div class="right">
-        <div class="panel scene small"><img src="assets/scenes/high-five.png" alt="Steve, Tess and the fox high-five in front of the dashboard"
-             onerror="this.onerror=null; this.src='assets/fox/highfive.png';"></div>
+        <div class="panel scene small"><img src="assets/fox/highfive.png" alt="Scout raising a paw for a high five"></div>
         <ol class="callouts">
           <li data-beat="1"><b>Every run, every step:</b> each Jev decision with its confidence and latency</li>
           <li data-beat="2"><b>Evidence:</b> screenshots, recordings, network hits</li>
@@ -1312,12 +1278,12 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 21 · One prompt, the whole story. Beats: Understand / Write / Prove / Report / what you get
+  <!-- 20 · One prompt, the whole story. Beats: Understand / Write / Prove / Report / what you get
        Interactive: each stage is a button; clicking it shows what it does, the Scout tools and where you decide.
        The newest revealed phase auto-selects its first stage, so film mode shows content without clicks.
        Stages follow the CA-5254 + Winter Memories breakdown (1 Dec 2026); AC1 / AC9 results are real. -->
-  <section class="slide s-story" data-id="21-one-prompt-the-whole-story" data-beats="5" aria-label="One prompt, the whole story">
-    <span class="act-tag">Act 4 · Where Steve meets Tess</span>
+  <section class="slide s-story" data-id="20-one-prompt-the-whole-story" data-beats="5" aria-label="One prompt, the whole story">
+    <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="story-top">
         <h2>One prompt. <span class="hl">The whole story.</span></h2>
@@ -1356,8 +1322,8 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 5 · PROOF ============ -->
 
-  <!-- 22 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
-  <section class="slide s-demo" data-id="22-demo" data-beats="1" aria-label="Demo">
+  <!-- 21 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
+  <section class="slide s-demo" data-id="21-demo" data-beats="1" aria-label="Demo">
     <span class="act-tag act5">Act 5 · Watch the fox work</span>
     <div class="slide-content">
       <h2 class="demo-title">Live <span class="hl">demo</span></h2>
@@ -1370,11 +1336,11 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 23 · Friday 6 PM, again. Beats: finishes / fox walks both / green + the PR's evidence / proof / merge / home
+  <!-- 22 · Friday 6 PM, again. Beats: finishes / fox walks both / green + the PR's evidence / proof / merge / home
        Merged from old 19 (Dev path: self-test before the PR) into old 27 (Friday 6 PM, again).
        PR evidence numbers are from the real run runner-output/20261120-092551-972081 (Samsung SM-S906E, 1.20.0-UAT):
        TC-5254-56 Passed, 3 / 3 checkpoints ("generating" seen, no error text ×2), 8 steps, 30.8 s, 7 screenshots. -->
-  <section class="slide s-again" data-id="23-friday-6-p-m-again" data-beats="6" aria-label="Friday 6 PM, again">
+  <section class="slide s-again" data-id="22-friday-6-p-m-again" data-beats="6" aria-label="Friday 6 PM, again">
     <span class="act-tag act5">Act 5 · Friday, again</span>
     <div class="slide-content">
       <div class="left">
@@ -1388,8 +1354,8 @@ body.film { cursor: none; }
         </ol>
       </div>
       <div class="right">
-        <div class="panel scene"><img src="assets/scenes/friday-again.png" alt="Steve leaving the office on time while the fox gives a thumbs up next to two green phones"
-             onerror="this.onerror=null; this.src='assets/steve/happy.png';"></div>
+        <div class="panel scene"><img src="assets/scenes/friday-again.png" alt="Teve leaving the office on time while the fox gives a thumbs up next to two green phones"
+             onerror="this.onerror=null; this.src='assets/teve/happy.png';"></div>
         <div class="panel pr" data-beat="3">
           <div class="pr-head"><span class="pr-state">Open</span> feat(CA-5254): copy a trend, then generate</div>
           <div class="pr-check"><span class="tick">✓</span> <b>Scout</b> · TC-5254-56 Copy a trend generate sends post · <span class="pass">Passed</span></div>
@@ -1399,13 +1365,13 @@ body.film { cursor: none; }
             <li><span>Evidence</span><b>7 screenshots</b> <small>result.json · trace.json · jev-output.json · recording when on</small></li>
           </ul>
         </div>
-        <span class="caption proof" data-beat="4">Lazy Steve, it turns out, is very good at attaching proof.</span>
+        <span class="caption proof" data-beat="4">Lazy Teve, it turns out, is very good at attaching proof.</span>
       </div>
     </div>
   </section>
 
-  <!-- 24 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
-  <section class="slide s-start" data-id="24-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
+  <!-- 23 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
+  <section class="slide s-start" data-id="23-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
     <span class="act-tag act5">Act 5 · Your own fox</span>
     <div class="slide-content">
       <h2>Want your own fox? <span class="hl">Three steps.</span></h2>
@@ -1418,12 +1384,12 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 25 · Ending. Beats: still asleep / someone on watch / tagline -->
-  <section class="slide s-end" data-id="25-ending" data-beats="3" aria-label="Ending">
-    <div class="art"><img src="assets/scenes/ending.png" alt="Steve asleep at his desk while the fox keeps watch over two green phones"
+  <!-- 24 · Ending. Beats: still asleep / someone on watch / tagline -->
+  <section class="slide s-end" data-id="24-ending" data-beats="3" aria-label="Ending">
+    <div class="art"><img src="assets/scenes/ending.png" alt="Teve asleep at his desk while the fox keeps watch over two green phones"
          onerror="this.onerror=null; this.src='assets/fox/onwatch.png'; this.parentElement.classList.add('fallback');"></div>
     <div class="end-block">
-      <span class="caption">Steve is still lazy.</span>
+      <span class="caption">Teve is still lazy.</span>
       <span class="caption" data-beat="1">Still asleep on Friday evenings.</span>
       <span class="caption fox-cap" data-beat="2">But now, someone is on watch.</span>
       <h1 class="tagline pop" data-beat="3" style="--tilt:-3deg">Be lazy.<br><span>Not careless.</span></h1>
@@ -1591,10 +1557,10 @@ body.film { cursor: none; }
 </script>
 
 <script>
-/* Slide 21 · One prompt, the whole story: stage buttons show their details; the newest revealed phase
+/* Slide 20 · One prompt, the whole story: stage buttons show their details; the newest revealed phase
    auto-selects its first stage until the viewer clicks one on this visit. */
 (() => {
-  const slide = document.querySelector('[data-id="21-one-prompt-the-whole-story"]');
+  const slide = document.querySelector('[data-id="20-one-prompt-the-whole-story"]');
   if (!slide) return;
   const S = {
     setup: ['Setup', 'Pick the phone, the installed build and the test account. Results file under Twomi UAT, project Custom Avatar.', 'adb devices -l · list_android_devices · list_ios_devices', 'Which phone, when more than one is plugged in.'],

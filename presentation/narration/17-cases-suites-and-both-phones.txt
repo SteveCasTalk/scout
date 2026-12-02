@@ -1,0 +1,9 @@
+Some checks you want to keep.
+
+Write a case once in the dashboard, with a few checkpoints, by the rules we just saw.
+
+Cases stack into suites. Pick a suite and a device, and results stream in, case by case.
+
+One check, written once: after an edit, Save turns on. A saved case on Android, a driver session on iOS. Same dashboard, same evidence, same verdicts.
+
+Saved on both platforms, Scout puts the two runs side by side and shows where they differ.

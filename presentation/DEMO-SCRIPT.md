@@ -1,6 +1,6 @@
 # Demo recording script: CA-5298 "Edit video caption"
 
-Target length: about 4 minutes (the deck's Act 5 slot). The recording becomes `assets/demo/fallback.mp4` for slide 22.
+Target length: about 4 minutes (the deck's Act 5 slot). The recording becomes `assets/demo/fallback.mp4` for slide 21.
 
 ## Why this ticket
 
@@ -8,7 +8,7 @@ Target length: about 4 minutes (the deck's Act 5 slot). The recording becomes `a
 
 - **AC4: "Save is enabled only when the text has changed."** The audience can judge this at a glance. It maps to one `control_state` checkpoint that Scout can grade.
 - It's safe to repeat: the edit is discarded every time, so the account's data never changes and you can do as many takes as you like.
-- It runs on both phones. The deck already promises it (slides 16, 18 and 22), and the iOS half passed in rehearsal: driver session `20261130-163339-039628`.
+- It runs on both phones. The deck already promises it (slides 15, 17 and 21), and the iOS half passed in rehearsal: driver session `20261130-163339-039628`.
 
 Other tickets looked at:
 
@@ -45,16 +45,16 @@ For the iPhone, open QuickTime → File → New Movie Recording, choose the iPho
 
 | Time | On screen | You say | You do |
 |---|---|---|---|
-| 0:00 | Slide 22 | "Enough slides. Let's watch the fox work." | Switch to the three-window layout. |
+| 0:00 | Slide 21 | "Enough slides. Let's watch the fox work." | Switch to the three-window layout. |
 | 0:10 | Jira CA-5298, AC4 highlighted | "Here's a real ticket from our sprint: edit a video's caption. Acceptance criterion four: Save turns on only when the text has changed. One rule, two phones." | Scroll to AC4. |
-| 0:25 | Dashboard → the CA-5298 case | "Tess already wrote this as a saved case. Two checkpoints: Save is off when the screen opens, and on after an edit." | Open the case and point at the two checkpoints. |
+| 0:25 | Dashboard → the CA-5298 case | "This is already a saved case. Two checkpoints: Save is off when the screen opens, and on after an edit." | Open the case and point at the two checkpoints. |
 | 0:35 | Terminal panel (on camera) | "We start it from a prompt. One sentence: run the saved case on the Android phone." | Cue `go B`; Claude types prompt B. The Terminal shows it calling `run_test_case`. |
 | 0:45–1:40 | Android window | "Scout reads the accessibility tree, not pixels. Profile, the video, the three-dot menu, Edit caption… Save is grey. Now it types… and Save turns on." | Point at the Save button in each state. Keep the Terminal in frame so the progress updates show. |
-| 1:40 | Terminal panel (on camera) | "For the iPhone, there's no saved case. Steve just describes what he wants." | Cue `go A`; Claude types prompt A. |
+| 1:40 | Terminal panel (on camera) | "For the iPhone, there's no saved case. Teve just describes what he wants." | Cue `go A`; Claude types prompt A. |
 | 1:50–3:00 | Claude Code + iPhone window | "It starts a driver session on the iPhone. Every control in the snapshot has a ref, and it taps by ref. The three-dot button has no name on iOS, so it uses the ref, never a guess. Edit caption. It types… Scout checks Save is on. Then it discards the edit." | Keep the snapshot/ref lines on screen. |
 | 3:00 | Dashboard → runs list | "Both runs land in the same place." | Show the two newest runs, Android and iOS, both **Passed**. |
 | 3:15 | Run page | "Each verdict comes with its proof: the checkpoint, what Scout saw, the screenshot at that moment, and the full trace." | Open the run, expand the "Save enabled" checkpoint, click its screenshot. |
-| 3:40 | Slide 23 | "That's what goes on the pull request." | Go back to the deck. |
+| 3:40 | Slide 22 | "That's what goes on the pull request." | Go back to the deck. |
 
 ### Prompts typed on camera (Claude types them)
 
