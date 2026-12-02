@@ -163,6 +163,17 @@ def declares_setup(starting_conditions: Any, execution: Any) -> bool:
                 or any(action.get('operation') == 'REQUIRE' for action in (execution or {}).get('actions', [])))
 
 
+_VIEW_NAME = re.compile(r'[a-z][a-z0-9]*(?:_[a-z0-9]+)+|[a-z]+[A-Z][A-Za-z0-9]*|[A-Z][A-Za-z0-9_]*\.[A-Za-z0-9_.]+')
+
+
+def _screen_items(text: str) -> list[str]:
+    """Visible text items: Android joins them with " · ", iOS with line breaks. iOS also lists internal view names
+    (view_container, Twomi_UAT.LoginView), which users never see and which make poor wait texts."""
+    if ' · ' in text or '\n' not in text:  # Android: visible text only, where usernames such as hilarious_dog are real
+        return [item.strip() for item in text.split(' · ') if item.strip()]
+    return [item.strip() for item in text.split('\n') if item.strip() and not _VIEW_NAME.fullmatch(item.strip())]
+
+
 def draft_path(trace: list[dict[str, Any]], package: str, texts: list[str] | None = None) -> dict[str, Any]:
     """Turn an exploration trace into a typed path to review. It never guesses: anything it cannot express is reported."""
     actions: list[dict[str, Any]] = []
@@ -190,14 +201,19 @@ def draft_path(trace: list[dict[str, Any]], package: str, texts: list[str] | Non
             unsupported.append(f'Step {step}: {operation} has no recorded target; add it by hand from the observed screen.')
             before = screen or before
             continue
-        if operation not in {'TAP', 'BACK', 'TYPE_TEXT', 'CLEAR_TEXT', 'SWIPE'}:
+        if operation not in {'TAP', 'LONG_PRESS', 'BACK', 'TYPE_TEXT', 'CLEAR_TEXT', 'SWIPE'}:
             continue
         # Driver-mode traces record the app each step acted in; pipeline traces act only in the target package.
         action: dict[str, Any] = {'id': f'step_{step}', 'operation': operation, 'package': str(entry.get('foreground') or package)}
         resource = str(entry.get('resource_id') or '')
         recorded_class = str(entry.get('class_name') or '')
-        field_class = recorded_class if recorded_class.endswith(('EditText', 'AutoCompleteTextView')) else 'android.widget.EditText'
-        if operation in {'TAP', 'SWIPE'}:
+        field_class = recorded_class if recorded_class.endswith(('EditText', 'AutoCompleteTextView')) or recorded_class.startswith('XCUIElementType') else 'android.widget.EditText'
+        if operation == 'LONG_PRESS' and entry.get('text_target'):
+            # A press on plain text replays on that exact text, at a point clear of nearby controls.
+            action['selector'] = {'text': str(entry['text_target'])}
+            action['appear_ms'] = 8000
+            action['hold_ms'] = int(entry.get('hold_ms') or 800)
+        elif operation in {'TAP', 'LONG_PRESS', 'SWIPE'}:
             prefix = _TRAILING_COUNT.sub('', label).strip()
             if resource:
                 action['selector'] = {'resource_id': resource}
@@ -211,6 +227,8 @@ def draft_path(trace: list[dict[str, Any]], package: str, texts: list[str] | Non
                 before = screen or before
                 continue
             action['appear_ms'] = 8000
+            if operation == 'LONG_PRESS':
+                action['hold_ms'] = int(entry.get('hold_ms') or 800)
             if operation == 'SWIPE':
                 if entry.get('direction') not in {'left', 'right', 'up', 'down'}:
                     unsupported.append(f'Step {step}: SWIPE has no recorded direction.')
@@ -226,8 +244,8 @@ def draft_path(trace: list[dict[str, Any]], package: str, texts: list[str] | Non
                 before = screen or before
                 continue
             action['text'] = pending.pop(0)
-        known = before.split(' · ')
-        fresh = [item for item in screen.split(' · ') if len(item) >= 4 and not item.replace(',', '').replace('.', '').isdigit() and item not in known]
+        known = set(_screen_items(before))
+        fresh = [item for item in _screen_items(screen) if len(item) >= 4 and not item.replace(',', '').replace('.', '').isdigit() and item not in known]
         if fresh and operation not in {'TYPE_TEXT', 'CLEAR_TEXT'}:
             # Text with digits is usually data that changes between runs (counts, dates, usage), so prefer stable copy.
             stable = [item for item in fresh if not any(char.isdigit() for char in item)]
@@ -240,7 +258,8 @@ def draft_path(trace: list[dict[str, Any]], package: str, texts: list[str] | Non
     if pending:
         review.append(f'{len(pending)} supplied text value(s) had no TYPE_TEXT step.')
     needed = sorted(({'text_entry'} if any(item['operation'] in {'TYPE_TEXT', 'CLEAR_TEXT'} for item in actions) else set())
-                    | ({'target_gestures'} if any(item['operation'] == 'SWIPE' for item in actions) else set()))
+                    | ({'target_gestures'} if any(item['operation'] == 'SWIPE' for item in actions) else set())
+                    | ({'long_press'} if any(item['operation'] == 'LONG_PRESS' for item in actions) else set()))
     review.append('Add REQUIRE steps for the account and test data this case depends on, then the final checkpoints.')
     return {'execution': {'schema_version': 2, 'required_capabilities': needed, 'actions': actions, 'finish': 'verify', 'timeout_seconds': 300}, 'review': review, 'unsupported': unsupported}
 

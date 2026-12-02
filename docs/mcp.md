@@ -276,11 +276,12 @@ snapshot-and-ref design of agent-desktop.
 | `mobile_session_start` | Takes the device lease, launches the app, and returns the first snapshot. Parameters: `package`, `platform`, `serial`, `allowed_packages`, `allow_consent` (default `true`). |
 | `mobile_snapshot` / `mobile_find` | Observes the screen. Controls come back with refs such as `@s1a2b3c4d5:e3`, plus page text and the foreground app. `include_bounds=true` adds bounds and class. |
 | `mobile_tap`, `mobile_type`, `mobile_clear`, `mobile_swipe`, `mobile_back` | Performs one action, waits for the screen to settle, and returns the settled screen as a new snapshot. |
+| `mobile_long_press` | Presses and holds a control (`ref`) or a unique piece of visible text (`text`, exact match) for `hold_ms` (300–2000, default 800), for actions that open on a long press, such as a comment's Edit/Delete sheet. The tap guards apply, and text that appears more than once is refused with `AMBIGUOUS_TARGET`. The draft turns it into a typed `LONG_PRESS` step (capability `long_press`): a ref becomes the control's resource ID or label, and text replays on that exact text at a point clear of nearby controls. |
 | `mobile_wait` | Polls until `text` appears or `absent_text` disappears. Use it instead of sleeping. On a `TIMEOUT` error it also returns the last snapshot. |
 | `mobile_check` | Scout judges one condition on a fresh screen (`text_present`, `text_absent` or `control_state`) and records it as a checkpoint. No model is used. |
 | `mobile_batch` | Runs up to 20 steps in one call, each guarded and recorded like a single call. Stops at the first failure or when `until_text` appears. |
 | `mobile_screenshot` | Captures the screen as evidence, following the same privacy policy as runs. |
-| `mobile_session_end` | Writes `result.json` and `trace.json`, releases the device, and returns a typed-path draft (Android). |
+| `mobile_session_end` | Writes `result.json` and `trace.json`, releases the device, and returns a typed-path draft (Android or iOS). |
 | `mobile_list_sessions` | Lists the active sessions. |
 
 **Replies.** Every reply is one envelope: `ok`, then `data` or `error`. An error has `code`, `message`,
@@ -687,6 +688,12 @@ and `mark_generated_case_explored` refuses them until an `account_username`, `ac
 `login_state` or `REQUIRE` step enforces that. Steps come from the
 spec, so `steps_verified` is always false. Until a case is explored, its Failed and
 Inconclusive runs carry a review note in `notes`.
+
+Saved paths replay on Android and iOS. iOS replays `TAP`, `LONG_PRESS`, `BACK` (the screen's single Back button), `SWIPE`, `OBSERVE`,
+`TYPE_TEXT`, `CLEAR_TEXT` and `REQUIRE` through XCUITest, matching controls by accessibility identifier (resource ID) or
+label; lifecycle hooks, app restart and background, bursts, drags, purchase entries, external flows, and temporal or
+media assertions still require Android. iOS reports disabled controls without an action, so `control_state` can
+check them.
 
 After a bounded exploration run, call `draft_typed_path(exploration_run_id, texts=None)`
 to turn its path into a typed execution for review. Then call

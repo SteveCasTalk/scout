@@ -12,6 +12,9 @@ PACKAGE = r'^[A-Za-z0-9_.]{3,240}$'
 class Strict(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
 
+# Secure (password) fields are left out: typed paths never type credentials.
+IOS_TEXT_FIELDS={'XCUIElementTypeTextField','XCUIElementTypeTextView','XCUIElementTypeSearchField'}
+
 class Selector(Strict):
     resource_id: str = Field(default='', max_length=240)
     text: str = Field(default='', max_length=240)
@@ -20,8 +23,8 @@ class Selector(Strict):
     @model_validator(mode='after')
     def grounded(self):
         # A text field's label is its current value, so a field may be selected by class alone; ambiguity still blocks.
-        if not self.resource_id and not self.text and not self.text_starts_with and not self.class_name.endswith(('EditText', 'AutoCompleteTextView')):
-            raise ValueError('A selector requires an exact resource_id or text, a text prefix, or a text-field class (EditText, AutoCompleteTextView).')
+        if not self.resource_id and not self.text and not self.text_starts_with and not (self.class_name.endswith(('EditText', 'AutoCompleteTextView')) or self.class_name in IOS_TEXT_FIELDS):
+            raise ValueError('A selector requires an exact resource_id or text, a text prefix, or a text-field class (EditText, AutoCompleteTextView, XCUIElementTypeTextField, TextView or SearchField).')
         return self
 
 class Entry(Strict):
@@ -47,7 +50,7 @@ class External(Strict):
 
 class Action(Strict):
     id: str = Field(pattern=ID)
-    operation: Literal['TAP','BACK','SWIPE','DRAG','TAP_BURST','PURCHASE_ENTRY','OBSERVE','BACKGROUND','TYPE_TEXT','CLEAR_TEXT','SUBMIT','REQUIRE','RESTART_APP']
+    operation: Literal['TAP','LONG_PRESS','BACK','SWIPE','DRAG','TAP_BURST','PURCHASE_ENTRY','OBSERVE','BACKGROUND','TYPE_TEXT','CLEAR_TEXT','SUBMIT','REQUIRE','RESTART_APP']
     package: str = Field(pattern=PACKAGE)
     selector: Selector | None = None
     destination: Selector | None = None
@@ -76,8 +79,10 @@ class Action(Strict):
     reason: str = Field(default='', max_length=200)
     @model_validator(mode='after')
     def shape(self):
-        if self.operation in {'TAP','SWIPE','DRAG','TAP_BURST','TYPE_TEXT','CLEAR_TEXT'} and self.selector is None:
+        if self.operation in {'TAP','LONG_PRESS','SWIPE','DRAG','TAP_BURST','TYPE_TEXT','CLEAR_TEXT'} and self.selector is None:
             raise ValueError('This operation requires a grounded selector.')
+        if self.operation == 'LONG_PRESS' and self.hold_ms < 300:
+            raise ValueError('LONG_PRESS needs hold_ms of at least 300.')
         if self.operation == 'TYPE_TEXT' and not self.text.strip():
             raise ValueError('TYPE_TEXT requires text.')
         if self.operation != 'TYPE_TEXT' and self.text:
@@ -189,6 +194,7 @@ class Execution(Strict):
         if self.purchase_entries:needed.add('purchase_entry')
         if self.external_flows:needed.add('external_packages')
         if any(a.operation in {'SWIPE','DRAG'} for a in self.actions):needed.add('target_gestures')
+        if any(a.operation=='LONG_PRESS' for a in self.actions):needed.add('long_press')
         if any(a.operation=='TAP_BURST' for a in self.actions):needed.add('tap_burst')
         if any(a.operation=='BACKGROUND' for a in self.actions):needed.add('app_background')
         if any(a.operation in {'TYPE_TEXT','CLEAR_TEXT','SUBMIT'} for a in self.actions):needed.add('text_entry')
@@ -204,7 +210,11 @@ class Authorizations(Strict):
     purchase_entries: list[str] = Field(default_factory=list, max_length=5)
     clear_data: bool = False
 
-FEATURES={'purchase_entry','external_packages','target_gestures','tap_burst','temporal_ui','lifecycle','media_metadata','network_contract_v2','request_assertions','app_background','text_entry','app_restart'}
+FEATURES={'purchase_entry','external_packages','target_gestures','tap_burst','temporal_ui','lifecycle','media_metadata','network_contract_v2','request_assertions','app_background','text_entry','app_restart','long_press'}
+# iOS replays the core path through XCUITest: no ADB lifecycle hooks, app restart/background, bursts, drags,
+# purchase entries or external flows yet.
+IOS_FEATURES={'network_contract_v2','request_assertions','target_gestures','text_entry','long_press'}
+IOS_OPERATIONS={'TAP','LONG_PRESS','BACK','SWIPE','OBSERVE','TYPE_TEXT','CLEAR_TEXT','REQUIRE'}
 
 def validate_execution(value):
     return None if value is None else Execution.model_validate(value).model_dump()
@@ -213,7 +223,7 @@ def fingerprint(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 
 def supported(platform='Android', backend='appium'):
-    if platform!='Android':return {'network_contract_v2','request_assertions'}
+    if platform!='Android':return set(IOS_FEATURES)
     # ADB dispatches targeted swipes with `input swipe` inside the element bounds; native bursts and
     # drag-with-hold need Appium (drags are rejected per action in check_support).
     return FEATURES if backend=='appium' else FEATURES-{'tap_burst'}
@@ -225,7 +235,10 @@ def check_support(case, platform='Android', backend='appium'):
     if execution:
         missing=set(execution['required_capabilities'])-supported(platform,backend)
         if missing:raise ValueError('Unsupported capabilities for '+platform+'/'+backend+': '+', '.join(sorted(missing)))
-        if platform!='Android':raise ValueError('Execution contract v2 actions and lifecycle currently require Android.')
+        if platform!='Android':
+            unsupported=sorted({a['operation'] for a in execution['actions']}-IOS_OPERATIONS)
+            if unsupported or execution['lifecycle']['before'] or execution['temporal_assertions'] or execution['media_assertions']:
+                raise ValueError('Not supported in iOS saved paths yet: '+', '.join(unsupported or ['lifecycle hooks, temporal or media assertions']))
         if backend=='adb' and any(a['operation']=='DRAG' for a in execution['actions']):
             raise ValueError('DRAG with an explicit hold requires the Appium adapter; ADB supports SWIPE only.')
     return execution

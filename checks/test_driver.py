@@ -57,6 +57,7 @@ class FakeDevice:
     def wait_for_content(self, timeout=20):return self.current
     def wait_for_change(self, previous, timeout=4):return self.current
     def tap(self, target, screen=None):self._advance('tap', target)
+    def long_press(self, target, screen, hold_ms):self._advance('long_press', target, hold_ms)
     def type_text(self, target, value):self._advance('type_text', target, value)
     def clear_text(self, target):self._advance('clear_text', target);return 'appium'
     def swipe_coordinates(self, *args):self._advance('swipe', *args)
@@ -620,6 +621,70 @@ class DriverTests(unittest.TestCase):
         self.assertEqual([item['id'] for item in ended['typed_path']['checkpoints']], ['format'])
         self.assertTrue(any('time_label' in line for line in ended['typed_path']['review']))
 
+    COMMENT_XML = ('<hierarchy><node text="1 comment" displayed="true" bounds="[0,1140][1080,1200]"/>'
+                   '<node text="Hilarious Dog" clickable="true" displayed="true" bounds="[175,1275][432,1377]"/>'
+                   '<node text="CA-6026 retest" displayed="true" bounds="[175,1377][900,1402]"/>'
+                   '<node text="Reply" clickable="true" displayed="true" bounds="[167,1402][302,1537]"/></hierarchy>')
+
+    def comment_screen(self, xml=None):
+        base = screen(button('Hilarious Dog', bounds=(175, 1275, 432, 1377)), button('Reply', bounds=(167, 1402, 302, 1537)),
+                      text='1 comment · Hilarious Dog · CA-6026 retest · Reply')
+        return Screen(xml or self.COMMENT_XML, base.elements, base.text, base.fingerprint, 1080, 2340)
+
+    def test_long_press_on_visible_text_holds_its_centre_and_is_recorded(self):
+        reply, fake = self.start(self.comment_screen())
+        fake.queue.append(screen(button('Edit'), button('Delete'), button('Cancel')))
+        session = reply['data']['session_id']
+        pressed = driver.call(session, 'long_press', 'long_press', None, 'CA-6026 retest', 900)
+        self.assertTrue(pressed['ok'], pressed)
+        name, target, hold = fake.calls[-1]
+        self.assertEqual((name, hold), ('long_press', 900))
+        # A point of the text clear of Reply (167-302, from y 1402) and the name (to y 1377) plus their touch margins.
+        x, y = target.center
+        self.assertTrue(175 <= x < 900 and 1377 <= y < 1402, (x, y))
+        for left, top, right, bottom in ((175, 1275, 432, 1377), (167, 1402, 302, 1537)):
+            self.assertFalse(left - 24 <= x < right + 24 and top - 24 <= y < bottom + 24, (x, y))
+        self.assertIsNotNone(self.ref(pressed, 'Delete'))
+        ended, result = self.result_of(session)
+        draft = ended['typed_path']['execution']
+        press = next(action for action in draft['actions'] if action['operation'] == 'LONG_PRESS')
+        self.assertEqual((press['selector'], press['hold_ms']), ({'text': 'CA-6026 retest'}, 900))
+        self.assertIn('long_press', draft['required_capabilities'])
+        from scout_mobile.execution_contract import validate_execution
+        self.assertEqual(validate_execution(draft)['actions'][0]['operation'], 'LONG_PRESS')
+
+    def test_long_press_on_text_refuses_when_every_point_is_within_a_controls_reach(self):
+        covered = self.COMMENT_XML.replace('bounds="[175,1377][900,1402]"', 'bounds="[175,1377][300,1400]"')
+        reply, fake = self.start(self.comment_screen(covered))
+        refused = driver.call(reply['data']['session_id'], 'long_press', 'long_press', None, 'CA-6026 retest', 800)
+        self.assertEqual(refused['error']['code'], 'TARGET_COVERED')
+        self.assertNotIn('long_press', [call[0] for call in fake.calls])
+
+    def test_long_press_by_ref_and_in_a_batch(self):
+        reply, fake = self.start(self.comment_screen())
+        session = reply['data']['session_id']
+        pressed = driver.call(session, 'long_press', 'long_press', self.ref(reply, 'Hilarious Dog'), None, 800)
+        self.assertTrue(pressed['ok'], pressed)
+        self.assertEqual(fake.calls[-1][0], 'long_press')
+        batch = driver.call(session, 'batch', 'batch', [{'op': 'long_press', 'text': 'CA-6026 retest', 'hold_ms': 700}])
+        self.assertTrue(batch['ok'], batch)
+        self.assertEqual(fake.calls[-1][2], 700)
+
+    def test_long_press_never_guesses_and_keeps_the_tap_guards(self):
+        twice = self.COMMENT_XML.replace('</hierarchy>', '<node text="CA-6026 retest" displayed="true" bounds="[175,1600][900,1625]"/></hierarchy>')
+        reply, fake = self.start(self.comment_screen(twice))
+        session = reply['data']['session_id']
+        ambiguous = driver.call(session, 'long_press', 'long_press', None, 'CA-6026 retest', 800)
+        self.assertEqual(ambiguous['error']['code'], 'AMBIGUOUS_TARGET')
+        self.assertEqual(driver.call(session, 'long_press', 'long_press', None, 'Not on screen', 800)['error']['code'], 'NOT_FOUND')
+        self.assertEqual(driver.call(session, 'long_press', 'long_press', None, None, 800)['error']['code'], 'INVALID_ARGS')
+        self.assertEqual(driver.call(session, 'long_press', 'long_press', None, '1 comment', 50)['error']['code'], 'INVALID_ARGS')
+        self.assertNotIn('long_press', [call[0] for call in fake.calls])
+        reply, fake = self.start(screen(button('Buy now')), serial='fake-2')
+        risky = driver.call(reply['data']['session_id'], 'long_press', 'long_press', self.ref(reply, 'Buy now'), None, 800)
+        self.assertEqual(risky['error']['code'], 'CONSEQUENTIAL_CONTROL')
+        self.assertNotIn('long_press', [call[0] for call in fake.calls])
+
     def test_unknown_session_and_ended_session(self):
         self.assertEqual(driver.call('dmissing', 'snapshot', 'snapshot')['error']['code'], 'SESSION_NOT_FOUND')
 
@@ -739,6 +804,89 @@ class HintOnlyFieldTests(unittest.TestCase):
         target.send_keys.assert_called_once_with('wifi')
         self.assertEqual(device.last_text_entry, {'clear': 'hint only'})
         self.assertFalse(device._shows_hint(device.observe().elements[0]))  # Real text is never mistaken for a hint.
+
+
+class TextRectsTests(unittest.TestCase):
+    def test_finds_exact_visible_text_on_android_and_ios(self):
+        from scout_mobile.device import text_rects
+        android = ('<hierarchy><node text="CA-6026 retest" displayed="true" bounds="[175,1377][900,1402]"/>'
+                   '<node text="CA-6026 retest!" bounds="[0,0][10,10]"/><node content-desc="Hidden" displayed="false" bounds="[0,0][10,10]"/></hierarchy>')
+        self.assertEqual(text_rects(Screen(android, [], '', 'a', 1080, 2340), 'CA-6026 retest'), [(175, 1377, 900, 1402)])
+        self.assertEqual(text_rects(Screen(android, [], '', 'a', 1080, 2340), 'Hidden'), [])
+        ios = ('<AppiumAUT><XCUIElementTypeStaticText type="XCUIElementTypeStaticText" label="Demo comment" visible="true" '
+               'x="20.5" y="300" width="200" height="22"/><XCUIElementTypeStaticText label="Gone" visible="false" x="0" y="0" width="10" height="10"/></AppiumAUT>')
+        self.assertEqual(text_rects(Screen(ios, [], '', 'i', 430, 932), 'Demo comment'), [(20, 300, 220, 322)])
+        self.assertEqual(text_rects(Screen(ios, [], '', 'i', 430, 932), 'Gone'), [])
+        # Text still in an input field is not a target (a long press there would land in the field).
+        typing = android.replace('</hierarchy>', '<node text="CA-6026 retest" class="android.widget.EditText" displayed="true" bounds="[0,2000][900,2100]"/></hierarchy>')
+        self.assertEqual(text_rects(Screen(typing, [], '', 'a', 1080, 2340), 'CA-6026 retest'), [(175, 1377, 900, 1402)])
+
+
+class SavedPathGapTests(unittest.TestCase):
+    """Typed paths on iOS, LONG_PRESS replay and disabled iOS controls (synthetic screens; no device)."""
+    IOS = ('<AppiumAUT><XCUIElementTypeApplication type="XCUIElementTypeApplication" name="Twomi" x="0" y="0" width="430" height="932">'
+           '<XCUIElementTypeButton type="XCUIElementTypeButton" name="button_cover" label="Add cover" enabled="true" visible="true" x="20" y="400" width="60" height="80"/>'
+           '<XCUIElementTypeButton type="XCUIElementTypeButton" name="button_save" label="Save" enabled="false" visible="true" x="20" y="800" width="390" height="50"/>'
+           '<XCUIElementTypeStaticText type="XCUIElementTypeStaticText" label="CA-6026 retest" enabled="true" visible="true" x="100" y="300" width="200" height="20"/>'
+           '<XCUIElementTypeButton type="XCUIElementTypeButton" name="button_reply" label="Reply" enabled="true" visible="true" x="90" y="322" width="50" height="30"/>'
+           '</XCUIElementTypeApplication></AppiumAUT>')
+
+    def ios_screen(self):
+        import xml.etree.ElementTree as ET
+        from unittest.mock import Mock
+        from scout_mobile.ios_device import AppiumIOSDevice
+        device = AppiumIOSDevice('fake', 'com.twomi.app.uat', 'http://127.0.0.1:4723')
+        device.size = Mock(return_value=(430, 932))
+        return device._parse(ET.fromstring(self.IOS), self.IOS)
+
+    def test_ios_reader_keeps_disabled_controls_without_actions(self):
+        save = next(e for e in self.ios_screen().elements if e.label == 'Save')
+        self.assertEqual((save.enabled, save.operations), (False, ()))
+        from scout_mobile.checkpoints import control_state
+        elements = [e.public() for e in self.ios_screen().elements]
+        self.assertIs(control_state(elements, 'Save', 'disabled'), True)
+
+    def test_ios_replay_finds_controls_by_identifier_and_refuses_disabled_taps(self):
+        from scout_mobile.execution_runtime import SelectorMissing, locate, locate_press
+        screen = self.ios_screen()
+        self.assertEqual(locate(screen, {'resource_id': 'button_cover'}, tap=True).label, 'Add cover')
+        self.assertEqual(locate(screen, {'text': 'Add cover'}, tap=True).resource_id, 'button_cover')
+        with self.assertRaises(SelectorMissing):locate(screen, {'text': 'Save'}, tap=True)
+        # Plain text: pressed inside the text, clear of Reply and its 8 pt touch margin.
+        point = locate_press(screen, {'text': 'CA-6026 retest'}, 'iOS')
+        x, y = point.center
+        self.assertTrue(100 <= x < 300 and 300 <= y < 320, (x, y))
+        self.assertFalse(90 - 8 <= x < 140 + 8 and 322 - 8 <= y < 352 + 8, (x, y))
+
+    def test_contract_accepts_long_press_and_core_ios_paths_only(self):
+        from scout_mobile.execution_contract import check_support, validate_execution
+        press = {'id': 'p', 'operation': 'LONG_PRESS', 'package': PACKAGE, 'selector': {'text': 'Comment'}, 'hold_ms': 800}
+        with self.assertRaisesRegex(ValueError, 'long_press'):
+            validate_execution({'schema_version': 2, 'required_capabilities': [], 'actions': [press]})
+        with self.assertRaisesRegex(ValueError, 'hold_ms'):
+            validate_execution({'schema_version': 2, 'required_capabilities': ['long_press'], 'actions': [{**press, 'hold_ms': 100}]})
+        core = {'schema_version': 2, 'required_capabilities': ['long_press', 'text_entry'], 'actions': [
+            {'id': 'a', 'operation': 'TAP', 'package': PACKAGE, 'selector': {'resource_id': 'button_cover'}},
+            press, {'id': 't', 'operation': 'TYPE_TEXT', 'package': PACKAGE, 'selector': {'class_name': 'XCUIElementTypeTextField'}, 'text': 'hi'},
+            {'id': 'b', 'operation': 'BACK', 'package': PACKAGE}]}
+        self.assertEqual(len(check_support({'execution': core}, 'iOS')['actions']), 4)
+        drag = {'schema_version': 2, 'required_capabilities': ['target_gestures'], 'actions': [
+            {'id': 'd', 'operation': 'DRAG', 'package': PACKAGE, 'selector': {'text': 'A'}, 'destination': {'text': 'B'}}]}
+        with self.assertRaisesRegex(ValueError, 'DRAG'):check_support({'execution': drag}, 'iOS')
+        self.assertEqual(len(check_support({'execution': drag}, 'Android')['actions']), 1)
+
+    def test_ios_draft_waits_for_visible_text_not_view_names(self):
+        trace = [{'step': 0, 'operation': 'OBSERVE', 'screen': {'text': 'Twomi-UAT\nview_container\nHome\nProfile'}},
+                 {'step': 1, 'operation': 'TAP', 'label': 'Shows', 'resource_id': 'button_shows',
+                  'screen': {'text': 'Twomi-UAT\nview_container\ncell_profile_tvshow\nicViewCount\nTwomi_UAT.LoginView\nFan Q&A\nHome'}}]
+        action = draft_path(trace, PACKAGE)['execution']['actions'][0]
+        self.assertEqual((action['selector'], action['wait_text']), ({'resource_id': 'button_shows'}, 'Fan Q&A'))
+
+    def test_ios_text_field_draft_keeps_its_class(self):
+        trace = [{'step': 0, 'operation': 'OBSERVE', 'screen': {'text': 'Edit caption'}},
+                 {'step': 1, 'operation': 'TYPE_TEXT', 'label': 'Edit caption', 'class_name': 'XCUIElementTypeTextView', 'screen': {'text': 'Edit caption · Save'}}]
+        action = draft_path(trace, PACKAGE, ['Demo edit'])['execution']['actions'][0]
+        self.assertEqual(action['selector'], {'class_name': 'XCUIElementTypeTextView'})
 
 
 class DraftPathTests(unittest.TestCase):

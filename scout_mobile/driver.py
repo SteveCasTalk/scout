@@ -29,7 +29,7 @@ from typing import Any
 from .agent import Agent, RunConfig
 from .checkpoints import CONTROL_STATES, control_state
 from .config import ROOT, named_account
-from .device import DeviceError, Element, Screen, TargetCovered
+from .device import TOUCH_MARGIN, DeviceError, Element, Screen, TargetCovered, clear_press_point, point_element, text_rects
 from .execution_runtime import ExecutionBlocked, check_text_entry
 from .model import is_credential_field
 from .safety import (CONSENT_GATE, CONSENT_WORD, CREDENTIAL_MANAGER, GUARD_TEXT, PRIVATE_CODE_FIELD, RISKY, SWIPE_INSTRUCTION,
@@ -42,7 +42,9 @@ REF = re.compile(r'^@(s[0-9a-f]{10}):e([1-9]\d{0,3})$')
 PACKAGE = re.compile(r'^[A-Za-z0-9_.-]{3,240}$')
 ACCOUNT_NAME = re.compile(r'^[a-z0-9_]{1,30}$')
 CLOCK_REUSE_SECONDS = 1.5
-SETTLE_SECONDS = {'TAP': 4.0, 'TYPE_TEXT': 4.0, 'CLEAR_TEXT': 2.0, 'BACK': 4.0, 'SWIPE': 1.5}
+SETTLE_SECONDS = {'TAP': 4.0, 'LONG_PRESS': 4.0, 'TYPE_TEXT': 4.0, 'CLEAR_TEXT': 2.0, 'BACK': 4.0, 'SWIPE': 1.5}
+LONG_PRESS_MS = 800  # Android's long-press timeout is 400-500 ms; iOS context menus open at about 500 ms.
+LONG_PRESS_RANGE = (300, 2000)  # the saved-path contract allows the same range
 MAX_SNAPSHOTS = 16
 FOCUS_SETTLE_SECONDS = 2.5
 MAX_ACTIONS = 200
@@ -72,7 +74,7 @@ TEMPLATE_FIELDS = frozenset({'seconds', 'minutes', 'hours', 'days', 'yyyy', 'MM'
 CHECK_ID = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
 MAX_CHECKS = 12
 MAX_BATCH = 20
-BATCH_OPS = frozenset({'tap', 'type', 'clear', 'swipe', 'back', 'wait', 'check', 'snapshot', 'find'})
+BATCH_OPS = frozenset({'tap', 'long_press', 'type', 'clear', 'swipe', 'back', 'wait', 'check', 'snapshot', 'find'})
 
 
 def parse_time_rules(rules: Any) -> list[dict[str, Any]]:
@@ -264,9 +266,7 @@ class DriverSession:
             try:self.device.close()
             except Exception:pass
             if self.leased:self.agent.lease.release();self.leased = False
-        typed = None
-        if self.platform == 'Android':
-            typed = self.typed_path()
+        typed = self.typed_path()
         self.ended = {'session_id': self.id, 'run_id': self.run_id, 'status': result.get('status'), 'reason_code': result.get('reason_code'),
                       'actions': self.actions, 'steps': len(self.agent.history), 'typed_path': typed,
                       'checks': [{key: verdict.get(key) for key in ('id', 'method', 'expected', 'state', 'required', 'verdict', 'reason', 'attempts') if key in verdict}
@@ -562,6 +562,39 @@ class DriverSession:
         if permission:entry['permission_choice'] = self._permission_choice(element)
         else:self.guard('TAP', element, screen)
         return self._dispatch('TAP', screen, entry, lambda: self.device.tap(element, screen))
+
+    def long_press(self, ref: str | None = None, text: str | None = None, hold_ms: int = LONG_PRESS_MS) -> dict[str, Any]:
+        """Press and hold a control (by ref) or a unique piece of visible text, such as a comment that opens its
+        actions on a long press. The same guards as a tap apply to the target."""
+        if (ref is None) == (text is None):raise DriverError('INVALID_ARGS', 'Pass exactly one of ref or text.', retry='never')
+        if text is not None and (not text.strip() or len(text) > 240):raise DriverError('INVALID_ARGS', 'text must be 1–240 characters.', retry='never')
+        if not isinstance(hold_ms, int) or not LONG_PRESS_RANGE[0] <= hold_ms <= LONG_PRESS_RANGE[1]:
+            raise DriverError('INVALID_ARGS', f'hold_ms must be {LONG_PRESS_RANGE[0]}–{LONG_PRESS_RANGE[1]}.', retry='never')
+        screen, foreground = self._begin(ref)
+        if ref is not None:
+            element, _ = self.resolve(ref, screen, foreground)
+            if not element.enabled:raise DriverError('UNSUPPORTED_ACTION', 'This control is disabled.', retry='never')
+            entry = self._element_entry('LONG_PRESS', element, screen, ref)
+        else:
+            rects = text_rects(screen, text)
+            if not rects:
+                raise DriverError('NOT_FOUND', 'No visible text matches exactly.', 'Copy the text from the latest snapshot, or pass a ref.', retry='never',
+                                  snapshot=self._snapshot_data(self._take(screen, foreground)))
+            if len(rects) > 1:
+                raise DriverError('AMBIGUOUS_TARGET', f'{len(rects)} visible text items match exactly; a long press never guesses which.',
+                                  'Pass a ref, or text that appears once.', retry='never', snapshot=self._snapshot_data(self._take(screen, foreground)))
+            target = Element('text', 'text', text.strip(), '', 'text', '', rects[0], ('TAP',), False)
+            self.guard('TAP', target, screen)
+            try:x, y = clear_press_point(screen, rects[0], TOUCH_MARGIN[self.platform])
+            except TargetCovered:
+                raise DriverError('TARGET_COVERED', 'Every point of that text is within reach of another control; a long press there could act on it.',
+                                  'Pass the ref of the control that owns the long press.', retry='never') from None
+            element = point_element(text.strip(), x, y)
+            entry = {'operation': 'LONG_PRESS', 'text_target': self.agent.redact(text.strip()), 'label': self.agent.redact(text.strip()),
+                     'target_bounds': list(rects[0]), 'press_point': [x, y], 'twins': 1, 'foreground': foreground}
+        entry['hold_ms'] = hold_ms
+        if ref is not None:self.guard('TAP', element, screen)
+        return self._dispatch('LONG_PRESS', screen, entry, lambda: self.device.long_press(element, screen, hold_ms))
 
     def _focused_field(self, element: Element, screen: Screen) -> tuple[Element, Screen]:
         """On Android, focus the field first and confirm the intended field took focus (as the pipeline does)."""
@@ -868,6 +901,10 @@ class DriverSession:
             op = step['op']
             try:
                 if op == 'tap':reply = self.tap(self._target_ref(step))
+                elif op == 'long_press':
+                    hold = int(step.get('hold_ms', LONG_PRESS_MS))
+                    if step.get('text') is not None:reply = self.long_press(None, str(step['text']), hold)
+                    else:reply = self.long_press(self._target_ref(step), None, hold)
                 elif op == 'type':reply = self.type(self._target_ref(step), step.get('text'), step.get('credential'))
                 elif op == 'clear':reply = self.clear(self._target_ref(step))
                 elif op == 'swipe':reply = self.swipe(str(step.get('direction', '')), self._target_ref(step) if (step.get('ref') or step.get('label') or step.get('id')) else None)

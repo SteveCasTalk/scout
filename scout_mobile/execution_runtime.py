@@ -6,7 +6,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from .device import BOUNDS, DeviceError, Element, text_input_class
+from .device import BOUNDS, TOUCH_MARGIN, DeviceError, Element, TargetCovered, clear_press_point, point_element, text_input_class, text_rects
 from .execution_contract import Selector
 from .model import is_credential_field
 from .safety import PRIVATE_CODE_FIELD
@@ -30,6 +30,7 @@ def locate(screen, selector, tap=False, gesture=False):
     selector=Selector.model_validate(selector).model_dump()
     try:root=ET.fromstring(screen.xml)
     except ET.ParseError:raise ExecutionBlocked('Invalid hierarchy; target cannot be grounded.') from None
+    if root.tag!='hierarchy':return locate_observed(screen,selector,tap)
     matches=[]
     def element(a,label,rect,actionable):
         cls=a.get('class','')
@@ -61,6 +62,28 @@ def locate(screen, selector, tap=False, gesture=False):
     unique={(m.bounds,m.resource_id):m for m in matches}
     if len(unique)!=1:raise SelectorMissing('Selector is missing, disabled, or ambiguous; no action dispatched.')
     return next(iter(unique.values()))
+
+
+def locate_observed(screen,selector,tap=False):
+    """iOS: match the parsed controls (identifier as resource ID, label as text); exactly one, or nothing is sent."""
+    matches={(e.bounds,e.resource_id):e for e in screen.elements if selector_matches(e,selector) and (not tap or 'TAP' in e.operations)}
+    if len(matches)!=1:raise SelectorMissing('Selector is missing, disabled, or ambiguous; no action dispatched.')
+    return next(iter(matches.values()))
+
+
+def locate_press(screen,selector,platform='Android'):
+    """LONG_PRESS target: a control by resource ID or label, or else a unique piece of plain text, pressed at a point
+    clear of every tappable control and its touch margin (a press near a small link would act on the link)."""
+    selector=Selector.model_validate(selector).model_dump()
+    try:return locate(screen,selector,tap=True)
+    except SelectorMissing:
+        if selector['resource_id'] or selector['class_name']:raise
+    text=selector['text'] or selector['text_starts_with']
+    rects=text_rects(screen,text,prefix=not selector['text'])
+    if len(rects)!=1:raise SelectorMissing('Long-press text is missing or ambiguous; no action dispatched.')
+    try:x,y=clear_press_point(screen,rects[0],TOUCH_MARGIN.get(platform,24))
+    except TargetCovered:raise SelectorMissing('Every point of the long-press text is within reach of another control; no action dispatched.') from None
+    return point_element(text,x,y)
 
 
 def selector_matches(element,selector):
@@ -177,11 +200,14 @@ class Protocol:
         screen,package=self.observe()
         if package!=action['package']:raise ExecutionBlocked('Action package does not match fresh foreground.')
         op=action['operation'];element=None;destination=None;entry=None
+        def resolve(current):
+            if op=='LONG_PRESS':return locate_press(current,action['selector'],a.platform)
+            return locate(current,action['selector'],tap=op in {'TAP','TAP_BURST'},gesture=op in {'SWIPE','DRAG'})
         if action['optional'] or action['appear_ms']:
             deadline=time.monotonic()+(action['timeout_ms'] if action['optional'] else action['appear_ms'])/1000
             while True:
                 try:
-                    locate(screen,action['selector'],tap=op in {'TAP','TAP_BURST'},gesture=op in {'SWIPE','DRAG'});break
+                    resolve(screen);break
                 except SelectorMissing:
                     if time.monotonic()>=deadline:
                         if not action['optional']:raise
@@ -197,14 +223,14 @@ class Protocol:
             # Never authorize transfers, deletion, or withdrawal through an entry exception.
             if re.search(r'\b(?:transfer|withdraw|delete account)\b',element.label,re.I):raise ExecutionBlocked('Not a purchase-entry control.')
         elif action['selector']:
-            element=locate(screen,action['selector'],tap=op in {'TAP','TAP_BURST'},gesture=op in {'SWIPE','DRAG'})
+            element=resolve(screen)
         if action['destination']:destination=locate(screen,action['destination'])
         if op in {'TYPE_TEXT','CLEAR_TEXT'} or (op=='SUBMIT' and element):
             # The observed field carries the current value and focus that typing needs.
             element=next((e for e in screen.elements if e.role=='textbox' and e.bounds==element.bounds),None)
             if element is None:raise SelectorMissing('The selected control is not an observed text field; no action dispatched.')
             check_text_entry(a,element,action['text'])
-        check_action(a,'TAP' if entry else op,element,screen,purchase=bool(entry))
+        check_action(a,'TAP' if entry or op=='LONG_PRESS' else op,element,screen,purchase=bool(entry))
         if destination:check_action(a,'DRAG',destination,screen)
         index=len(a.history)
         record={'step':index,'operation':op,'action_id':action['id'],'label':a.redact(element.label) if element else None,'resource_id':element.resource_id if element else None,'target_bounds':list(element.bounds) if element else None,'destination_bounds':list(destination.bounds) if destination else None,'before_fingerprint':screen.fingerprint,'foreground':package,'elapsed_ms':a.elapsed_ms()}
@@ -216,19 +242,25 @@ class Protocol:
         self.event('action_start',action_id=action['id'])
         record['dispatch_start_ms']=a.elapsed_ms()
         if op in {'TAP','PURCHASE_ENTRY'}:a.device.tap(element,screen)
+        elif op=='LONG_PRESS':
+            a.device.long_press(element,screen,action['hold_ms']);record['hold_ms']=action['hold_ms']
         elif op=='BACK':a.device.back()
         elif op=='TYPE_TEXT':
             a.device.type_text(element,action['text']);record['text']=a.redact(action['text'])
             record['text_entry']=getattr(a.device,'last_text_entry',None)
-            # Device adapters compare trimmed values, so confirm whitespace the case depends on from the raw hierarchy.
-            fresh,_=self.observe()
-            if not any(text_input_class(node.get('class','')) and node.get('text','')==action['text'] for node in ET.fromstring(fresh.xml).iter()):
-                raise ObservationIncomplete('The text field does not hold exactly the requested text.')
+            if a.platform=='iOS':
+                # The iOS adapter already confirmed the exact value; close the keyboard so it covers no later control.
+                if hasattr(a.device,'hide_keyboard'):a.device.hide_keyboard(element)
+            else:
+                # Device adapters compare trimmed values, so confirm whitespace the case depends on from the raw hierarchy.
+                fresh,_=self.observe()
+                if not any(text_input_class(node.get('class','')) and node.get('text','')==action['text'] for node in ET.fromstring(fresh.xml).iter()):
+                    raise ObservationIncomplete('The text field does not hold exactly the requested text.')
         elif op=='CLEAR_TEXT':
             record['transport']=a.device.clear_text(element)
             # A failed clear must not read as an app result.
             fresh,_=self.observe()
-            if record['transport']!='hint only' and element.value and any(text_input_class(node.get('class','')) and node.get('text','').strip()==element.value for node in ET.fromstring(fresh.xml).iter()):
+            if a.platform!='iOS' and record['transport']!='hint only' and element.value and any(text_input_class(node.get('class','')) and node.get('text','').strip()==element.value for node in ET.fromstring(fresh.xml).iter()):
                 raise ObservationIncomplete('The text field still holds its previous text after clearing.')
         elif op=='RESTART_APP':
             a.device.restart_app(action['package']);record['transport']='adb'

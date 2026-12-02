@@ -1722,6 +1722,15 @@ def mobile_tap(session_id: str, ref: str) -> dict[str, Any]:
 
 
 @mcp.tool()
+def mobile_long_press(session_id: str, ref: str | None = None, text: str | None = None, hold_ms: int = 800) -> dict[str, Any]:
+    """Press and hold a control (`ref`) or a unique piece of visible text (`text`, an exact match), for actions that
+    open on a long press such as a comment's Edit/Delete sheet. hold_ms is 300–2000. The tap guards apply; text that
+    appears more than once is refused (AMBIGUOUS_TARGET) instead of guessed. Returns the settled screen."""
+    from . import driver
+    return driver.call(session_id, 'long_press', 'long_press', ref, text, hold_ms)
+
+
+@mcp.tool()
 def mobile_type(session_id: str, ref: str, text: str | None = None, credential: Literal['email', 'password'] | None = None) -> dict[str, Any]:
     """Replace a text field's content. Pass ordinary `text` the user asked for, or `credential` to type the local
     SCOUT_TEST_EMAIL / SCOUT_TEST_PASSWORD from .env (never pass credential values as text)."""
@@ -1785,7 +1794,8 @@ def mobile_check(session_id: str, id: str, method: Literal['text_present', 'text
 @mcp.tool()
 def mobile_batch(session_id: str, steps: list[dict[str, Any]], until_text: str | None = None) -> dict[str, Any]:
     """Run up to 20 steps in one call. Each step is {"op": ...} with that tool's arguments: tap/clear (ref, or an
-    exact label, or a resource id), type (+ text or credential), swipe (direction, optional target), back,
+    exact label, or a resource id), long_press (a target or text, optional hold_ms), type (+ text or credential),
+    swipe (direction, optional target), back,
     wait (text or absent_text, timeout_ms), check (check_id, method, expected, state, context_text, timeout_ms),
     find (query), snapshot. Every step is guarded and recorded like a single call. The batch stops at the first
     failure (ok false; error.details lists the results so far) or as soon as `until_text` is on screen. Only the final
@@ -1809,7 +1819,8 @@ def mobile_screenshot(session_id: str) -> Image:
 @mcp.tool()
 def mobile_session_end(session_id: str) -> dict[str, Any]:
     """End the session: write result.json and trace.json, release the device and lease, and return a typed-path draft
-    (Android) built from the actions. Review the draft, then save it with mark_generated_case_explored or a case."""
+    built from the actions (Android or iOS; iOS saved paths replay TAP, LONG_PRESS, BACK, SWIPE, OBSERVE, TYPE_TEXT,
+    CLEAR_TEXT and REQUIRE). Review the draft, then save it with mark_generated_case_explored or a case."""
     from . import driver
     return driver.end(session_id)
 

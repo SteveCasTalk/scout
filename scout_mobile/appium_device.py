@@ -206,6 +206,18 @@ class AppiumAndroidDevice(AndroidDevice):
         # Uncovered controls keep their centre; a covered centre (floating bar, system navigation) moves to a free point.
         self._click_at(*tap_point(element, screen, self.system_bars()))
 
+    def _press_point(self, element: Element, screen: Screen | None) -> tuple[int, int]:
+        return tap_point(element, screen, self.system_bars()) if screen is not None else element.center
+
+    def long_press(self, element: Element, screen: Screen | None, hold_ms: int) -> None:
+        """Press and hold one point (context menus, long-press actions) with UiAutomator2's native long click.
+
+        A W3C pointer sequence with a pause reached a Compose comment row as a plain tap on a Galaxy S22 (it opened
+        the author's profile instead of the comment's actions); the native gesture holds as a finger does.
+        """
+        x, y = self._press_point(element, screen)
+        self._call(lambda driver: driver.execute_script('mobile: longClickGesture', {'x': int(x), 'y': int(y), 'duration': int(hold_ms)}))
+
     def _click_at(self, x: int, y: int) -> None:
         # One UiAutomator2 click gesture: about 40 ms, against about 105 ms for an equivalent W3C pointer sequence.
         self._call(lambda driver: driver.execute_script('mobile: clickGesture', {'x': int(x), 'y': int(y)}))

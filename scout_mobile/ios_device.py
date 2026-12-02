@@ -155,6 +155,15 @@ class AppiumIOSDevice(AppiumAndroidDevice):
         x, y = tap_point(element, screen)
         self._call(lambda driver: driver.execute_script('mobile: tap', {'x': x, 'y': y}))
 
+    def _press_point(self, element, screen):
+        # iOS has no Android system bars to avoid; points, like every other iOS coordinate.
+        return tap_point(element, screen) if screen is not None else element.center
+
+    def long_press(self, element, screen, hold_ms):
+        """Press and hold one point with XCUITest's native touch-and-hold (duration in seconds)."""
+        x, y = self._press_point(element, screen)
+        self._call(lambda driver: driver.execute_script('mobile: touchAndHold', {'x': x, 'y': y, 'duration': hold_ms / 1000}))
+
     def close(self):
         if self._recording:
             self._close_requested = True
@@ -322,7 +331,9 @@ class AppiumIOSDevice(AppiumAndroidDevice):
                 for text in (label, value):
                     if text and text not in texts:texts.append(text)
             accessible_custom = kind in {'XCUIElementTypeOther', 'XCUIElementTypeStaticText', 'XCUIElementTypeImage'} and node.get('accessible') == 'true' and bool(label)
-            if (kind not in controls and not accessible_custom) or node.get('enabled') == 'false':continue
+            if kind not in controls and not accessible_custom:continue
+            # Disabled controls stay observable (a "Save is disabled" check needs them), but offer no action.
+            enabled = node.get('enabled') != 'false'
             x, y, w, h = (float(node.get(key, '0')) for key in ('x', 'y', 'width', 'height'))
             if w <= 0 or h <= 0 or x >= width or y >= height or x+w <= 0 or y+h <= 0:continue
             identifier = node.get('name', '')
@@ -332,10 +343,10 @@ class AppiumIOSDevice(AppiumAndroidDevice):
             if password:label = '<credential field>'
             checkable = kind in {'XCUIElementTypeSwitch', 'XCUIElementTypeCheckBox', 'XCUIElementTypeRadioButton'}
             role = 'textbox' if editable else 'picker' if kind == 'XCUIElementTypePickerWheel' else 'slider' if kind == 'XCUIElementTypeSlider' else 'button'
-            operations = ('TYPE_TEXT',) if editable else ('SET_VALUE',) if role in {'picker', 'slider'} else ('TAP',)
+            operations = () if not enabled else ('TYPE_TEXT',) if editable else ('SET_VALUE',) if role in {'picker', 'slider'} else ('TAP',)
             elements.append(Element(str(len(elements)+1), role, label or kind.removeprefix('XCUIElementType'), identifier, kind,
                                     value, (x, y, x+w, y+h), operations, editable, password,
-                                    node.get('focused') == 'true', value == '1' if checkable else False, checkable, node.get('enabled', 'true') != 'false'))
+                                    node.get('focused') == 'true', value == '1' if checkable else False, checkable, enabled))
             if len(elements) >= 100:break
         fingerprint = hashlib.sha256(json.dumps([texts, [(e.signature, e.value) for e in elements]], ensure_ascii=False).encode()).hexdigest()[:20]
         return Screen(raw, elements, '\n'.join(texts), fingerprint, width, height)

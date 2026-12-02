@@ -136,6 +136,58 @@ def tap_point(element:Element,screen:Screen|None,blocked:tuple[Rect,...]|list[Re
     raise TargetCovered(f'The target {element.label or element.resource_id or "element"} is covered by other controls or system bars; not tapping it.')
 
 
+TOUCH_MARGIN={'Android':24,'iOS':8}  # px / pt a small control's touch area can reach past its bounds
+
+
+def clear_press_point(screen:Screen,rect:Rect,margin:int)->tuple[int,int]:
+    """A point inside `rect` (plain text, not a control) clear of every tappable control and its touch margin.
+
+    Text often sits beside small buttons whose touch area reaches past their bounds (a Reply link under a comment
+    took a press at the comment's centre). Raises TargetCovered when no such point exists; never presses through.
+    """
+    near=[(left-margin,top-margin,right+margin,bottom+margin) for left,top,right,bottom in
+          (item.bounds for item in screen.elements if 'TAP' in item.operations)]
+    near=[box for box in near if _overlaps(box,rect)]
+    return tap_point(Element('text','text','','','text','',rect,('TAP',),False),None,near)
+
+
+def point_element(label:str,x:int,y:int)->Element:
+    """A one-point target for an action resolved to a point rather than a control (the bounds centre on it)."""
+    return Element('text','text',label,'','text','',(x,y,x+1,y+1),('TAP',),False)
+
+
+def text_rects(screen:Screen,text:str,prefix:bool=False)->list[Rect]:
+    """On-screen bounds of every visible node whose own text (or accessibility label) is exactly `text`
+    (or starts with it, with prefix=True).
+
+    Lets an action target text that is not an interactive control, such as a comment body a long press acts on.
+    Android bounds are pixels; iOS bounds are points, like every other iOS coordinate.
+    """
+    wanted=text.strip()
+    try:root=ET.fromstring(screen.xml)
+    except ET.ParseError:return []
+    rects:list[Rect]=[]
+    for node in root.iter():
+        a=node.attrib
+        if 'bounds' in a:  # Android UiAutomator node
+            # Text being typed is not a target: a press there would land in the field, not on posted content.
+            if a.get('displayed','true')=='false' or text_input_class(a.get('class','')):continue
+            labels={a.get('text','').strip(),a.get('content-desc','').strip()}
+            match=BOUNDS.fullmatch(a.get('bounds',''))
+            rect=tuple(map(int,match.groups())) if match else None
+        elif 'x' in a and 'width' in a:  # iOS XCUITest element
+            if a.get('visible')=='false' or a.get('type',node.tag) in {'XCUIElementTypeTextField','XCUIElementTypeTextView','XCUIElementTypeSearchField','XCUIElementTypeSecureTextField'}:continue
+            labels={a.get('label','').strip(),a.get('value','').strip(),a.get('name','').strip()}
+            try:x,y,w,h=(float(a.get(key,'0')) for key in ('x','y','width','height'))
+            except ValueError:continue
+            rect=(round(x),round(y),round(x+w),round(y+h))
+        else:continue
+        if rect is None or not (any(label.startswith(wanted) for label in labels if label) if prefix else wanted in labels):continue
+        clipped=(max(0,rect[0]),max(0,rect[1]),min(screen.width,rect[2]),min(screen.height,rect[3]))
+        if clipped[2]>clipped[0] and clipped[3]>clipped[1] and clipped not in rects:rects.append(clipped)
+    return rects
+
+
 class AndroidDevice:
     backend = 'adb'
     platform = 'Android'
@@ -424,6 +476,11 @@ class AndroidDevice:
     def tap(self,element:Element,screen:Screen|None=None) -> None:
         x,y=tap_point(element,screen) if screen is not None else element.center
         self.command('shell','input','tap',str(x),str(y))
+
+    def long_press(self,element:Element,screen:Screen|None,hold_ms:int) -> None:
+        """Press and hold one point, as a finger opening a context menu does (a zero-length swipe)."""
+        x,y=tap_point(element,screen) if screen is not None else element.center
+        self.command('shell','input','swipe',str(x),str(y),str(x),str(y),str(int(hold_ms)))
 
     def type_text(self,element:Element,value:str) -> None:
         if not value or len(value)>200:
