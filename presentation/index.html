@@ -712,7 +712,7 @@ body.film { cursor: none; }
 
 .s-driver .left { gap: clamp(.4rem, 1.6vh, .9rem); }
 .s-driver h2 { font-size: clamp(1.25rem, 3.6vw, 3rem); }
-.s-driver .scene.small { max-height: 26vh; }
+.s-driver .scene.small { width: min(100%, calc(26vh * 16 / 9)); }
 
 .s-suite .slide-content { grid-template-rows: 1fr; }
 .s-suite h2 { font-size: clamp(1.25rem, 4vw, 3.2rem); }
@@ -727,7 +727,7 @@ body.film { cursor: none; }
 .two .same { font-size: var(--body-size); }
 
 .s-again .right { gap: clamp(.4rem, 1.6vh, .9rem); align-items: stretch; }
-.s-again .scene { max-height: 34vh; }
+.s-again .scene { width: min(100%, calc(34vh * 16 / 9)); max-height: none; align-self: center; } /* whole picture, never cropped */
 .s-again .proof { align-self: center; font-size: var(--body-size); }
 
 /* ===========================================
