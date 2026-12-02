@@ -10,7 +10,7 @@ import type { Evidence, Run } from '@/lib/contracts';
 export function outcomeExplanation(run: Run) {
     if (run.status === 'Blocked') return 'Scout stopped before the first test action because a required starting condition was missing or could not be verified. Review the checks below, prepare the device, then run again.';
     const checks = checkpointResults(run);
-    if (checks.length) return run.status === 'Execution error' ? 'Execution stopped. Checkpoint evidence collected before the error is shown below.' : `${checks.filter(item => item.required && item.verdict === 'satisfied').length} of ${checks.filter(item => item.required).length} required checkpoints satisfied. Decisions and supporting observations are listed below; possible violations need review.`;
+    if (checks.length) return run.status === 'Execution error' ? 'Execution stopped. Checkpoint evidence collected before the error is shown below.' : `${checks.filter(item => item.required && item.verdict === 'satisfied').length} of ${checks.filter(item => item.required).length} required checks met. Each check and its evidence is listed below; review any that were not met.`;
     const notes = run.notes.toLowerCase();
     if (run.source === 'Manual') return 'This outcome was recorded manually. The notes below explain the assessment.';
     if (run.status === 'Passed') return 'Scout verified the configured assertion. This result covers that assertion, not every behavior in the app.';
@@ -38,7 +38,7 @@ export function RunOutcome({ run, files, onEvidence, showReason = true }: { run:
     const screenshot = screenshotStep && files.find(file => file.name === screenshotStep.screenshot);
     const slug = run.status.toLowerCase().replaceAll(' ', '-');
     const Icon = run.status === 'Passed' ? CheckCircle2 : run.status === 'Failed' ? XCircle : run.status === 'Blocked' ? CircleSlash : run.status === 'Execution error' ? AlertTriangle : AlertCircle;
-    const subline = [checks.length ? `${checks.filter(item => item.verdict === 'satisfied').length} of ${checks.length} checkpoints satisfied` : 'No checkpoints recorded', SOURCE_NOTE[run.source]].join(' · ');
+    const subline = [checks.length ? `${checks.filter(item => item.verdict === 'satisfied').length} of ${checks.length} checks met` : 'No checks recorded', SOURCE_NOTE[run.source]].join(' · ');
     return <section className={`run-outcome sx-card sx-verdict-card outcome-${slug}`} aria-label="Result explanation">
         <button type="button" className="sx-verdict-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
             <span className={`sx-verdict-icon status-${slug}`}><Icon size={17} aria-hidden="true"/></span>

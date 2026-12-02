@@ -28,21 +28,42 @@ function Investigation({ item, run, files, onEvidence }: { item: CheckpointResul
     const signals = [snapshot && snapshot.foreground !== 'unknown' && details.package && snapshot.foreground !== details.package ? `Foreground package differs from ${details.package}. Check whether the app exited or navigation changed.` : '', snapshot && !snapshot.app_process_running ? 'The app process was not found at this checkpoint. Inspect the crash and runner sequence.' : '', /FATAL EXCEPTION|\bANR\b|Process .* died/i.test(appLogs) ? 'The captured app logs contain a possible crash or ANR signal.' : '', snapshot?.app_process_running && (!details.package || snapshot.foreground === details.package) ? 'The expected app process was running when Jev marked this checkpoint violated.' : ''].filter(Boolean);
     return <details className="checkpoint-investigation"><summary>Investigate failure</summary><p>Evidence around the checkpoint. Use the screen, actions, app logs, and device state together before deciding whether this is an app defect or a runner issue.</p><dl><div><dt>Foreground app</dt><dd>{snapshot?.foreground || 'Not captured'}</dd></div><div><dt>App process</dt><dd>{snapshot ? snapshot.app_process_running ? 'Running' : 'Not found' : 'Not captured'}</dd></div><div><dt>Device</dt><dd>{[details.manufacturer, details.model].filter(Boolean).join(' ') || run.device}</dd></div><div><dt>Android / app</dt><dd>{details.android_version || 'Unknown Android'} · {details.app_version || run.build}</dd></div><div><dt>Captured</dt><dd>{snapshot?.captured_at ? new Date(snapshot.captured_at).toLocaleString() : 'No checkpoint-time snapshot'}</dd></div></dl><h4>Investigation signals</h4>{signals.length ? <ul>{signals.map(signal => <li key={signal}>{signal}</li>)}</ul> : <p>No process or crash signal was captured. Review the screen and actions below.</p>}<h4>Nearby runner actions</h4>{nearby.length ? <ul>{nearby.map(step => { const file = files.find(file => file.name === step.screenshot); return <li key={step.step}>Step {step.step + 1} · {step.operation}{step.label ? ` · ${step.label}` : ''} {file && onEvidence && <button type="button" onClick={() => onEvidence(file)}>View screenshot</button>}</li>; })}</ul> : <p>No nearby actions were saved.</p>}<h4>Android app logs · {logSource}</h4>{appLogs ? <pre>{appLogs}</pre> : <p>No app process logs were captured.</p>}<small>{snapshot?.app_logs ? 'This log excerpt was captured when Jev marked the checkpoint violated.' : run.app_logs ? 'These logs were captured at the end of the run; they may not show the failure moment.' : 'Older runs and closed app processes may have no logs.'}</small></details>;
 }
+// Say what should be true, so a check reads the same whatever its verdict. "Not there" checks must not look like "there" checks.
+const STATE_WORDS = { enabled: 'be enabled', disabled: 'be disabled', checked: 'be selected', unchecked: 'not be selected' } as const;
+// Driver checks limited to one row keep that row's text only in their reason: … next to 'Cover frame 1'.
+export function checkpointSentence(item: Checkpoint & { reason?: string }): string {
+    const near = /next to '(.+?)'(?:\.|$)/.exec(item.reason || '')?.[1];
+    const place = near ? `next to “${near}”` : 'on screen';
+    switch (item.method) {
+        case 'text_present': return `“${item.expected}” should be ${place}`;
+        case 'text_absent': return `“${item.expected}” should not be ${place}`;
+        case 'text_matches': return `Text matching the pattern ${item.expected} should be ${place}`;
+        case 'control_state': return `“${item.expected}” should ${item.state ? STATE_WORDS[item.state] : 'be in the expected state'}`;
+        default: return item.expected;
+    }
+}
+// The ID usually says when or why ("save_enabled_after_edit"); generated IDs such as check_1 say nothing.
+function checkpointContext(item: CheckpointResult, evaluated: boolean): string {
+    const name = /^(check|expected|copy)_\d+$/.test(item.id) ? '' : item.id.replace(/[_-]+/g, ' ').replace(/^./, letter => letter.toUpperCase());
+    const when = item.scope === 'final' ? 'last screen' : evaluated && item.evidence_steps.length ? `step ${item.evidence_steps[0] + 1}` : 'during the run';
+    const judge = evaluated && item.method === 'classification' && ['satisfied', 'violated'].includes(item.verdict) ? `judged by AI, ${Math.round(item.confidence * 100)}% sure` : '';
+    return [name, when, judge].filter(Boolean).join(' · ');
+}
+const VERDICT_WORDS = { satisfied: 'Met', violated: 'Not met', not_observable: 'Couldn’t tell', not_reached: 'Not reached' } as const;
 const VERDICT_TONE = { satisfied: 'good', violated: 'bad', not_observable: 'warn', not_reached: 'neutral' } as const;
 export function CheckpointReport({ definitions = [], results = [], run, files = [], onEvidence, reviews = [], onReview }: { definitions?: Checkpoint[]; results?: CheckpointResult[]; run?: Run; files?: Evidence[]; onEvidence?: (file: Evidence) => void; reviews?: CheckpointReview[]; onReview?: (item: CheckpointResult, decision: ReviewDecision, explanation: string) => Promise<void> }) {
     const items: CheckpointResult[] = results.length ? results : definitions.map(item => ({ ...item, verdict: 'not_reached' as const, reason: 'No checkpoint evaluation saved yet.', confidence: 0, evidence_steps: [], observed: '' }));
     if (!items.length) return <p className="checkpoint-legacy">{run ? 'This run has no structured checkpoints. Its original outcome is preserved.' : 'No checkpoints defined. Add observable expectations in the case editor.'}</p>;
-    return <section className="checkpoint-report sx-check-card" aria-label="Verification checkpoints">
-        <header><h3>Verification checkpoints</h3><span>{items.filter(item => item.verdict === 'satisfied').length} / {items.length} satisfied</span></header>
+    return <section className="checkpoint-report sx-check-card" aria-label="What was checked">
+        <header><h3>What was checked</h3><span>{results.length ? `${items.filter(item => item.verdict === 'satisfied').length} of ${items.length} met` : `${items.length} to check`}</span></header>
         <div className="sx-rows">{items.map(item => {
             const latestReview = run ? reviews.filter(review => review.run_id === run.id && review.checkpoint_id === item.id).sort((a, b) => b.created.localeCompare(a.created))[0] : undefined;
             return <ExpandRow key={item.id} className={`checkpoint-verdict checkpoint-${item.verdict}`} summary={<>
-                <VerdictChip tone={VERDICT_TONE[item.verdict]}>{item.verdict.replaceAll('_', ' ')}</VerdictChip>
-                <span className="sx-xrow-text"><b>{item.id}</b><span>{item.expected}</span></span>
+                <VerdictChip tone={VERDICT_TONE[item.verdict]}>{results.length ? VERDICT_WORDS[item.verdict] : 'Not run yet'}</VerdictChip>
+                <span className="sx-xrow-text"><b>{checkpointSentence(item)}</b><span>{checkpointContext(item, results.length > 0)}</span></span>
                 <span className="sx-xrow-tags">{!item.required && <small>Optional</small>}{latestReview && <small>{latestReview.decision === 'accept' ? 'Accepted' : 'Disputed'}</small>}</span>
             </>}>
-                <p>{item.expected}</p>
-                <small>{item.required ? 'Required' : 'Optional'} · {item.scope.replaceAll('_', ' ')} · {item.method.replaceAll('_', ' ')}{item.method === 'classification' ? ` · ${Math.round(item.confidence * 100)}% confidence` : ''}</small>
+                <small>{item.id} · {item.required ? 'Required' : 'Optional'} · {item.scope.replaceAll('_', ' ')} · {item.method.replaceAll('_', ' ')}{item.method === 'classification' ? ` · ${Math.round(item.confidence * 100)}% confidence` : ''}</small>
                 <p className="checkpoint-reason">{item.reason}</p>
                 {item.evidence_steps.length > 0 && <div className="checkpoint-evidence">{item.evidence_steps.map(step => { const entry = run?.trace.find(entry => entry.step === step); const file = files.find(file => file.name === entry?.screenshot); return file && onEvidence ? <button key={step} type="button" onClick={() => onEvidence(file)}>View step {step + 1}</button> : <span key={step}>Step {step + 1}{run && !file ? ' · screenshot unavailable' : ''}</span>; })}</div>}
                 {item.observed && <details><summary>Observed evidence</summary><pre>{item.observed}</pre></details>}
