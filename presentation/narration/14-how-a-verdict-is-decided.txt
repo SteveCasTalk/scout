@@ -2,7 +2,7 @@ So who says "Passed"? Not the fox that walks.
 
 Remember that "done"? It's a claim, not a verdict. The checkpoints are the referee.
 
-Literal checks use no model. A judgment must point to the step that proves it, with at least eighty five percent confidence, or it's "not observable." The fox doesn't round up.
+Exact checks use no model. A judgment must point to the step that proves it, with at least eighty five percent confidence, or it's "not observable." The fox doesn't round up.
 
 Then four questions, top to bottom. Did the device and the model work? If not: Execution error. That's not the app.
 

@@ -8,7 +8,7 @@ It has eyes: it reads the screen's text and controls.
 
 It has hands: it taps, types and swipes.
 
-It has reflexes: it pulls back from money, from other apps, and from controls that changed.
+It has reflexes: it pulls back when a tap isn't safe.
 
 And it has memory: the evidence lands in the dashboard. A saved path is muscle memory. No brain picks the taps.
 

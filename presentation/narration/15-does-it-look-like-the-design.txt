@@ -6,4 +6,4 @@ Your coding agent's model judges it, one question at a time. Same screen? Match.
 
 Layout, copy, controls, style: four deviations, each with the element named. The Exclusive badge is missing. The follower label is worded differently. Two tabs differ. And View More isn't the teal button from the design. Names and avatars don't count.
 
-That's a second opinion, and it sits beside the run's verdict. It never changes it.
+That's a second opinion, beside the run's own verdict.

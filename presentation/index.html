@@ -374,7 +374,6 @@ body.film { cursor: none; }
 .tree b { font-weight: 700; color: #0b5cad; }
 .tree .tgt-line { transition: background .4s; }
 .s-sees.knows-on .tree .tgt-line { background: #ffd8bf; }
-.s-sees .drivers { display: flex; gap: .6em; flex-wrap: wrap; }
 .s-sees .knows { font-size: var(--h3-size); }
 .s-sees .nameless { display: flex; flex-direction: column; gap: .25em; padding: .55em .9em; font-size: var(--small-size); border-color: var(--bug); background: #fde6ee; max-width: min(100%, 34em); }
 .s-sees .nameless .mono b { color: var(--bug); }
@@ -903,16 +902,16 @@ body.film { cursor: none; }
           <rect class="row droid" x="984" y="196" width="196" height="30"/><text class="sb mid" x="1082" y="216">Android · UiAutomator2</text><rect class="row apple" x="984" y="234" width="196" height="30"/><text class="sb mid" x="1082" y="254">iPhone · XCUITest</text></g>
         <g data-beat="3"><rect class="row" x="412" y="100" width="428" height="64"/><text class="nm" x="428" y="141" style="font-size:23px">Eyes</text><text x="544" y="138">Reads the text and controls</text></g>
         <g data-beat="4"><rect class="row" x="412" y="180" width="428" height="64"/><text class="nm" x="428" y="221" style="font-size:23px">Hands</text><text x="544" y="218">Taps, types and swipes</text></g>
-        <g data-beat="5"><rect class="row" x="412" y="260" width="428" height="64"/><text class="nm" x="428" y="301" style="font-size:23px">Reflexes</text><text x="544" y="287">Pulls back from money, other apps</text><text x="544" y="309">and controls that changed</text></g>
+        <g data-beat="5"><rect class="row" x="412" y="260" width="428" height="64"/><text class="nm" x="428" y="301" style="font-size:23px">Reflexes</text><text x="544" y="298">Pulls back when a tap isn't safe</text></g>
         <g data-beat="6"><rect class="row" x="412" y="340" width="428" height="64"/><text class="nm" x="428" y="381" style="font-size:23px">Memory</text><text x="544" y="367">Evidence lands in the dashboard.</text><text x="544" y="389">Saved path = muscle memory</text></g>
       </svg>
       <span class="caption" data-beat="7">The brain decides where to go. The body brings back proof.</span>
     </div>
   </section>
 
-  <!-- 09 · How the fox sees. Beats: the tree / the two drivers / it knows what it taps
+  <!-- 09 · How the fox sees. Beats: the tree / it knows what it taps
        Labels below are the real accessibility labels Scout observed on Twomi's Android Account tab. -->
-  <section class="slide s-sees" data-id="09-how-the-fox-sees" data-beats="4" data-flags="3:knows-on" aria-label="How the fox sees">
+  <section class="slide s-sees" data-id="09-how-the-fox-sees" data-beats="3" data-flags="2:knows-on" aria-label="How the fox sees">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
       <div class="phone" aria-hidden="true">
@@ -933,12 +932,8 @@ body.film { cursor: none; }
 <span class="tgt-line">├─ control  <b>"Create"</b>      ← tap</span>
 ├─ control  <b>"Inbox"</b>
 └─ control  <b>"Account"</b></pre>
-        <div class="drivers" data-beat="2">
-          <span class="chip android">Android · Appium + UiAutomator2</span>
-          <span class="chip ios">iOS · Appium + XCUITest</span>
-        </div>
-        <span class="caption knows" data-beat="3">When Scout taps "Create", it <u>knows</u> it's tapping Create.</span>
-        <div class="panel nameless" data-beat="4">
+        <span class="caption knows" data-beat="2">When Scout taps "Create", it <u>knows</u> it's tapping Create.</span>
+        <div class="panel nameless" data-beat="3">
           <span class="mono">button <b>"Button"</b> &times;8</span>
           <span>No name, so the fox stops instead of guessing. <b>Name your controls.</b></span>
         </div>
@@ -1107,7 +1102,7 @@ body.film { cursor: none; }
         </div>
         <div class="panel judge" data-beat="2">
           <div class="judge-head">Two kinds of check</div>
-          <div><b>Literal</b>, no model: <span class="mono methods">text_present · text_absent · text_matches · control_state</span></div>
+          <div><b>Exact</b> checks use no model.</div>
           <div class="ex mono">"Save" is enabled → <span class="vd ok">satisfied</span></div>
           <div><b>Judgment</b>: Jev reads the screen text and must cite the step that proves it.</div>
           <div class="ex mono">Jev: satisfied · 0.92 · proof: step 12 → <span class="vd ok">satisfied</span></div>
@@ -1162,7 +1157,7 @@ body.film { cursor: none; }
         </div>
         <div class="beside" data-beat="4">
           <div class="beside-row"><span class="mono">Design</span><span class="vstamp v-dev">Deviation</span><span class="mono">Run</span><span class="vstamp v-unk">Inconclusive</span></div>
-          <p>Judged by <b>your coding agent's model</b>, element by element. Names and avatars don't count. It sits <b>beside</b> the run's verdict and never changes it.</p>
+          <p>Judged by <b>your coding agent's model</b>, element by element. Names and avatars don't count.</p>
         </div>
       </div>
     </div>
@@ -1221,7 +1216,7 @@ body.film { cursor: none; }
         <div class="vs-q">It grades its own work</div>
         <div class="vs-cell scout" data-beat="1">Scout judges, on a fresh screen<small>mobile_check</small></div>
         <div class="vs-q">It can tap the wrong thing</div>
-        <div class="vs-cell scout" data-beat="2">Re-reads first. Screen changed? One exact match, or no tap<small>STALE_REF · AMBIGUOUS_TARGET</small></div>
+        <div class="vs-cell scout" data-beat="2">Re-reads first. Screen changed? One exact match, or no tap</div>
         <div class="vs-q">It might spend money</div>
         <div class="vs-cell scout" data-beat="3">Known money controls are refused, whatever the prompt says<small>CONSEQUENTIAL_CONTROL</small></div>
         <div class="vs-q">It can guess</div>
