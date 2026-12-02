@@ -24,7 +24,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from threading import Lock, RLock
-from typing import Any
+from typing import Any, Callable
 
 from .agent import Agent, RunConfig
 from .checkpoints import CONTROL_STATES, control_state
@@ -956,6 +956,8 @@ class DriverSession:
 # ----- registry ------------------------------------------------------------------------------------------------
 
 _SESSIONS: dict[str, DriverSession] = {}
+# Set by the MCP server: saves an ended session to the dashboard and returns where (or why not).
+on_session_end: Callable[[str], dict[str, Any]] | None = None
 _REGISTRY = Lock()
 
 
@@ -966,6 +968,7 @@ def _expire() -> None:
     for session in idle:
         with session.lock:session.close(f'Ended after {IDLE_SECONDS // 60} idle minutes.')
         with _REGISTRY:_SESSIONS.pop(session.id, None)
+        if on_session_end:on_session_end(session.run_id)
 
 
 def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str = '', allow_consent: bool = True, launch: bool = True,
@@ -1016,7 +1019,8 @@ def end(session_id: str) -> dict[str, Any]:
     if session is None:
         return DriverError('SESSION_NOT_FOUND', 'No active driver session has that ID.', retry='never').envelope('session_end')
     with session.lock:
-        return ok('session_end', session.close('Ended by the host.'))
+        data = session.close('Ended by the host.')
+    return ok('session_end', {**data, 'dashboard': on_session_end(session.run_id)} if on_session_end else data)
 
 
 def sessions() -> list[dict[str, Any]]:

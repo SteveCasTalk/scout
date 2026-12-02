@@ -43,7 +43,7 @@ export function sites({ mockAuth = true } = {}): Plugin {
       if (!mockAuth) return;
       const secure = Boolean(server.config.server.https);
 
-      server.config.logger.info(`Sites local sign-in: ${localEmail}`);
+      server.config.logger.info(`Local dashboard user (no sign-in): ${localEmail}`);
       server.middlewares.use((request, response, next) => {
         for (const name of Object.keys(request.headers)) {
           if (name.startsWith("oai-authenticated-user-")) {
@@ -84,9 +84,6 @@ export function sites({ mockAuth = true } = {}): Plugin {
           .split(";")
           .map((cookie) => cookie.trim())
           .filter(Boolean);
-        const signInCookies = cookies
-          .filter((cookie) => cookie.startsWith(`${localCookieName}=`))
-          .map((cookie) => cookie.slice(localCookieName.length + 1));
         const applicationCookies = cookies.filter(
           (cookie) => !cookie.startsWith(`${localCookieName}=`),
         );
@@ -105,7 +102,13 @@ export function sites({ mockAuth = true } = {}): Plugin {
         const signIn = url.pathname === "/signin-with-chatgpt";
         const signOut = url.pathname === "/signout-with-chatgpt";
         if (!signIn && !signOut) {
-          if (signInCookies.length === 1 && signInCookies[0] === "1") {
+          // Scout: the local dev dashboard opens directly as the development user. Only same-machine requests reach
+          // here (host and address checked above). Another website's subrequests get no identity, as the
+          // SameSite=Lax cookie did before; following a link to the dashboard still works.
+          const crossSite =
+            request.headers["sec-fetch-site"] === "cross-site" &&
+            !(request.method === "GET" && request.headers["sec-fetch-mode"] === "navigate");
+          if (!crossSite) {
             setHeader(request, "oai-authenticated-user-id", localUserId);
             setHeader(request, "oai-authenticated-user-email", localEmail);
             setHeader(

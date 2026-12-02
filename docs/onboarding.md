@@ -58,8 +58,8 @@ npm run db:migrate
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173), use the local development sign-in,
-and create a workspace with the team's agreed name for your app. Rerun
+Open [localhost:5173](http://localhost:5173) (no sign-in needed) and
+create a workspace with the team's agreed name for your app. Rerun
 `npm run db:migrate` after every pull that adds a `drizzle/*.sql` file. See the
 [dashboard README](../dashboard/README.md).
 

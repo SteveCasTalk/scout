@@ -62,11 +62,17 @@ Use the actual path to this checkout in place of the example path. If Claude can
 
 ### Saved library, history, and regression
 
-These tools use the **local dashboard's normal development sign-in** and owner
+These tools use the **local dashboard**, which needs no sign-in, with owner
 scoping. They do not inject authentication headers, access SQLite directly, or
 support hosted dashboard authentication. Apply migration
 `dashboard/drizzle/0013_melodic_orphan.sql` once, then restart the bridge and reload
-the Scout MCP server. The MCP client keeps the local development cookie in memory.
+the Scout MCP server.
+
+**Runs save themselves.** When a run started through MCP ends (`mobile_session_end`, an idle session,
+`run_mobile_test`, `run_mobile_test_from_prompt`), Scout saves it and its evidence to the dashboard and returns
+`dashboard` with the link, or a `sync_error` that leaves the result unchanged. It goes to the workspace named like
+the run's `project`, or to the only workspace. A run without a saved case is filed under one made from its result.
+Runs ended because the MCP server stopped, and CLI runs, are not saved automatically.
 
 | Tool | Purpose |
 | --- | --- |
@@ -80,7 +86,7 @@ the Scout MCP server. The MCP client keeps the local development cookie in memor
 | `run_test_suite` | Run all suite cases or an explicitly ordered subset sequentially. |
 | `get_run_progress` | Read session status, last 20 guarded steps, decisions, input request, outcomes, and skipped cases. |
 | `stop_run` | Request a cooperative stop and skip remaining suite cases. |
-| `sync_run_result` | Retry a completed saved-library result and missing evidence uploads without rerunning. |
+| `sync_run_result` | Retry saving a completed run and missing evidence uploads without rerunning. |
 
 Pages contain `items` and `next_cursor`; follow the cursor until null. Limit is
 1–50 (default 20). Workspace IDs are required beyond workspace discovery. Case

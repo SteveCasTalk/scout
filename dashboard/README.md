@@ -52,11 +52,11 @@ The API smoke check creates labeled synthetic records in the local development d
 
 ## Sign-in or sync problems on another machine
 
-For a local dashboard use `npm run dev` and open `http://localhost:5173` on the same machine as Scout. The local **Sign in with ChatGPT** route creates the bundled development identity; it does not require a real ChatGPT account. Use the same hostname consistently because `localhost` and `127.0.0.1` have separate sign-in cookies. `npm start` serves the worker build and does not install the development sign-in middleware.
+For a local dashboard use `npm run dev` and open `http://localhost:5173` on the same machine as Scout. It opens directly as the bundled development user, with no sign-in. Only requests from this computer get that identity, and requests from other websites are refused. Hosted dashboards keep their own sign-in. `npm start` serves the worker build and does not install this development middleware.
 
 If the runner shows offline, start `python3 -m scout_mobile.local_server` from the repository root on that machine, then use **Test cases → Refresh**. The bridge reads that checkout's `runner-output`, not runs stored on another computer. Fresh checkouts also need `npm run db:migrate` and a workspace before importing runs. Hosted dashboards cannot reach this loopback-only bridge through the local development workflow.
 
-Dashboard readiness uses `/api/health`, independently of sign-in. MCP starts the bridge even while the dashboard is starting, and report links preserve their run ID through sign-in.
+Dashboard readiness uses `/api/health`. MCP starts the bridge even while the dashboard is starting.
 
 ### Suites, live execution, comparison, and bug drafts
 
@@ -149,7 +149,7 @@ Saved-case and suite MCP runs execute asynchronously through the local bridge.
 Results and evidence sync to the local dashboard, with immutable revision snapshots
 even if a case changes mid-run. Regression stops at a non-passing case or runner
 error, preserving skipped cases and sync failures. `sync_run_result` retries saved
-results/evidence. Normal local development sign-in is used; hosted authentication
+results/evidence. The local dashboard needs no sign-in; hosted authentication
 is not supported by this local workflow. See [MCP tools](../docs/mcp.md).
 
 MCP analysis tools also expose historical checkpoint/device/log investigations,

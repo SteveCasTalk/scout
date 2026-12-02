@@ -4,6 +4,11 @@ import { z } from 'zod';
 import { runClearEvidenceCount, runClearPlan, runClearTables } from '@/lib/run-delete';
 export async function GET(request: Request) { try {
     const { db, owner } = await context(request);
+    // Open pages poll this small marker instead of downloading every trace.
+    if (new URL(request.url).searchParams.has('version')) {
+        const row = await db.prepare('SELECT (SELECT COUNT(*) FROM runs WHERE owner=?1) AS runs,(SELECT MAX(created) FROM runs WHERE owner=?1) AS run,(SELECT COUNT(*) FROM evidence WHERE owner=?1) AS evidence,(SELECT COUNT(*) FROM test_cases WHERE owner=?1) AS cases,(SELECT MAX(updated) FROM test_cases WHERE owner=?1) AS edited').bind(owner).first();
+        return Response.json({ version: JSON.stringify(row) });
+    }
     const { results } = await db.prepare('SELECT id,workspace_id,case_id,external_run_id,snapshot,status,build,device,device_info_json,app_logs,notes,source,trace_json,created FROM runs WHERE owner=? ORDER BY created DESC').bind(owner).all();
     return Response.json(results.map(r => { const { device_info_json, trace_json, ...fields } = r; const snapshot = JSON.parse(String(r.snapshot)); return { ...fields, device_info: JSON.parse(String(device_info_json || '{}')), snapshot: { ...snapshot, starting_conditions: startingConditionsInput.parse(snapshot.starting_conditions || {}) }, trace: JSON.parse(String(trace_json)) }; }));
 }

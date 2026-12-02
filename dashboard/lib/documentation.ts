@@ -74,7 +74,7 @@ export const documentation: DocSection[] = [
     blocks: [
       { kind: 'list', ordered: true, items: [
         'Prepare the local Python environment, dashboard database, Appium driver, and an installed UAT app. Use the setup section below.',
-        'Start the dashboard and local bridge on the same computer. Open the dashboard using its active local URL and complete its development sign-in.',
+        'Start the dashboard and local bridge on the same computer. Open the dashboard using its active local URL; it opens without sign-in.',
         'Create or select a workspace. In Test cases, create a case with a project, optional suite/ticket, platform, and Android package or iOS bundle ID.',
         'Explore the app, then enter the goal, verified navigation steps, expected outcome, starting conditions, and required checkpoints. Keep credentials in local configuration.',
         'Select Run, choose the intended device, and review starting conditions. Consent prompts are accepted by default on test builds; untick the box when consent is what you are testing. Relaunch reopens the app but keeps login and app data.',
@@ -97,7 +97,7 @@ export const documentation: DocSection[] = [
       { kind: 'code', title: 'Start these in separate terminals', language: 'Shell', code: '# Terminal 1: device bridge\nuv run python -m scout_mobile.local_server\n\n# Terminal 2: dashboard\nnpm --prefix dashboard run dev' },
       { kind: 'code', title: 'Example stdio MCP configuration · replace the checkout path', language: 'TOML', code: '[mcp_servers.scout]\ncommand = "uv"\nargs = ["run", "--directory", "/absolute/path/to/scout", "scout-mcp"]' },
       { kind: 'text', text: 'Use equivalent stdio configuration for an MCP host that expects JSON. Reload the MCP server after configuration or Python changes, and restart the bridge after updating its code. Appium defaults to port 4723, the bridge to 8765, the sandbox proxy to 8899, and the dashboard usually to 5173; use the dashboard’s returned URL if its port changes.' },
-      { kind: 'callout', title: 'Local sign-in and sync', text: 'Saved-library MCP tools use the local dashboard’s normal development sign-in and owner-scoped APIs. This does not authenticate against a hosted dashboard. The bridge reads this computer’s runner-output; it does not automatically share artifacts between computers. Use the same hostname consistently because localhost and 127.0.0.1 have different cookies.' }
+      { kind: 'callout', title: 'Local access and sync', text: 'The local dashboard opens without sign-in, for requests from this computer only. Runs started through MCP are saved to it when they end, and an open page picks them up within seconds. Saved-library MCP tools use its owner-scoped APIs. This does not authenticate against a hosted dashboard. The bridge reads this computer’s runner-output; it does not automatically share artifacts between computers.' }
     ]
   },
   {
@@ -348,10 +348,10 @@ export const documentation: DocSection[] = [
     blocks: [
       { kind: 'table', columns: ['Question / symptom', 'What to check'], rows: [
         ['Dashboard cannot be reached', 'Start npm --prefix dashboard run dev. Use the actual returned URL/port and keep its process running. Check local database migrations if the page opens but APIs fail.'],
-        ['Dashboard asks for sign-in', 'The local development route establishes a development identity. Use npm run dev and a consistent hostname; the worker build and hosted identity have different authentication paths.'],
+        ['Dashboard asks for sign-in', 'The local dashboard (npm run dev, opened on the same computer) needs no sign-in. The worker build and hosted dashboards have their own sign-in.'],
         ['Runner offline', 'Start uv run python -m scout_mobile.local_server on this machine. Restart after Python updates. Appium/device setup is separate from dashboard availability.'],
         ['New MCP tools are missing', 'Reload the Scout MCP server in the host. It loads code and environment at startup; an already-running process can expose older tools.'],
-        ['A run is missing from the dashboard', 'Choose the correct workspace and select Refresh with the local runner connected. Saved-library sessions expose result-sync errors; retry with sync_run_result. Another computer’s local artifacts are not automatically available.'],
+        ['A run is missing from the dashboard', 'Runs started through MCP are saved when they end; the reply says so, or gives a sync_error to retry with sync_run_result. Choose the correct workspace, or select Refresh with the local runner connected to import older driver and prompt runs. Another computer’s local artifacts are not automatically available.'],
         ['A recording or screen is missing', 'Check capture/upload notes and evidence. Sensitive screenshots can be withheld, recordings are best effort, and files above 25 MB cannot be uploaded as one artifact.'],
         ['Jev finished actions but result is Inconclusive', 'Check required checkpoints, supporting observations/confidence, final-screen selection, consent boundaries, and sandbox required hits. DONE alone is insufficient.'],
         ['Starting conditions say Blocked', 'Prepare the app/account/data and opening screen. Relaunch does not sign out or seed data. Unknown version/account/login evidence must be resolved before testing.'],

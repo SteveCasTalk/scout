@@ -79,6 +79,18 @@ def _drive_mcp_agent(agent: Agent, text: str | None = None) -> dict[str, Any]:
         raise
 
 
+AUTO_SYNC = False  # main() turns it on; imports and checks never write to the dashboard
+
+
+def _sync_finished(run_id: str) -> dict[str, Any]:
+    """Save an ended run to the dashboard. A failure never changes the run's own result."""
+    from .dashboard_client import sync_local_run
+    try:
+        return sync_local_run(_library_dashboard(), run_id)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return {'sync_error': f'Result kept locally; retry sync_run_result. {exc}'[:500]}
+
+
 def _mcp_agent_response(
     agent: Agent,
     result: dict[str, Any],
@@ -131,6 +143,8 @@ def _mcp_agent_response(
         "trace_file": str(agent.output / "trace.json"),
         "jev_audit_file": str(agent.output / "jev-output.json"),
     }
+    if AUTO_SYNC:
+        response["dashboard"] = _sync_finished(run_id)
     if prompt_run:
         dashboard_url, dashboard_error = ensure_dashboard()
         response.update({
@@ -821,7 +835,7 @@ def _start_library_session(packet: dict, request_id: str | None):
 def list_test_workspaces(limit: int = 20, cursor: str | None = None) -> dict[str, Any]:
     """Discover the local dashboard owner's workspaces. Return paginated IDs and
     names. Select the workspace matching the user's request; do not guess when
-    several fit. Uses normal local development sign-in, not hosted auth bypass.
+    several fit. Uses the local dashboard, not hosted auth bypass.
     """
     return _library_dashboard().library(action='workspaces', limit=limit, cursor=cursor)
 
@@ -1221,12 +1235,15 @@ def stop_run(session_id: str) -> dict[str, Any]:
 
 @mcp.tool()
 def sync_run_result(workspace_id: str, run_id: str) -> dict[str, Any]:
-    """Retry syncing a completed saved-library run and missing evidence to its
-    original workspace. Does not rerun the device or create a case. Deduplicates
-    the run by external ID and evidence by filename; reports evidence failures.
-    Requires the local pinned revision from run_test_case/run_test_suite.
+    """Retry syncing a completed run and missing evidence to its workspace without
+    rerunning the device. Deduplicates the run by external ID and evidence by
+    filename; reports evidence failures. Saved-library runs use their local pinned
+    revision; other runs (driver, prompt, exported case) are filed under their case,
+    or under one made from the result when no saved case matches.
     """
-    from .dashboard_client import sync_run
+    from .dashboard_client import sync_local_run, sync_run
+    if not (_run_directory(run_id) / '.saved-case.json').is_file():
+        return sync_local_run(_library_dashboard(), run_id, workspace_id)
     return sync_run(_library_dashboard(),run_id,workspace_id)
 
 
@@ -1641,7 +1658,11 @@ def get_run_screenshot(run_id: str, filename: str) -> Image:
 
 
 def main() -> None:
+    global AUTO_SYNC
     load_local_env()
+    from . import driver
+    AUTO_SYNC = True
+    driver.on_session_end = _sync_finished
     mcp.run(transport="stdio")
 
 
@@ -1680,7 +1701,7 @@ def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'An
     in front (mobile_back is also allowed outside it); allowed_packages declares up to 5 other apps the user approved
     acting in, such as a helper package the app opens (never a store or credential manager).
     Evidence goes to runner-output/<run_id>; `project` and `ticket_key` file it in the dashboard, where the
-    dashboard's sync imports it as a "Driver session" run. `account` picks a named test account from the local
+    ended session is saved as a "Driver session" run. `account` picks a named test account from the local
     provider (SCOUT_ACCOUNT_<NAME>_EMAIL / _PASSWORD in .env) for mobile_type credential=email|password; omit it for
     SCOUT_TEST_EMAIL / SCOUT_TEST_PASSWORD. When the user gives an account in the prompt, pass it as test_email and
     test_password instead: it lives only in this session's memory, is redacted from evidence, and is typed only through

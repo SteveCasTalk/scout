@@ -39,12 +39,12 @@ class DashboardClient:
         self.opener = build_opener(HTTPCookieProcessor(CookieJar()), LocalRedirect())
         self.lock = threading.RLock()
 
-    def request(self, path, packet=None, *, data=None, content_type='application/json', method=None):
+    def request(self, path, packet=None, *, data=None, content_type='application/json', method=None, headers=None):
         if not path.startswith('/api/'):
             raise ValueError('Dashboard request must target an API route.')
         if packet is not None:
             data = json.dumps(packet, ensure_ascii=False).encode()
-        headers = {'Origin': self.url, 'Content-Type': content_type}
+        headers = {'Origin': self.url, 'Content-Type': content_type, **(headers or {})}
         with self.lock:
             for attempt in range(2):
                 try:
@@ -121,6 +121,14 @@ def sync_run(client: DashboardClient, run_id: str, workspace_id: str) -> dict:
     pinned = json.loads((folder/'.saved-case.json').read_text())
     if pinned['workspace_id'] != workspace_id or pinned['id'] != result['case_id'] or pinned['revision'] != result['revision']:
         raise ValueError('Run does not belong to this workspace and pinned revision.')
+    body=_run_body(result,run_id,pinned['id'],pinned['revision'],'Scout import')
+    if pinned.get('matrix'):
+        body['matrix']=pinned['matrix']
+    saved=client.request('/api/library',{'action':'save_run','workspace':workspace_id,'run':body})
+    return _attach_evidence(client,saved['id'],folder,workspace_id)
+
+
+def _run_body(result: dict, run_id: str, case_id: str, revision: int, source: str) -> dict:
     trace=[]
     for step in result['steps']:
         entry={key:step[key] for key in ('step','operation','label','elapsed_ms','screenshot','verification','checkpoint_results','starting_condition_results') if key in step}
@@ -130,14 +138,14 @@ def sync_run(client: DashboardClient, run_id: str, workspace_id: str) -> dict:
             audit=step['jev']
             entry['jev']={'request':{'model':audit['request'].get('model',''),'questions':audit['request'].get('questions',{})},'response':audit['response'],'latency_ms':audit['latency_ms']}
         trace.append(entry)
-    body={'caseId':pinned['id'],'revision':pinned['revision'],'externalRunId':run_id,
+    return {'caseId':case_id,'revision':revision,'externalRunId':run_id,
           'status':result['status'],'build':result.get('build') or 'unknown','device':result.get('device') or 'unknown',
           'device_info':result.get('device_info',{}),'app_logs':bound_log_tail(result.get('app_logs','')),
-          'notes':result.get('notes') or 'No runner notes.','source':'Scout import','trace':trace}
-    if pinned.get('matrix'):
-        body['matrix']=pinned['matrix']
-    saved=client.request('/api/library',{'action':'save_run','workspace':workspace_id,'run':body})
-    evidence=client.request('/api/evidence?'+urlencode({'run_id':saved['id']}))
+          'notes':result.get('notes') or 'No runner notes.','source':source,'trace':trace}
+
+
+def _attach_evidence(client: DashboardClient, dashboard_run_id: str, folder: Path, workspace_id: str) -> dict:
+    evidence=client.request('/api/evidence?'+urlencode({'run_id':dashboard_run_id}))
     existing={e['name'] for e in evidence}
     uploaded,failed=[],[]
     for file in sorted(folder.iterdir()):
@@ -147,9 +155,69 @@ def sync_run(client: DashboardClient, run_id: str, workspace_id: str) -> dict:
         if file.name in existing:
             continue
         try:
-            client.upload(saved['id'],file)
+            client.upload(dashboard_run_id,file)
             uploaded.append(file.name)
         except (OSError, ValueError):
             failed.append(file.name)
-    return {'dashboard_run_id':saved['id'],'uploaded_evidence':uploaded,'evidence_failures':failed,
-            'dashboard_url':client.url+'/?'+urlencode({'workspace':workspace_id,'run':saved['id']})}
+    return {'dashboard_run_id':dashboard_run_id,'uploaded_evidence':uploaded,'evidence_failures':failed,
+            'dashboard_url':client.url+'/?'+urlencode({'workspace':workspace_id,'run':dashboard_run_id})}
+
+
+# A run without a saved case is filed under one made from its result, reused while these fields match.
+# dashboard/app/workspace.tsx (saveScoutResult) applies the same rule to a manual Refresh.
+_CASE_IDENTITY = ('workspace_id', 'platform', 'project', 'app_id', 'suite', 'title', 'goal', 'steps', 'expected', 'assertion_text',
+                  'checkpoints', 'starting_conditions', 'sandbox', 'execution')
+
+
+def _compact(value):
+    """Drop empty values, so a default the dashboard filled in equals one the runner left out."""
+    if isinstance(value, dict):
+        return {key: kept for key, item in value.items() if (kept := _compact(item)) not in (None, '', [], {}, False)}
+    if isinstance(value, list):
+        return [_compact(item) for item in value]
+    return value.strip() if isinstance(value, str) else value
+
+
+def _workspace_for(client: DashboardClient, project: str) -> str:
+    items = client.library(action='workspaces', limit=50)['items']
+    named = [item for item in items if item['name'].casefold() == project.casefold()]
+    if len(named) == 1:
+        return named[0]['id']
+    if len(items) == 1:
+        return items[0]['id']
+    raise ValueError('Choose a workspace: the project name matches none of the dashboard workspaces. Use sync_run_result with a workspace_id.')
+
+
+def sync_local_run(client: DashboardClient, run_id: str, workspace_id: str | None = None) -> dict:
+    """Save a finished driver, prompt or exported-case run and its evidence. Safe to repeat."""
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', run_id):
+        raise ValueError('Invalid local run ID.')
+    folder = ROOT/'runner-output'/run_id
+    if (folder/'.saved-case.json').is_file() or not (folder/'result.json').is_file():
+        raise ValueError('A finished run without a pinned saved case is required.')
+    result = json.loads((folder/'result.json').read_text(encoding='utf-8'))
+    run_case = str(result.get('case_id') or '')
+    source = 'Driver session' if run_case.startswith('driver-') else 'Prompt run' if run_case.startswith('prompt-') else 'Scout import'
+    cases = client.request('/api/cases')
+    case = next((item for item in cases if item['id'] == run_case), None)
+    if case:
+        if workspace_id and case['workspace_id'] != workspace_id:
+            raise ValueError('Run does not belong to this workspace.')
+        if case['revision'] != result.get('revision'):
+            raise ValueError('The test case was revised after this run. Export and run its current revision.')
+        workspace_id = case['workspace_id']
+    else:
+        workspace_id = workspace_id or _workspace_for(client, str(result.get('project') or ''))
+        wanted = {'workspace_id': workspace_id, 'platform': result.get('platform') or 'Android', 'project': result.get('project') or 'General',
+                  'app_id': result.get('package') or '', 'suite': result.get('suite') or 'Prompt runs', 'ticket_key': result.get('ticket_key') or '',
+                  'title': (result.get('case_title') or 'Prompt-driven test')[:160], 'goal': result.get('goal') or 'Run initiated from an assistant prompt.',
+                  'preconditions': result.get('preconditions') or 'Executed from a prompt-driven MCP request.',
+                  'steps': result.get('case_steps') or 'See the run trace.', 'expected': result.get('expected_result') or 'Review the run evidence.',
+                  'assertion_text': result.get('expected_text') or '', 'checkpoints': result.get('checkpoints') or [],
+                  'starting_conditions': result.get('starting_conditions') or {}, 'sandbox': result.get('sandbox_scenario'),
+                  'execution': (result.get('execution') or {}).get('definition')}
+        case = next((item for item in cases if all(_compact(item.get(key)) == _compact(wanted[key]) for key in _CASE_IDENTITY)), None)
+        if not case:
+            case = client.request('/api/cases', wanted, headers={'X-Scout-Contract': '2'})
+    saved = client.request('/api/runs', _run_body(result, run_id, case['id'], case['revision'], source))
+    return _attach_evidence(client, saved['id'], folder, workspace_id)

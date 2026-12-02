@@ -6,7 +6,6 @@ import json, urllib.request, urllib.error, http.cookiejar, uuid
 BASE='http://localhost:5173'
 jar=http.cookiejar.CookieJar()
 client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-client.open(BASE+'/signin-with-chatgpt?return_to=/').read()
 def call(path,body=None,method=None,expected=200,headers=None,raw=None):
     h=headers or {}
     if body is not None:h={**h,'Content-Type':'application/json'}
@@ -34,9 +33,9 @@ e=call('/api/evidence',method='POST',expected=201,headers={'Content-Type':f'mult
 assert call('/api/evidence/'+e['id'])==b'Synthetic evidence: dashboard storage verified.'
 assert call('/api/evidence/'+e['id'],headers={'Range':'bytes=0-8'},expected=206)==b'Synthetic'
 call('/api/cases',c,'POST',403,headers={'Origin':'https://unrelated.example'})
-try:urllib.request.urlopen(BASE+'/api/cases')
-except urllib.error.HTTPError as auth_error:assert auth_error.code==401
-else:raise AssertionError('Anonymous access was not rejected')
+# The local dashboard needs no sign-in, but another website's subrequests get no identity.
+assert urllib.request.urlopen(BASE+'/api/cases').status==200
+call('/api/cases',expected=403,headers={'Sec-Fetch-Site':'cross-site','Sec-Fetch-Mode':'no-cors'})
 assert any(x['id']==created['id'] for x in call('/api/cases'))
 assert any(x['id']==e['id'] for x in call('/api/evidence'))
 external_run_id='prompt-smoke-'+uuid.uuid4().hex
@@ -58,5 +57,5 @@ assert call('/api/cases',deletion,'DELETE')=={'deleted':True,'id':doomed['id']}
 call('/api/cases',deletion,'DELETE',404)
 assert not any(x['id']==doomed['id'] for x in call('/api/cases')) and not any(x['id']==doomed_run['id'] for x in call('/api/runs'))
 assert not any(x['target_id']==doomed['id'] for x in call('/api/notes?workspace='+workspace['id']))
-print('PASS: create/project grouping, validation, revision conflict, immutable run snapshot, stale-run rejection, evidence upload/read/range, list persistence, cross-origin rejection, anonymous rejection, prompt-run trace and deduplication, case deletion (stale revision, cross-origin, cascade, repeat 404).')
+print('PASS: create/project grouping, validation, revision conflict, immutable run snapshot, stale-run rejection, evidence upload/read/range, list persistence, cross-origin rejection, cross-site rejection, prompt-run trace and deduplication, case deletion (stale revision, cross-origin, cascade, repeat 404).')
 print(json.dumps({'caseId':created['id'],'runId':r['id'],'evidenceId':e['id']}))

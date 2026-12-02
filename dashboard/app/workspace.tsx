@@ -98,6 +98,27 @@ export default function Dashboard() {
     } }, [selectedWorkspaceId]);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     useEffect(() => { void load(); }, [load]);
+    // Runs are saved by Scout as they end; pick them up without a manual refresh.
+    const savedVersion = useRef('');
+    useEffect(() => {
+        let active = true, checking = false;
+        const check = async () => {
+            if (checking || document.hidden) return;
+            checking = true;
+            try {
+                const { version } = await api<{ version: string }>('/api/runs?version=1');
+                if (active && version !== savedVersion.current) {
+                    const [c, r, e] = await Promise.all([api<TestCase[]>('/api/cases'), api<Run[]>('/api/runs'), api<Evidence[]>('/api/evidence')]);
+                    if (active) { savedVersion.current = version; casesRef.current = c; setCases(c); setRuns(r); setEvidence(e); }
+                }
+            } catch { /* The next check retries; Refresh reports errors. */ }
+            finally { checking = false; }
+        };
+        const timer = setInterval(() => void check(), 10000);
+        const onVisible = () => void check();
+        document.addEventListener('visibilitychange', onVisible);
+        return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
+    }, []);
     useEffect(() => { if (!selectedWorkspaceId) return; let active = true; void api<CheckpointReview[]>(`/api/checkpoint-reviews?workspace=${encodeURIComponent(selectedWorkspaceId)}`).then(items => { if (active) setCheckpointReviews(items); }).catch(error => { if (active) toast.error(`Could not load checkpoint reviews: ${(error as Error).message}`); }); return () => { active = false; }; }, [selectedWorkspaceId]);
     async function saveCheckpointReview(item: CheckpointResult, decision: 'accept' | 'dispute', explanation: string) { if (!selectedRun) throw new Error('Open a saved run to review its checkpoint.'); const review = await api<CheckpointReview>('/api/checkpoint-reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ run_id: selectedRun.id, checkpoint_id: item.id, decision, explanation }) }); setCheckpointReviews(old => [review, ...old]); toast.success('Checkpoint review saved'); }
     useEffect(() => { if (!selectedWorkspaceId) return; let active = true; void api<ReviewNote[]>(`/api/notes?workspace=${encodeURIComponent(selectedWorkspaceId)}`).then(items => { if (active) setReviewNotes(items); }).catch(error => { if (active) toast.error(`Could not load notes: ${(error as Error).message}`); }); return () => { active = false; }; }, [selectedWorkspaceId]);
