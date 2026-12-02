@@ -905,6 +905,8 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:16px}button,a,input,textar
 .studio-workspace .sx-xrow-toggle { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; text-align: left; color: var(--sx-ink); transition: background .15s ease; }
 .studio-workspace .sx-xrow-toggle:hover { background: #f3f7f9; }
 .studio-workspace .checkpoint-report .sx-verdict-chip { text-transform: none; }
+.studio-workspace .checkpoint-why { margin: 0 12px 8px; padding: 8px 12px; border-radius: 8px; background: #f3f7f9; font-size: 13px; }
+.studio-workspace .sx-xrow-text > .checkpoint-problem { white-space: normal; overflow: visible; color: var(--sx-ink); }
 .studio-workspace .sx-xrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .studio-workspace .sx-xrow-text b { font-size: 14px; font-weight: 600; text-transform: none; }
 .studio-workspace .sx-xrow-text > span { font-size: 13px; color: var(--sx-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

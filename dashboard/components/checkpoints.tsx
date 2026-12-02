@@ -51,16 +51,30 @@ function checkpointContext(item: CheckpointResult, evaluated: boolean): string {
 }
 const VERDICT_WORDS = { satisfied: 'Met', violated: 'Not met', not_observable: 'Couldn’t tell', not_reached: 'Not reached' } as const;
 const VERDICT_TONE = { satisfied: 'good', violated: 'bad', not_observable: 'warn', not_reached: 'neutral' } as const;
-export function CheckpointReport({ definitions = [], results = [], run, files = [], onEvidence, reviews = [], onReview }: { definitions?: Checkpoint[]; results?: CheckpointResult[]; run?: Run; files?: Evidence[]; onEvidence?: (file: Evidence) => void; reviews?: CheckpointReview[]; onReview?: (item: CheckpointResult, decision: ReviewDecision, explanation: string) => Promise<void> }) {
+// The runner's own reason, without the checkpoint list and codes it appends for the log.
+export function runReason(run: Run): string {
+    return run.notes.split(/ (?:Checkpoints:|Verified account:|Reason code:)/)[0].trim().replace(/([^.!?])$/, '$1.') || 'No reason was recorded.';
+}
+// Why a case's checks have no results: never run, run before an edit, or ended before any check.
+export function unevaluatedReason(latest: Run | undefined, revision: number): string {
+    if (!latest) return 'Not run yet: this case has no runs.';
+    if (latest.snapshot.revision !== revision) return `Not run since the last edit: the latest run (${latest.status}) used v${latest.snapshot.revision}, and the case is now v${revision}.`;
+    return `The latest run (${latest.status}) ended before any check: ${runReason(latest)}`;
+}
+export function CheckpointReport({ definitions = [], results = [], notEvaluated = '', run, files = [], onEvidence, reviews = [], onReview }: { definitions?: Checkpoint[]; results?: CheckpointResult[]; notEvaluated?: string; run?: Run; files?: Evidence[]; onEvidence?: (file: Evidence) => void; reviews?: CheckpointReview[]; onReview?: (item: CheckpointResult, decision: ReviewDecision, explanation: string) => Promise<void> }) {
     const items: CheckpointResult[] = results.length ? results : definitions.map(item => ({ ...item, verdict: 'not_reached' as const, reason: 'No checkpoint evaluation saved yet.', confidence: 0, evidence_steps: [], observed: '' }));
     if (!items.length) return <p className="checkpoint-legacy">{run ? 'This run has no structured checkpoints. Its original outcome is preserved.' : 'No checkpoints defined. Add observable expectations in the case editor.'}</p>;
+    const stopped = run && run.status !== 'Passed' && results.some(item => item.verdict === 'not_reached') ? `${run.status}: ${runReason(run)}` : '';
+    const why = results.length ? stopped : notEvaluated || (run ? `The run (${run.status}) ended before any check: ${runReason(run)}` : '');
     return <section className="checkpoint-report sx-check-card" aria-label="What was checked">
         <header><h3>What was checked</h3><span>{results.length ? `${items.filter(item => item.verdict === 'satisfied').length} of ${items.length} met` : `${items.length} to check`}</span></header>
+        {why && <p className="checkpoint-why">{why}</p>}
         <div className="sx-rows">{items.map(item => {
+            const problem = !results.length || item.verdict === 'satisfied' ? '' : item.verdict === 'not_reached' ? (stopped ? 'The run stopped before this check.' : 'The run never got to this check.') : item.reason;
             const latestReview = run ? reviews.filter(review => review.run_id === run.id && review.checkpoint_id === item.id).sort((a, b) => b.created.localeCompare(a.created))[0] : undefined;
             return <ExpandRow key={item.id} className={`checkpoint-verdict checkpoint-${item.verdict}`} summary={<>
-                <VerdictChip tone={VERDICT_TONE[item.verdict]}>{results.length ? VERDICT_WORDS[item.verdict] : 'Not run yet'}</VerdictChip>
-                <span className="sx-xrow-text"><b>{checkpointSentence(item)}</b><span>{checkpointContext(item, results.length > 0)}</span></span>
+                <VerdictChip tone={VERDICT_TONE[item.verdict]}>{results.length ? VERDICT_WORDS[item.verdict] : 'Not checked'}</VerdictChip>
+                <span className="sx-xrow-text"><b>{checkpointSentence(item)}</b><span>{checkpointContext(item, results.length > 0)}</span>{problem && <span className="checkpoint-problem">{problem}</span>}</span>
                 <span className="sx-xrow-tags">{!item.required && <small>Optional</small>}{latestReview && <small>{latestReview.decision === 'accept' ? 'Accepted' : 'Disputed'}</small>}</span>
             </>}>
                 <small>{item.id} · {item.required ? 'Required' : 'Optional'} · {item.scope.replaceAll('_', ' ')} · {item.method.replaceAll('_', ' ')}{item.method === 'classification' ? ` · ${Math.round(item.confidence * 100)}% confidence` : ''}</small>
