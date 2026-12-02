@@ -653,6 +653,83 @@ class DriverTests(unittest.TestCase):
         from scout_mobile.execution_contract import validate_execution
         self.assertEqual(validate_execution(draft)['actions'][0]['operation'], 'LONG_PRESS')
 
+    CHAT_XML = ('<hierarchy><node class="android.widget.FrameLayout" scrollable="true" bounds="[0,0][1080,2340]">'
+                '<node class="android.view.View" scrollable="true" bounds="[0,880][1080,2000]">'
+                '<node class="android.widget.TextView" text="Second message" bounds="[376,890][1024,990]"/></node>'
+                '<node class="android.view.View" scrollable="true" bounds="[0,100][1080,300]">'
+                '<node class="android.widget.TextView" text="Twice" bounds="[0,100][100,200]"/></node>'
+                '<node class="android.view.View" bounds="[0,300][1080,400]"><node class="android.widget.TextView" text="Twice" bounds="[0,300][100,400]"/></node>'
+                '</node></hierarchy>')
+
+    def chat(self, xml=None):
+        base = screen(button('Call', bounds=(0, 0, 100, 50)), text='Second message')
+        return Screen(xml or self.CHAT_XML, base.elements, base.text, base.fingerprint, 1080, 2340)
+
+    def test_swipe_on_text_stays_inside_its_scrollable_area(self):
+        reply, fake = self.start(self.chat())
+        session = reply['data']['session_id']
+        swiped = driver.call(session, 'swipe', 'swipe', 'down', None, 'Second message')
+        self.assertTrue(swiped['ok'], swiped)
+        # The nearest area (y 880-2000), not the full screen around it.
+        self.assertEqual(fake.calls[-1], ('swipe', 540, 1048, 540, 1832, 320))
+        batch = driver.call(session, 'batch', 'batch', [{'op': 'swipe', 'direction': 'up', 'text': 'Second message'}])
+        self.assertTrue(batch['ok'], batch)
+        self.assertEqual(fake.calls[-1], ('swipe', 540, 1832, 540, 1048, 320))
+        ended = driver.end(session)['data']
+        self.assertTrue(any('no recorded target' in line for line in ended['typed_path']['unsupported']))
+
+    def test_swipe_on_text_uses_the_ios_scroll_container(self):
+        xml = ('<AppiumAUT><XCUIElementTypeApplication type="XCUIElementTypeApplication" x="0" y="0" width="400" height="800">'
+               '<XCUIElementTypeTable type="XCUIElementTypeTable" x="0" y="300" width="400" height="200">'
+               '<XCUIElementTypeStaticText type="XCUIElementTypeStaticText" label="Hi" x="10" y="310" width="50" height="20"/>'
+               '</XCUIElementTypeTable></XCUIElementTypeApplication></AppiumAUT>')
+        from scout_mobile.device import scroll_areas
+        self.assertEqual(scroll_areas(self.chat(xml), 'Hi'), [(0, 300, 400, 500)])
+
+    def test_swipe_on_text_never_guesses(self):
+        reply, fake = self.start(self.chat())
+        session = reply['data']['session_id']
+        for text, code in (('Absent', 'NOT_FOUND'), ('Twice', 'AMBIGUOUS_TARGET'), ('  ', 'INVALID_ARGS')):
+            self.assertEqual(driver.call(session, 'swipe', 'swipe', 'down', None, text)['error']['code'], code)
+        both = driver.call(session, 'swipe', 'swipe', 'down', self.ref(reply, 'Call'), 'Second message')
+        self.assertEqual(both['error']['code'], 'INVALID_ARGS')
+        flat = self.chat(self.CHAT_XML.replace('scrollable="true"', 'scrollable="false"'))
+        fake.current = flat
+        self.assertEqual(driver.call(session, 'swipe', 'swipe', 'down', None, 'Second message')['error']['code'], 'UNSUPPORTED_ACTION')
+        self.assertNotIn('swipe', [call[0] for call in fake.calls])
+
+    def keyboard(self, fake, shown):
+        """Give the fake an Appium-like keyboard that a tap opens."""
+        state = {'shown': shown}
+
+        class Remote:
+            def is_keyboard_shown(self):return state['shown']
+            def hide_keyboard(self):state['shown'] = False
+        fake._call = lambda act: act(Remote())
+        original = fake.tap
+
+        def tap(target, screen=None):
+            state['shown'] = True
+            original(target, screen)
+        fake.tap = tap
+        return state
+
+    def test_typing_closes_the_keyboard_unless_asked_to_keep_it(self):
+        reply, fake = self.start(screen(field('Ask anything')))
+        session, state = reply['data']['session_id'], self.keyboard(fake, True)
+        fake.queue += [screen(field('Ask anything', value=value)) for value in ('one', 'two', 'three', 'four')]
+        self.assertTrue(driver.call(session, 'type', 'type', self.ref(reply, 'Ask anything'), 'hello', None)['ok'])
+        self.assertFalse(state['shown'])
+        # The field still has focus, so typing alone would leave the keyboard closed: it is opened with one tap.
+        kept = driver.call(session, 'type', 'type', self.ref(reply, 'Ask anything'), 'hello', None, True)
+        self.assertTrue(kept['ok'], kept)
+        self.assertTrue(state['shown'])
+        self.assertEqual([call[0] for call in fake.calls].count('tap'), 1)
+        again = driver.call(session, 'batch', 'batch', [{'op': 'type', 'label': 'Ask anything', 'text': 'more', 'keep_keyboard': True}])
+        self.assertTrue(again['ok'], again)
+        self.assertTrue(state['shown'])
+        self.assertEqual([call[0] for call in fake.calls].count('tap'), 1)
+
     def test_long_press_on_text_refuses_when_every_point_is_within_a_controls_reach(self):
         covered = self.COMMENT_XML.replace('bounds="[175,1377][900,1402]"', 'bounds="[175,1377][300,1400]"')
         reply, fake = self.start(self.comment_screen(covered))

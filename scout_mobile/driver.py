@@ -29,7 +29,7 @@ from typing import Any, Callable
 from .agent import Agent, RunConfig
 from .checkpoints import CONTROL_STATES, control_state
 from .config import ROOT, named_account
-from .device import TOUCH_MARGIN, DeviceError, Element, Screen, TargetCovered, clear_press_point, point_element, text_rects
+from .device import TOUCH_MARGIN, DeviceError, Element, Screen, TargetCovered, clear_press_point, point_element, scroll_areas, text_rects
 from .execution_runtime import ExecutionBlocked, check_text_entry
 from .model import is_credential_field
 from .safety import (CONSENT_GATE, CONSENT_WORD, CREDENTIAL_MANAGER, GUARD_TEXT, PRIVATE_CODE_FIELD, RISKY, SWIPE_INSTRUCTION,
@@ -615,7 +615,7 @@ class DriverSession:
             time.sleep(.2)
         return focused, focused_screen
 
-    def type(self, ref: str, text: str | None = None, credential: str | None = None) -> dict[str, Any]:
+    def type(self, ref: str, text: str | None = None, credential: str | None = None, keep_keyboard: bool = False) -> dict[str, Any]:
         if (text is None) == (credential is None):
             raise DriverError('INVALID_ARGS', 'Pass exactly one of text or credential.', retry='never')
         if credential is not None and credential not in {'email', 'password'}:
@@ -647,9 +647,13 @@ class DriverSession:
             field_element, _ = self._focused_field(element, screen)
             if credential is not None:self.agent.credential_used = True
             self.device.type_text(field_element, value)
+            if keep_keyboard:
+                self._show_keyboard(field_element)
+                return
             # iOS picks a key the keyboard actually shows; Android checks the IME first so Back never navigates.
             if self.platform == 'iOS':self.device.hide_keyboard(field_element)
             else:self._hide_keyboard()
+        if keep_keyboard:entry['keep_keyboard'] = True
         reply = self._dispatch('TYPE_TEXT', screen, entry, act)
         if credential is None:self.typed_texts.append(text)
         return reply
@@ -662,10 +666,23 @@ class DriverSession:
         if not element.value:raise DriverError('NOTHING_TO_CLEAR', 'The field is already empty.', retry='never')
         return self._dispatch('CLEAR_TEXT', screen, self._element_entry('CLEAR_TEXT', element, screen, ref), lambda: self.device.clear_text(element))
 
-    def swipe(self, direction: str, ref: str | None = None) -> dict[str, Any]:
+    def swipe(self, direction: str, ref: str | None = None, text: str | None = None) -> dict[str, Any]:
         if direction not in {'up', 'down', 'left', 'right'}:raise DriverError('INVALID_ARGS', 'direction must be up, down, left or right.', retry='never')
+        if ref and text is not None:raise DriverError('INVALID_ARGS', 'Pass ref or text, not both.', retry='never')
+        if text is not None and (not text.strip() or len(text) > 240):raise DriverError('INVALID_ARGS', 'text must be 1–240 characters.', retry='never')
         screen, foreground = self._begin(ref or None)
-        if ref:
+        if text is not None:
+            areas = scroll_areas(screen, text)
+            if not areas or len(areas) > 1:
+                code, message = (('NOT_FOUND', 'No visible text matches exactly.') if areas is None
+                                 else ('UNSUPPORTED_ACTION', 'That text is not inside a scrollable area.') if not areas
+                                 else ('AMBIGUOUS_TARGET', f'That text appears in {len(areas)} scrollable areas.'))
+                raise DriverError(code, message, 'Copy other text from inside the list to scroll, or pass a ref.', retry='never',
+                                  snapshot=self._snapshot_data(self._take(screen, foreground)))
+            self.guard('SWIPE', Element('text', 'text', text.strip(), '', 'text', '', areas[0], (), False), screen)
+            rect, (far, near) = areas[0], (.85, .15)
+            entry = {'operation': 'SWIPE_' + direction.upper(), 'direction': direction, 'scroll_text': self.agent.redact(text.strip()), 'target_bounds': list(rect)}
+        elif ref:
             element, _ = self.resolve(ref, screen, foreground)
             self.guard('SWIPE', element, screen)
             rect, (far, near) = element.bounds, (.85, .15)
@@ -685,6 +702,18 @@ class DriverSession:
         # Back is the way home from a screen outside the app, so it is the one action allowed there.
         screen, foreground = self._begin(in_app=False)
         return self._dispatch('BACK', screen, {'operation': 'BACK', 'foreground': foreground}, self.device.back)
+
+    def _show_keyboard(self, field: Element) -> None:
+        """Some apps offer Send only while the keyboard is open. A field that already had focus takes text without
+        opening it, so tap the field once if the keyboard is closed."""
+        call = getattr(self.device, '_call', None)
+        if call is None or call(lambda driver: driver.is_keyboard_shown()):return
+        screen, foreground = self._fresh()
+        self._require_in_app(screen, foreground)
+        boxes = [item for item in screen.elements if item.role == 'textbox']
+        current = next((item for item in boxes if item.focused), boxes[0] if len(boxes) == 1 else None)
+        if current is None:raise DeviceError('The text field was not found again to open the keyboard.')
+        self.device.tap(current, screen)
 
     def _hide_keyboard(self) -> None:
         """Close the keyboard only when it is showing; Android's fallback (Back) would otherwise navigate."""
@@ -905,9 +934,10 @@ class DriverSession:
                     hold = int(step.get('hold_ms', LONG_PRESS_MS))
                     if step.get('text') is not None:reply = self.long_press(None, str(step['text']), hold)
                     else:reply = self.long_press(self._target_ref(step), None, hold)
-                elif op == 'type':reply = self.type(self._target_ref(step), step.get('text'), step.get('credential'))
+                elif op == 'type':reply = self.type(self._target_ref(step), step.get('text'), step.get('credential'), step.get('keep_keyboard') is True)
                 elif op == 'clear':reply = self.clear(self._target_ref(step))
-                elif op == 'swipe':reply = self.swipe(str(step.get('direction', '')), self._target_ref(step) if (step.get('ref') or step.get('label') or step.get('id')) else None)
+                elif op == 'swipe':reply = self.swipe(str(step.get('direction', '')), self._target_ref(step) if (step.get('ref') or step.get('label') or step.get('id')) else None,
+                                                      str(step['text']) if step.get('text') is not None else None)
                 elif op == 'back':reply = self.back()
                 elif op == 'wait':reply = self.wait(step.get('text'), step.get('absent_text'), int(step.get('timeout_ms', 5000)), int(step.get('poll_ms', 250)))
                 elif op == 'check':reply = self.check(step.get('check_id', ''), step.get('method', ''), step.get('expected', ''), step.get('state'),

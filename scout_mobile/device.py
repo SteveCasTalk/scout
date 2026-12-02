@@ -156,6 +156,42 @@ def point_element(label:str,x:int,y:int)->Element:
     return Element('text','text',label,'','text','',(x,y,x+1,y+1),('TAP',),False)
 
 
+IOS_SCROLL_TYPES = {'XCUIElementTypeScrollView','XCUIElementTypeCollectionView','XCUIElementTypeTable'}
+
+
+def _clip(rect:Rect,screen:Screen)->Rect|None:
+    clipped=(max(0,rect[0]),max(0,rect[1]),min(screen.width,rect[2]),min(screen.height,rect[3]))
+    return clipped if clipped[2]>clipped[0] and clipped[3]>clipped[1] else None
+
+
+def _node_rect(a:dict)->Rect|None:
+    if 'bounds' in a:
+        match=BOUNDS.fullmatch(a['bounds'])
+        return tuple(map(int,match.groups())) if match else None
+    try:x,y,w,h=(float(a.get(key,'0')) for key in ('x','y','width','height'))
+    except ValueError:return None
+    return round(x),round(y),round(x+w),round(y+h)
+
+
+def _text_nodes(root:ET.Element,screen:Screen,text:str,prefix:bool=False):
+    """(node, clipped bounds) of every visible node whose own text or label matches, outside text fields."""
+    wanted=text.strip()
+    for node in root.iter():
+        a=node.attrib
+        if 'bounds' in a:  # Android UiAutomator node
+            # Text being typed is not a target: a press there would land in the field, not on posted content.
+            if a.get('displayed','true')=='false' or text_input_class(a.get('class','')):continue
+            labels={a.get('text','').strip(),a.get('content-desc','').strip()}
+        elif 'x' in a and 'width' in a:  # iOS XCUITest element
+            if a.get('visible')=='false' or a.get('type',node.tag) in {'XCUIElementTypeTextField','XCUIElementTypeTextView','XCUIElementTypeSearchField','XCUIElementTypeSecureTextField'}:continue
+            labels={a.get('label','').strip(),a.get('value','').strip(),a.get('name','').strip()}
+        else:continue
+        rect=_node_rect(a)
+        if rect is None or not (any(label.startswith(wanted) for label in labels if label) if prefix else wanted in labels):continue
+        clipped=_clip(rect,screen)
+        if clipped:yield node,clipped
+
+
 def text_rects(screen:Screen,text:str,prefix:bool=False)->list[Rect]:
     """On-screen bounds of every visible node whose own text (or accessibility label) is exactly `text`
     (or starts with it, with prefix=True).
@@ -163,29 +199,26 @@ def text_rects(screen:Screen,text:str,prefix:bool=False)->list[Rect]:
     Lets an action target text that is not an interactive control, such as a comment body a long press acts on.
     Android bounds are pixels; iOS bounds are points, like every other iOS coordinate.
     """
-    wanted=text.strip()
     try:root=ET.fromstring(screen.xml)
     except ET.ParseError:return []
-    rects:list[Rect]=[]
-    for node in root.iter():
-        a=node.attrib
-        if 'bounds' in a:  # Android UiAutomator node
-            # Text being typed is not a target: a press there would land in the field, not on posted content.
-            if a.get('displayed','true')=='false' or text_input_class(a.get('class','')):continue
-            labels={a.get('text','').strip(),a.get('content-desc','').strip()}
-            match=BOUNDS.fullmatch(a.get('bounds',''))
-            rect=tuple(map(int,match.groups())) if match else None
-        elif 'x' in a and 'width' in a:  # iOS XCUITest element
-            if a.get('visible')=='false' or a.get('type',node.tag) in {'XCUIElementTypeTextField','XCUIElementTypeTextView','XCUIElementTypeSearchField','XCUIElementTypeSecureTextField'}:continue
-            labels={a.get('label','').strip(),a.get('value','').strip(),a.get('name','').strip()}
-            try:x,y,w,h=(float(a.get(key,'0')) for key in ('x','y','width','height'))
-            except ValueError:continue
-            rect=(round(x),round(y),round(x+w),round(y+h))
-        else:continue
-        if rect is None or not (any(label.startswith(wanted) for label in labels if label) if prefix else wanted in labels):continue
-        clipped=(max(0,rect[0]),max(0,rect[1]),min(screen.width,rect[2]),min(screen.height,rect[3]))
-        if clipped[2]>clipped[0] and clipped[3]>clipped[1] and clipped not in rects:rects.append(clipped)
-    return rects
+    return list(dict.fromkeys(rect for _,rect in _text_nodes(root,screen,text,prefix)))
+
+
+def scroll_areas(screen:Screen,text:str)->list[Rect]|None:
+    """On-screen bounds of the nearest scrollable container around each match of `text` (None: no such text).
+
+    Lets a swipe stay inside a list whose rows are not controls, such as a chat, instead of crossing the screen.
+    """
+    try:root=ET.fromstring(screen.xml)
+    except ET.ParseError:return None
+    parents={child:node for node in root.iter() for child in node}
+    found=False;areas:list[Rect]=[]
+    for node,_ in _text_nodes(root,screen,text):
+        found=True
+        while node is not None and node.get('scrollable')!='true' and node.get('type',node.tag) not in IOS_SCROLL_TYPES:node=parents.get(node)
+        rect=_clip(_node_rect(node.attrib) or (0,0,0,0),screen) if node is not None else None
+        if rect and rect not in areas:areas.append(rect)
+    return areas if found else None
 
 
 class AndroidDevice:

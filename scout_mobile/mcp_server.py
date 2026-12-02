@@ -1752,11 +1752,13 @@ def mobile_long_press(session_id: str, ref: str | None = None, text: str | None 
 
 
 @mcp.tool()
-def mobile_type(session_id: str, ref: str, text: str | None = None, credential: Literal['email', 'password'] | None = None) -> dict[str, Any]:
+def mobile_type(session_id: str, ref: str, text: str | None = None, credential: Literal['email', 'password'] | None = None,
+                keep_keyboard: bool = False) -> dict[str, Any]:
     """Replace a text field's content. Pass ordinary `text` the user asked for, or `credential` to type the local
-    SCOUT_TEST_EMAIL / SCOUT_TEST_PASSWORD from .env (never pass credential values as text)."""
+    SCOUT_TEST_EMAIL / SCOUT_TEST_PASSWORD from .env (never pass credential values as text). The keyboard is closed
+    afterwards; pass keep_keyboard=true when the app shows its send control only while the keyboard is open."""
     from . import driver
-    return driver.call(session_id, 'type', 'type', ref, text, credential)
+    return driver.call(session_id, 'type', 'type', ref, text, credential, keep_keyboard)
 
 
 @mcp.tool()
@@ -1767,10 +1769,12 @@ def mobile_clear(session_id: str, ref: str) -> dict[str, Any]:
 
 
 @mcp.tool()
-def mobile_swipe(session_id: str, direction: Literal['up', 'down', 'left', 'right'], ref: str | None = None) -> dict[str, Any]:
-    """Swipe across the screen, or inside the control `ref` names (a pager or carousel). `up` scrolls content up."""
+def mobile_swipe(session_id: str, direction: Literal['up', 'down', 'left', 'right'], ref: str | None = None,
+                 text: str | None = None) -> dict[str, Any]:
+    """Swipe across the screen, inside the control `ref` names (a pager or carousel), or inside the scrollable area that
+    contains the visible `text` (exact match), such as a chat whose messages are not controls. `up` scrolls content up."""
     from . import driver
-    return driver.call(session_id, 'swipe', 'swipe', direction, ref)
+    return driver.call(session_id, 'swipe', 'swipe', direction, ref, text)
 
 
 @mcp.tool()
@@ -1815,8 +1819,8 @@ def mobile_check(session_id: str, id: str, method: Literal['text_present', 'text
 @mcp.tool()
 def mobile_batch(session_id: str, steps: list[dict[str, Any]], until_text: str | None = None) -> dict[str, Any]:
     """Run up to 20 steps in one call. Each step is {"op": ...} with that tool's arguments: tap/clear (ref, or an
-    exact label, or a resource id), long_press (a target or text, optional hold_ms), type (+ text or credential),
-    swipe (direction, optional target), back,
+    exact label, or a resource id), long_press (a target or text, optional hold_ms), type (+ text or credential,
+    optional keep_keyboard), swipe (direction, optional target or text inside the area), back,
     wait (text or absent_text, timeout_ms), check (check_id, method, expected, state, context_text, timeout_ms),
     find (query), snapshot. Every step is guarded and recorded like a single call. The batch stops at the first
     failure (ok false; error.details lists the results so far) or as soon as `until_text` is on screen. Only the final
