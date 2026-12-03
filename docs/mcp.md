@@ -287,8 +287,8 @@ snapshot-and-ref design of agent-desktop.
 | `mobile_swipe` with `text` | Swipes inside the nearest scrollable area around that visible text (exact match), such as a chat whose messages are not controls. Refused when the text is missing, not in a scrollable area, or in more than one. The typed-path draft leaves it out for you to add by hand. |
 | `mobile_wait` | Polls until `text` appears or `absent_text` disappears. Use it instead of sleeping. On a `TIMEOUT` error it also returns the last snapshot. |
 | `mobile_check` | Scout judges one condition on a fresh screen (`text_present`, `text_absent` or `control_state`) and records it as a checkpoint. No model is used. |
-| `mobile_batch` | Runs up to 20 steps in one call, each guarded and recorded like a single call. Stops at the first failure or when `until_text` appears. |
-| `mobile_screenshot` | Captures the screen as evidence, following the same privacy policy as runs. |
+| `mobile_batch` | Runs up to 20 steps in one call, each guarded and recorded like a single call. Stops at the first failure or when `until_text` appears. Returns only the final screen, so end a batch at a screen you still have to read. |
+| `mobile_screenshot` | Saves the screen as evidence and returns its filename, following the same privacy policy as runs. `view=true` with a `reason` (1–200 characters) also returns the image. |
 | `mobile_session_end` | Writes `result.json` and `trace.json`, releases the device, and returns a typed-path draft (Android or iOS). |
 | `mobile_list_sessions` | Lists the active sessions. |
 
@@ -419,6 +419,13 @@ appeared or disappeared, and a count of unchanged controls. When most of the scr
 full snapshot is the smaller reply, the full snapshot is returned instead (it has `elements`, not `changes`). Unchanged controls keep their earlier refs,
 which still resolve by identity; a control whose state changed comes back with a new ref.
 `mobile_snapshot` always returns the complete screen.
+
+**Tree first.** Every action reply carries the settled UI tree, and Scout saves that step's screenshot as evidence
+without sending it to the host. Choose the next step from the tree. Do not take a screenshot after an action.
+View an image only for a question the tree cannot answer, such as how something looks or a control with no label,
+and never open saved run screenshots from disk to choose a step: Scout cannot count those.
+The result records `tree_reads` and `images_viewed` through Scout (including `get_run_screenshot` on an open session), and the
+dashboard shows both beside the verdict. A design comparison still sends its two images; it is a separate step and is not counted.
 
 **Withheld screenshots.** `mobile_screenshot` says why a screen is withheld: a focused text field (the
 keyboard can show personal suggestions), a text field after a credential was typed in this session,

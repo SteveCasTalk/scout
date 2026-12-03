@@ -431,6 +431,40 @@ class DriverTests(unittest.TestCase):
         self.assertIn('elements', tapped['data']['snapshot'])
         self.assertNotIn('changes', tapped['data']['snapshot'])
 
+    def test_session_counts_tree_reads_and_images_viewed(self):
+        reply, fake = self.start(screen(button('Continue')))
+        session = reply['data']['session_id']
+        fake.queue.append(screen(button('Done')))
+        driver.call(session, 'tap', 'tap', self.ref(reply, 'Continue'))
+        driver.call(session, 'snapshot', 'snapshot')
+        driver.screenshot(session)  # evidence only: the host gets no pixels
+        ended, result = self.result_of(session)
+        self.assertEqual((ended['tree_reads'], ended['images_viewed']), (3, 0))
+        self.assertEqual((result['device_info']['tree_reads'], result['device_info']['images_viewed']), ('3', '0'))
+
+    def test_viewing_an_image_needs_a_reason_and_is_recorded(self):
+        reply, fake = self.start(screen(button('Continue')))
+        session = reply['data']['session_id']
+        with self.assertRaises(driver.DriverError) as raised:
+            driver.screenshot(session, view=True)
+        self.assertEqual(raised.exception.code, 'INVALID_ARGS')
+        driver.screenshot(session, view=True, reason='The icon has no label')
+        driver.note_image_viewed(reply['data']['run_id'])
+        driver.note_image_viewed('some-other-run')
+        ended, result = self.result_of(session)
+        self.assertEqual(ended['images_viewed'], 2)
+        self.assertEqual([step.get('reason') for step in result['steps'] if step.get('note') == 'image viewed by host'], ['The icon has no label'])
+
+    def test_mobile_screenshot_returns_pixels_only_on_request(self):
+        from scout_mobile import mcp_server
+        reply, fake = self.start(screen(button('Continue')))
+        session = reply['data']['session_id']
+        saved = mcp_server.mobile_screenshot(session)
+        self.assertFalse(saved['image_returned'])
+        self.assertRegex(saved['screenshot'], r'^\d{3}\.png$')
+        self.assertIsInstance(mcp_server.mobile_screenshot(session, view=True, reason='Compare icon style'), mcp_server.Image)
+        driver.end(session)
+
     def test_withheld_screenshot_says_why(self):
         reply, fake = self.start(screen(field('Write a comment', focused=True)))
         with self.assertRaises(driver.DriverError) as raised:

@@ -1,6 +1,6 @@
 And it all comes together in one place.
 
-One dashboard. Every run, every step, every decision the fox made, with how confident it was and how long it took.
+One dashboard. Every run, every step, every tap and every check, and how long each one took.
 
 Screenshots, recordings and network hits as evidence.
 

@@ -15,8 +15,8 @@ mobile testing workflow for this repository.
   and verify its screens, transitions, controls, and starting conditions.
 - Inspect the available Scout tools and read `docs/mcp.md` and
   `get_test_case_template` before defining executable cases. Explore in driver
-  mode by default (see below), then inspect snapshots, traces, and safe
-  screenshots. Do not assume a successful tool call proves the app behavior.
+  mode by default (see below), then inspect snapshots and traces, and a safe
+  screenshot only for a visual question. Do not assume a successful tool call proves the app behavior.
 - Deliver runnable tests with verified interactions and explicit wait conditions.
   Prefer the framework's native dynamic locators (resource IDs, accessibility,
   text, or supported visual matching). Use verified coordinates only as a
@@ -59,7 +59,10 @@ mobile testing workflow for this repository.
   `mobile_wait`, then `mobile_session_end`). Act only on refs from the latest
   snapshot, take a new snapshot after `STALE_REF` or `AMBIGUOUS_TARGET`, retry
   only when `disposition.retry` is `safe`, and always end the session so the
-  device lease is released. Without checks its evidence is exploration-only. Record
+  device lease is released. Decide from the UI tree each reply returns; never take a
+  screenshot after an action. Use `mobile_screenshot` `view=true` with a `reason` only for a
+  visual question the tree cannot answer, and never open saved run screenshots to choose a step.
+  Do not batch past a screen you still have to read: a batch returns only its final screen. Without checks its evidence is exploration-only. Record
   what the ticket expects with `mobile_check` (Scout judges it, with `context_text`
   for the right screen); the session then ends Passed, Failed or Inconclusive from
   those checks. To test a saved case by hand, pass its ID in `case_ids` and check its own checkpoints with

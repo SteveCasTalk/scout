@@ -182,7 +182,7 @@ export const documentation: DocSection[] = [
       { kind: 'text', text: 'Driver mode is the default for agents exploring or verifying on a device. A prompt run (Jev choosing the actions) is for when you ask for an unattended run; saved cases and suites run as before. In driver mode the coding agent chooses each action instead of Jev. It is the fastest way to explore a new screen, reproduce a bug, or verify a ticket interactively. The same guards, tap logic and evidence apply as in a saved run.' },
       { kind: 'list', title: 'A session', ordered: true, items: [
         'mobile_session_start takes the device lease, launches the app (or not, with launch=false) and returns the first snapshot. Pass the platform, package or bundle ID and serial; an account from the prompt goes in as test_email and test_password.',
-        'Act only on refs from the latest snapshot: mobile_tap, mobile_type (credential=email|password for accounts), mobile_clear, mobile_swipe, mobile_back, mobile_wait, mobile_find, mobile_screenshot. mobile_batch runs up to 20 steps in one call, such as swiping until a text appears.',
+        'Act only on refs from the latest snapshot: mobile_tap, mobile_type (credential=email|password for accounts), mobile_clear, mobile_swipe, mobile_back, mobile_wait, mobile_find. Each reply carries the settled UI tree, so the agent decides from text, not pictures. mobile_batch runs up to 20 steps in one call, such as swiping until a text appears.',
         'Record what the ticket expects with mobile_check. Scout judges each check on a fresh screen, with no model: text_present, text_absent, text_matches, control_state, or time_label for relative times.',
         'Take a new snapshot after STALE_REF or AMBIGUOUS_TARGET, and retry only when disposition.retry is safe.',
         'Always end with mobile_session_end so the device lease is released. mobile_list_sessions shows open sessions.'
@@ -192,6 +192,7 @@ export const documentation: DocSection[] = [
         ['context_text', 'Must be on screen, or the check is not_observable. Absence on the wrong screen is never a failure. near_text matches a label to its own row.'],
         ['Screen text', 'text_present and text_absent read screen text, not control labels. Use control_state for a button’s label and state.'],
         ['Evidence', 'Screenshots, trace and result go to runner-output/<run id> and sync to the dashboard as a Driver session run, filed by project and ticket_key.'],
+        ['Images', 'Each action saves a screenshot as evidence without sending it to the agent. mobile_screenshot returns only a filename; view=true with a reason returns the image. The run shows how many times the tree was read and how many images were viewed through Scout; it cannot see files opened from disk.'],
         ['Boundaries', 'Actions run only while the target app is in front (mobile_back excepted). allowed_packages names up to five other apps the user approved.']
       ] }
     ]

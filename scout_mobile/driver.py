@@ -139,6 +139,12 @@ def ok(command: str, data: dict[str, Any]) -> dict[str, Any]:
     return {'version': SCHEMA_VERSION, 'ok': True, 'command': command, 'data': data}
 
 
+def carries_tree(reply: dict[str, Any]) -> bool:
+    """Whether a reply gave the host the UI tree: a snapshot inside it, or the snapshot itself."""
+    data = reply.get('data') or {}
+    return 'snapshot_id' in data or isinstance(data.get('snapshot'), dict) or isinstance(reply.get('snapshot'), dict)
+
+
 def identity(element: Element) -> tuple[str, str, str, str]:
     """What a ref means across observations. A text field's label can come from its value, so a field with a
     resource ID is identified without it."""
@@ -218,6 +224,8 @@ class DriverSession:
         self.last_used = time.monotonic()
         self.lock = RLock()
         self.ended: dict[str, Any] | None = None
+        self.tree_reads = 0  # replies that gave the host the UI tree
+        self.images_viewed = 0  # images the host asked to see
         self.leased = False
         self.clock: dict[str, Any] = {}
 
@@ -271,9 +279,9 @@ class DriverSession:
                 status = 'Inconclusive'
             try:
                 result = self.agent.write_result(status, note, None)
-                if covered:
-                    result['covered_cases'] = covered
-                    (self.agent.output / 'result.json').write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+                result['device_info'] = {**result.get('device_info', {}), 'tree_reads': str(self.tree_reads), 'images_viewed': str(self.images_viewed)}
+                if covered:result['covered_cases'] = covered
+                (self.agent.output / 'result.json').write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
             except (DeviceError, OSError, ValueError) as exc:result = {'status': 'Execution error', 'notes': f'Result could not be written: {exc}'}
         finally:
             self.agent.close_evidence()
@@ -282,7 +290,8 @@ class DriverSession:
             if self.leased:self.agent.lease.release();self.leased = False
         typed = self.typed_path()
         self.ended = {'session_id': self.id, 'run_id': self.run_id, 'status': result.get('status'), 'reason_code': result.get('reason_code'),
-                      'actions': self.actions, 'steps': len(self.agent.history), 'typed_path': typed,
+                      'actions': self.actions, 'tree_reads': self.tree_reads, 'images_viewed': self.images_viewed,
+                      'steps': len(self.agent.history), 'typed_path': typed,
                       'checks': [{key: verdict.get(key) for key in ('id', 'method', 'expected', 'state', 'required', 'verdict', 'reason', 'attempts') if key in verdict}
                                  for verdict in self.agent.checkpoint_verdicts.values()]}
         if self.covers:
@@ -1036,7 +1045,11 @@ class DriverSession:
         return {'completed': len(results), 'total': len(steps), 'stopped': stopped or ('all_steps' if len(results) == len(steps) else None),
                 'results': results, 'snapshot': final}
 
-    def screenshot(self) -> tuple[str, bytes]:
+    def screenshot(self, view: bool = False, reason: str = '') -> tuple[str, bytes]:
+        reason = (reason or '').strip()
+        if view and not 1 <= len(reason) <= 200:
+            raise DriverError('INVALID_ARGS', 'view=true needs a reason of 1-200 characters: what the UI tree cannot tell you.',
+                              'Decide from the snapshot in the last reply. Ask for the image only for a visual question.', retry='never')
         if self.ended is not None:raise DriverError('SESSION_ENDED', 'This session has ended.', 'Start a new session.', retry='never')
         screen, _ = self._fresh()
         step = len(self.agent.history)
@@ -1049,8 +1062,10 @@ class DriverSession:
             else:
                 why, hint = 'it shows a credential prompt or a configured credential', ''
             raise DriverError('SCREENSHOT_WITHHELD', f'This screen is withheld from evidence because {why}.', hint, retry='never')
-        self.agent.history.append({'step': step, 'driver': True, 'operation': 'OBSERVE', 'note': 'host screenshot', 'elapsed_ms': self.agent.elapsed_ms(),
+        self.agent.history.append({'step': step, 'driver': True, 'operation': 'OBSERVE', 'note': 'image viewed by host' if view else 'host screenshot',
+                                   **({'reason': self.agent.redact(reason)} if view else {}), 'elapsed_ms': self.agent.elapsed_ms(),
                                    'screen': self.agent.public_screen(screen), 'screenshot': name, 'after_fingerprint': screen.fingerprint})
+        self.images_viewed += view
         self.agent._save_partial_trace()
         return name, (self.agent.output / name).read_bytes()
 
@@ -1086,6 +1101,7 @@ def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str
         return exc.envelope('session_start')
     except (DeviceError, ValueError, OSError) as exc:
         return DriverError('DEVICE_ERROR', str(exc)[:500], 'Check the device and Appium setup (docs/appium-trial.md, docs/ios-appium.md).', retry='never').envelope('session_start')
+    session.tree_reads += 1
     with _REGISTRY:_SESSIONS[session.id] = session
     return ok('session_start', {'session_id': session.id, 'run_id': session.run_id, 'platform': platform, 'package': package, 'device': serial,
                                 'allow_consent': allow_consent, 'allowed_packages': session.allowed_packages, 'account': session.account or ('from prompt' if session.account_source == 'prompt' else 'default'), 'reply_detail': session.reply_detail, 'device_clock': session.clock,
@@ -1102,20 +1118,28 @@ def call(session_id: str, command: str, method: str, *args: Any, **kwargs: Any) 
     with session.lock:
         session.last_used = time.monotonic()
         try:
-            data = getattr(session, method)(*args, **kwargs)
+            reply = ok(command, getattr(session, method)(*args, **kwargs))
         except DriverError as exc:
-            return exc.envelope(command)
+            reply = exc.envelope(command)
         except (DeviceError, OSError, ValueError) as exc:
-            return DriverError('DEVICE_ERROR', session.agent.redact(str(exc))[:500], 'Take a new snapshot before acting again.', delivery='unknown', retry='unsafe').envelope(command)
-    return ok(command, data)
+            reply = DriverError('DEVICE_ERROR', session.agent.redact(str(exc))[:500], 'Take a new snapshot before acting again.', delivery='unknown', retry='unsafe').envelope(command)
+        session.tree_reads += carries_tree(reply)
+    return reply
 
 
-def screenshot(session_id: str) -> tuple[str, bytes]:
+def screenshot(session_id: str, view: bool = False, reason: str = '') -> tuple[str, bytes]:
     with _REGISTRY:session = _SESSIONS.get(session_id)
     if session is None:raise DriverError('SESSION_NOT_FOUND', 'No active driver session has that ID.', retry='never')
     with session.lock:
         session.last_used = time.monotonic()
-        return session.screenshot()
+        return session.screenshot(view, reason)
+
+
+def note_image_viewed(run_id: str) -> None:
+    """Count an image of an open session that the host opened another way (get_run_screenshot)."""
+    with _REGISTRY:session = next((s for s in _SESSIONS.values() if s.run_id == run_id), None)
+    if session is not None:
+        with session.lock:session.images_viewed += 1
 
 
 def end(session_id: str) -> dict[str, Any]:

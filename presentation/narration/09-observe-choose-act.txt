@@ -1,9 +1,9 @@
 The fox works one screen at a time, in six moves.
 
-It reads the screen fresh, then picks one action and one target. Here, Jev is ninety six percent sure: tap Create.
+It reads the screen fresh, then picks one action and one target. Here, in driver mode, your coding agent taps Create by its reference.
 
 Before it touches anything, it checks: still the right app, exactly one matching control, nothing that costs money. If not, it stops. Blocked. Then it acts, and lets the screen settle.
 
 Next, a simple question: did I get where I meant to? Tap More options, and "Who can watch" should appear. If it doesn't, the run ends Inconclusive. That's a broken path, not a broken app.
 
-Only then the real question: is the app doing what the ticket says? It looks at the "during run" checks that are still open. A failed required check fails the run. A missed click doesn't. Then it starts over on the new screen. Who chooses the moves? A saved path replays them, Jev picks them in unattended runs, and your coding agent picks them in driver mode, and asks for each check.
+Only then the real question: is the app doing what the ticket says? It looks at the "during run" checks that are still open. A failed required check fails the run. A missed click doesn't. Then it starts over on the new screen. Who chooses the moves? Your coding agent, in driver mode, and it asks Scout for each check. A saved path just replays them.

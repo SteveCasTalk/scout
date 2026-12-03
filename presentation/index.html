@@ -369,7 +369,7 @@ body.film { cursor: none; }
 .s-sees .fox-peek { position: absolute; right: clamp(.5rem, 2vw, 2rem); bottom: clamp(.5rem, 3vh, 2rem); height: min(26vh, 220px); width: auto; max-height: none; border: var(--stroke) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(3deg); }
 
 /* ===========================================
-   SLIDE 9 · ONE SCREEN, SIX MOVES (per-screen loop + real Jev answer)
+   SLIDE 9 · ONE SCREEN, SIX MOVES (per-screen loop + real driver step)
    =========================================== */
 .s-loop .slide-content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(1rem, 3.5vw, 3.5rem); align-items: center; }
 .s-loop .left { display: flex; flex-direction: column; gap: clamp(.4rem, 1.6vh, 1rem); min-width: 0; }
@@ -400,10 +400,11 @@ body.film { cursor: none; }
 .jev-head .mono { font-family: var(--font-mono); font-size: var(--small-size); align-self: center; color: var(--ink-soft); letter-spacing: 0; }
 .jev-q { font-weight: 800; margin-top: .3em; }
 .jev-q small { font-weight: 600; color: var(--ink-soft); }
-.pbar { display: grid; grid-template-columns: minmax(6.5em, 9em) 1fr 3em; gap: .6em; align-items: center; font-family: var(--font-mono); font-size: var(--small-size); }
-.pbar i { height: .9em; border: 2px solid var(--ink); background: linear-gradient(90deg, var(--fox) var(--p), #fff var(--p)); }
-.pbar.dim { opacity: .6; }
-.pbar em { font-style: normal; font-weight: 700; text-align: right; }
+.dcall { font-size: var(--small-size); display: flex; flex-direction: column; gap: .15em; border: 2px solid var(--ink); background: #fff; padding: .35em .6em; }
+.dcall small { color: var(--ink-soft); font-size: 1em; }
+.grow { display: grid; grid-template-columns: minmax(7em, 1fr) auto 1.4em; gap: .6em; align-items: center; font-size: var(--small-size); font-weight: 600; }
+.grow em { font-style: normal; color: var(--ink-soft); }
+.grow b { color: var(--pass); text-align: right; }
 
 /* ===========================================
    CASE CARDS + ONE CHECK, TWO PHONES (slide 17)
@@ -721,6 +722,7 @@ body.film { cursor: none; }
 .s-alone .foot { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; }
 .s-alone .foot small { font-size: var(--small-size); font-weight: 600; color: var(--ink-soft); }
 
+
 .flow { display: flex; flex-direction: column; align-items: stretch; }
 </style>
 </head>
@@ -737,7 +739,7 @@ body.film { cursor: none; }
         </defs>
   </svg>
 
-  <!-- 01 · Title. Beats: mobile dev / a little lazy / the story -->
+  <!-- 1 · Title. Beats: mobile dev / a little lazy / the story -->
   <section class="slide s-title" data-id="01-title" data-beats="3" aria-label="Title">
     <div class="art" id="title-art">
       <img src="assets/scenes/title.png" alt="Teve asleep on his keyboard while a bug crawls out of his phone"
@@ -751,7 +753,7 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 02 · Meet Teve. Beats: coding / excuses / self-testing / flossing -->
+  <!-- 2 · Meet Teve. Beats: coding / excuses / self-testing / flossing -->
   <section class="slide s-meet" data-id="02-meet-teve" data-beats="4" aria-label="Meet Teve">
     <span class="act-tag">Act 1 · Works on my phone</span>
     <div class="slide-content">
@@ -766,7 +768,7 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 03 · Friday 6 PM. Beats: merge / tickets fall / 4 named bugs / verdict -->
+  <!-- 3 · Friday 6 PM. Beats: merge / tickets fall / 4 named bugs / verdict -->
   <section class="slide s-friday" data-id="03-friday-6-p-m" data-beats="7" aria-label="Friday 6 PM">
     <span class="act-tag">Act 1 · Works on my phone</span>
     <div class="slide-content">
@@ -788,7 +790,7 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 04 · Rock bottom. Beats: testing by hand / the thought / the clarification -->
+  <!-- 4 · Rock bottom. Beats: testing by hand / the thought / the clarification -->
   <section class="slide s-bottom" data-id="04-rock-bottom" data-beats="3" aria-label="Rock bottom">
     <span class="act-tag">Act 1 · Works on my phone</span>
     <div class="slide-content">
@@ -801,7 +803,7 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 05 · The AI shortcut. Beats: Teve asks, the AI says "looks good" / five pains, one per beat / punchline.
+  <!-- 5 · The AI shortcut. Beats: Teve asks, the AI says "looks good" / five pains, one per beat / punchline.
        Pain points only, Scout hasn't appeared yet; slide 16 answers them in the same order. Illustrative: plain device control
        (ADB or Appium) with no extra harness, not a measured comparison. -->
   <section class="slide s-ai" data-id="05-the-ai-shortcut" data-beats="7" aria-label="The AI shortcut">
@@ -828,7 +830,7 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 2 · MEET THE FOX ============ -->
 
-  <!-- 06 · The idea. Beats: taps like a user / checks / tells the truth / meet Scout / Android + iOS -->
+  <!-- 6 · The idea. Beats: taps like a user / checks / tells the truth / meet Scout / Android + iOS -->
   <section class="slide s-idea" data-id="06-the-idea" data-beats="5" aria-label="The idea">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
@@ -851,8 +853,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 07 · AI is the brain, Scout is the body. Beats: the brain / the body reaches the phone / eyes / hands / reflexes / memory / punchline.
-       Brain = the host agent in driver mode, or Jev in unattended runs. Scout's own checks decide the verdict (slide 13). -->
+  <!-- 7 · AI is the brain, Scout is the body. Beats: the brain / the body reaches the phone / eyes / hands / reflexes / memory / punchline.
+       Brain = the host agent (driver mode, the default). Scout's own checks decide the verdict (slide 13). -->
   <section class="slide s-body" data-id="07-brain-and-body" data-beats="7" aria-label="AI is the brain, Scout is the body">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
@@ -864,7 +866,7 @@ body.film { cursor: none; }
         <path class="ln back" data-beat="3" d="M392 132H276"/><path class="ln back" data-beat="3" d="M972 132H868"/>
         <g data-beat="4"><rect class="mask" x="288" y="182" width="84" height="20"/><text class="lb mid" x="330" y="197">NEXT MOVE</text></g><g data-beat="4"><rect class="mask" x="868" y="182" width="92" height="20"/><text class="lb mid" x="914" y="197">VIA APPIUM</text></g><g data-beat="3"><rect class="mask" x="276" y="102" width="108" height="20"/><text class="lb mid" x="330" y="117">WHAT IT SEES</text></g><g data-beat="3"><rect class="mask" x="884" y="102" width="60" height="20"/><text class="lb mid" x="914" y="117">SCREEN</text></g>
         <g data-beat="1"><rect class="box brainy" x="8" y="64" width="260" height="216"/><text class="mid" x="138" y="124" style="font-size:52px">🧠</text>
-          <text class="nm mid" x="138" y="166">AI · the brain</text><text class="mid" x="138" y="198">Understands the goal.</text><text class="mid" x="138" y="222">Picks the next move.</text><text class="sb mid" x="138" y="258">Claude Code · Codex · Jev</text></g>
+          <text class="nm mid" x="138" y="166">AI · the brain</text><text class="mid" x="138" y="198">Understands the goal.</text><text class="mid" x="138" y="222">Picks the next move.</text><text class="sb mid" x="138" y="258">Claude Code · Codex</text></g>
         <g data-beat="2"><rect class="box focal" x="392" y="8" width="468" height="408"/><image href="assets/fox/front.png" x="412" y="16" width="48" height="68"/><text class="nm" x="472" y="62">Scout · the body</text></g>
         <g data-beat="2"><rect class="box" x="972" y="64" width="220" height="216"/><text class="mid" x="1082" y="130" style="font-size:52px">📱</text><text class="nm mid" x="1082" y="176">The phone</text>
           <rect class="row droid" x="984" y="196" width="196" height="30"/><text class="sb mid" x="1082" y="216">Android · UiAutomator2</text><rect class="row apple" x="984" y="234" width="196" height="30"/><text class="sb mid" x="1082" y="254">iPhone · XCUITest</text></g>
@@ -877,7 +879,7 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 08 · How the fox sees. Beats: the tree / it knows what it taps
+  <!-- 8 · How the fox sees. Beats: the tree / it knows what it taps
        Labels below are the real accessibility labels Scout observed on Twomi's Android Account tab. -->
   <section class="slide s-sees" data-id="08-how-the-fox-sees" data-beats="3" data-flags="2:knows-on" aria-label="How the fox sees">
     <span class="act-tag">Act 2 · Meet the fox</span>
@@ -910,11 +912,12 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 09 · One screen, six moves. Beats: read + choose (real Jev answer) / safety + act (Blocked exit) /
+  <!-- 9 · One screen, six moves. Beats: read + choose (real driver step) / safety + act (Blocked exit) /
        did I get there? (Inconclusive exit) / judge the open during_run checks (Failed) + loop + who walks.
        Per-step order is scout_mobile/execution_runtime.py run_action (fresh observe, package check, locate one target,
        dispatch, wait_text, assess_checkpoints) and driver.py for driver mode.
-       Jev numbers: run runner-output/20261119-151055-012781 (Twomi, Android). Step 5 example: CA-5298 case step_3
+       Driver step: iOS driver session 20261203-004817-328877 step 2 (TAP ref @s03cb64bbda:e17, button_tab_create,
+       foreground com.twomi.app.uat, twins 1, page_changed). Step choice by Jev is not shown: driver mode is the default. Step 5 example: CA-5298 case step_3
        (More options → wait_text "Who can watch"). Step 6 example: CA-5935 check ai_pick_selected_by_default, run 20261202-020526-482505. -->
   <section class="slide s-loop" data-id="09-observe-choose-act" data-beats="4" data-flags="4:loop-on" aria-label="One screen, six moves">
     <span class="act-tag">Act 2 · Meet the fox</span>
@@ -934,16 +937,17 @@ body.film { cursor: none; }
         <span class="lane-again" data-beat="4">↻ next screen, until the goal is reached</span>
       </div>
       <div class="right">
-        <div class="panel jev" data-beat="1">
-          <div class="jev-head"><span>Jev decision</span><span class="mono">392 ms · jev-1.14.0</span></div>
-          <div class="jev-q">Which action?</div>
-          <div class="pbar"><span>TAP</span><i style="--p:96%"></i><em>0.96</em></div>
-          <div class="pbar dim"><span>SWIPE_UP</span><i style="--p:2%"></i><em>0.02</em></div>
-          <div class="pbar dim"><span>SWIPE_DOWN</span><i style="--p:2%"></i><em>0.02</em></div>
-          <div class="jev-q">Which target? <small>(14 numbered controls)</small></div>
-          <div class="pbar"><span>[8] Create</span><i style="--p:100%"></i><em>1.00</em></div>
+        <div class="panel jev dstep" data-beat="1">
+          <div class="jev-head"><span>Driver step</span><span class="mono">iPhone · Twomi 1.20.0</span></div>
+          <div class="jev-q">Your agent chooses</div>
+          <div class="dcall mono">mobile_tap("@s03cb64bbda:e17")<small>→ button "Create"</small></div>
+          <div class="jev-q">Scout checks first</div>
+          <div class="grow"><span>Right app</span><em class="mono">com.twomi.app.uat</em><b>✓</b></div>
+          <div class="grow"><span>Exactly one match</span><em class="mono">1 control</em><b>✓</b></div>
+          <div class="grow"><span>No money</span><em class="mono">not a buy button</em><b>✓</b></div>
+          <div class="jev-q">Then <small>tapped · screen changed · new snapshot</small></div>
         </div>
-        <p class="walker" data-beat="4"><b>Who chooses?</b> A saved path replays its steps. Jev chooses in unattended runs. Your coding agent chooses in driver mode, and asks for each check.</p>
+        <p class="walker" data-beat="4"><b>Who chooses?</b> Your coding agent, in driver mode, and it asks Scout for each check. A saved path replays its steps.</p>
       </div>
     </div>
   </section>
@@ -1052,6 +1056,8 @@ body.film { cursor: none; }
 
   <!-- 13 · Who says "Passed"? Beats: walker isn't the judge / two kinds of check / Execution error / Blocked / Failed / Passed + Inconclusive / punchline
        Merged from old 10 (The walker isn't the judge), old 14 (How a verdict is decided) and old 15 (Five honest verdicts).
+       Jev is introduced here, in the judgment card (scout_mobile/model.py choose(); checkpoints.py evaluate(): classification
+       only, ≥ 0.85 plus a supporting step). The separate "Who is Jev?" slide was merged in; step choice is not shown.
        Rules from scout_mobile/agent.py (assess_checkpoints after every step, checkpoint_outcome), checkpoints.py (evaluate)
        and driver.py (mobile_check). Judgment examples: run 20261130-104952-833485 (signed_in: "The signed-in app is shown",
        satisfied, 0.92, step 12) and run 20261120-092252-901224 (message: Jev proposed satisfied at 0.62, recorded as
@@ -1064,7 +1070,7 @@ body.film { cursor: none; }
         <div class="v-head"><h2>Who says <span class="hl">"Passed"?</span></h2><img src="assets/fox/stamping.png" alt="Scout slamming a rubber stamp"></div>
         <div class="panel judge" data-beat="1">
           <div class="judge-head">The walker isn't the judge</div>
-          <div class="claim"><span>Jev walks, then says</span><span class="bubble">"DONE!"</span><span class="stamp">a claim, not a verdict</span></div>
+          <div class="claim"><span>The walker says</span><span class="bubble">"DONE!"</span><span class="stamp">a claim, not a verdict</span></div>
           <div>The <b>checkpoints</b> are the referee. Each one ends as:</div>
           <div class="mono methods">satisfied · violated · not_observable · not_reached</div>
         </div>
@@ -1072,7 +1078,7 @@ body.film { cursor: none; }
           <div class="judge-head">Two kinds of check</div>
           <div><b>Exact</b> checks use no model.</div>
           <div class="ex mono">"Save" is enabled → <span class="vd ok">satisfied</span></div>
-          <div><b>Judgment</b>: Jev reads the screen text and must cite the step that proves it.</div>
+          <div><b>Judgment</b>: <b>Jev</b>, TypeSafe's decision model, reads the screen text, answers only from a fixed list, and must cite the step that proves it.</div>
           <div class="ex mono">Jev: satisfied · 0.92 · proof: step 12 → <span class="vd ok">satisfied</span></div>
           <div class="ex mono gate">Jev: satisfied · 0.62 · under 0.85 → <span class="vd unk">not_observable</span></div>
         </div>
@@ -1131,9 +1137,10 @@ body.film { cursor: none; }
     </div>
   </section>
 
+
   <!-- ============ ACT 4 · HOW TEVE USES IT ============ -->
 
-  <!-- 15 · Driver mode, the default. Beats: editor + MCP / one sentence starts a session / snapshot + tap by ref / stale ref refused / Scout judges the check (or Jev unattended)
+  <!-- 15 · Driver mode, the default. Beats: editor + MCP / one sentence starts a session / snapshot + tap by ref / stale ref refused / Scout judges the check
        Merged from old 17 (Dev path: test from your editor) and old 18 (Dev path: driver mode).
        Tool and parameter names are Scout's real MCP API (scout_mobile/mcp_server.py); 84 = tools the scout server reports.
        Refs, refusal and checks: the iOS driver session 20261130-163339-039628 (iPhone 14 Pro Max, Twomi 1.20.0 UAT,
@@ -1165,7 +1172,6 @@ body.film { cursor: none; }
         <div class="tx" data-beat="5"><span class="call">mobile_check(method="control_state", expected="Save", state="enabled")</span>
           <span class="ret ok">satisfied · judged by Scout, not by the agent</span></div>
         <div class="tx-source mono" data-beat="5">iPhone · Twomi 1.20.0 · checks: "Edit caption" shown, "Save" enabled → <span class="pass">Passed</span> · result.json · trace.json · screenshots</div>
-        <div class="tx-source" data-beat="5">Nobody watching? Let Jev drive unattended: <span class="mono">run_mobile_test_from_prompt</span></div>
         <span class="stamp pop never" data-beat="4" style="--tilt:-7deg">Never guesses</span>
       </div>
     </div>
@@ -1268,7 +1274,7 @@ body.film { cursor: none; }
       <div class="right">
         <div class="panel scene small"><img src="assets/fox/highfive.png" alt="Scout raising a paw for a high five"></div>
         <ol class="callouts">
-          <li data-beat="1"><b>Every run, every step:</b> each Jev decision with its confidence and latency</li>
+          <li data-beat="1"><b>Every run, every step:</b> what was tapped, what Scout checked, and how long it took</li>
           <li data-beat="2"><b>Evidence:</b> screenshots, recordings, network hits</li>
           <li data-beat="3"><b>Human review:</b> "yes, I agree", or "look again"</li>
           <li data-beat="4"><b>Second opinions sit beside Scout's verdict.</b> They never overwrite it.</li>
@@ -1327,7 +1333,7 @@ body.film { cursor: none; }
     <span class="act-tag act5">Act 5 · Watch the fox work</span>
     <div class="slide-content">
       <h2 class="demo-title">Live <span class="hl">demo</span></h2>
-      <div class="devices"><span class="chip android">Samsung S22+ · Android 16 · Twomi 1.20.0</span><span class="chip ios">iPhone 14 Pro Max · iOS 27 · Twomi 1.20.0</span></div>
+      <div class="devices"><span class="chip android">Samsung S22+ · Android 16 · Twomi 1.21.0</span><span class="chip ios">iPhone 14 Pro Max · iOS 27 · Twomi 1.20.0</span></div>
       <div class="panel demo-frame" data-beat="1">
         <video id="demo-video" src="assets/demo/fallback.mp4" muted playsinline preload="metadata"
                onerror="this.closest('.demo-frame').classList.add('missing')"></video>
@@ -1557,7 +1563,7 @@ body.film { cursor: none; }
 </script>
 
 <script>
-/* Slide 20 · One prompt, the whole story: stage buttons show their details; the newest revealed phase
+/* Slide 21 · One prompt, the whole story: stage buttons show their details; the newest revealed phase
    auto-selects its first stage until the viewer clicks one on this visit. */
 (() => {
   const slide = document.querySelector('[data-id="20-one-prompt-the-whole-story"]');

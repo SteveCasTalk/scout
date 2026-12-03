@@ -1716,6 +1716,8 @@ def get_run_screenshot(run_id: str, filename: str) -> Image:
     path = (directory / filename).resolve()
     if directory.parent != root or path.parent != directory or not path.is_file():
         raise ValueError("Screenshot not found.")
+    from . import driver
+    driver.note_image_viewed(run_id)
     return Image(data=path.read_bytes(), format="png")
 
 
@@ -1896,21 +1898,25 @@ def mobile_batch(session_id: str, steps: list[dict[str, Any]], until_text: str |
     wait (text or absent_text, timeout_ms), check (check_id, method, expected, state, context_text, timeout_ms, case_id),
     find (query), snapshot. Every step is guarded and recorded like a single call. The batch stops at the first
     failure (ok false; error.details lists the results so far) or as soon as `until_text` is on screen. Only the final
-    screen is returned. A label or id target is resolved on the screen as it is when that step runs and must match
+    screen is returned, so end the batch at a screen you still have to read. A label or id target is resolved on the screen as it is when that step runs and must match
     exactly one control; otherwise the step fails closed."""
     from . import driver
     return driver.call(session_id, 'batch', 'batch', steps, until_text)
 
 
-@mcp.tool()
-def mobile_screenshot(session_id: str) -> Image:
-    """Capture the current screen as evidence and return it. Screens with credential fields or values are withheld."""
+@mcp.tool(structured_output=False)
+def mobile_screenshot(session_id: str, view: bool = False, reason: str = '') -> Any:
+    """Save the current screen as evidence and return its filename, not its pixels. You rarely need it: every action
+    already saves a screenshot and returns the settled UI tree, so choose the next step from that tree and do not call
+    this after an action. Pass view=true with a short `reason` only for a question the tree cannot answer (how something
+    looks, or a control with no label); the image is then returned, and the session records it as viewed.
+    Screens with credential fields or values are withheld."""
     from . import driver
     try:
-        _, data = driver.screenshot(session_id)
+        name, data = driver.screenshot(session_id, view, reason)
     except driver.DriverError as exc:
         raise ValueError(f'{exc.code}: {exc.message}') from None
-    return Image(data=data, format='png')
+    return Image(data=data, format='png') if view else {'screenshot': name, 'image_returned': False}
 
 
 @mcp.tool()

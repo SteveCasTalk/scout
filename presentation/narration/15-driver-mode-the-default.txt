@@ -8,4 +8,4 @@ The agent reads a snapshot, where every control has a reference, and taps by ref
 
 If the screen changed and the reference no longer fits, Scout refuses. Stale ref. It never guesses.
 
-Then the agent asks Scout to check that Save is enabled, and Scout judges it. Passed, with a trace and screenshots. And for runs nobody watches, Jev can drive unattended.
+Then the agent asks Scout to check that Save is enabled, and Scout judges it. Passed, with a trace and screenshots.

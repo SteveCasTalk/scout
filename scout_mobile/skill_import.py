@@ -56,7 +56,8 @@ INSTRUCTIONS = (
     'Scout cases. Always convert it with import_generated_test_cases, dry run first; never map it by hand. Report held '
     'and rejected rows to the user. Read get_test_case_template before authoring any other case. '
     'Driver mode is the default way to explore and verify on a device: mobile_session_start, act on snapshot refs, '
-    'record expectations with mobile_check, then mobile_session_end. Use run_mobile_test_from_prompt only when the user '
+    'record expectations with mobile_check, then mobile_session_end. Decide from the UI tree each reply returns; do not take '
+    'a screenshot after an action, view one only for a visual question, and never open saved run screenshots to choose a step. Use run_mobile_test_from_prompt only when the user '
     'asks for an unattended prompt run, and run_test_case / run_test_suite for saved cases.'
 )
 STANDARD = {

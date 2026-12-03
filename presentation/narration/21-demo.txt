@@ -1,3 +1,3 @@
 Enough slides. Let's watch the fox work.
 
-This is Custom Avatar, on real phones: an Android and an iPhone. The same check on both: a saved case on Android, a driver session on iOS, and both results land in the dashboard.
+This is ticket fifty-two fifty-four on real phones: an Android and an iPhone. One prompt, the same checks on both. The agent reads the screen as text, Scout judges every check, and both results land in the dashboard.

@@ -24,6 +24,9 @@ export function outcomeExplanation(run: Run) {
 
 const SOURCE_NOTE: Record<Run['source'], string> = { 'Manual': 'manual report', 'Scout import': 'Scout runner', 'Jev import': 'Scout runner', 'Prompt run': 'prompt run', 'Driver session': 'driver session, steps chosen by the agent' };
 
+// Driver sessions record how often the agent got the UI tree and how many images it asked to see.
+const treeNote = (info: Run['device_info']) => info?.tree_reads !== undefined ? `UI tree read ${info.tree_reads} times, ${info.images_viewed || 0} images viewed through Scout` : '';
+
 // showReason: false when the page already shows outcomeExplanation(run) above (the run page summary card).
 export function RunOutcome({ run, files, onEvidence, showReason = true }: { run: Run; files: Evidence[]; onEvidence: (file: Evidence) => void; showReason?: boolean }) {
     const [open, setOpen] = useState(true);
@@ -38,7 +41,7 @@ export function RunOutcome({ run, files, onEvidence, showReason = true }: { run:
     const screenshot = screenshotStep && files.find(file => file.name === screenshotStep.screenshot);
     const slug = run.status.toLowerCase().replaceAll(' ', '-');
     const Icon = run.status === 'Passed' ? CheckCircle2 : run.status === 'Failed' ? XCircle : run.status === 'Blocked' ? CircleSlash : run.status === 'Execution error' ? AlertTriangle : AlertCircle;
-    const subline = [checks.length ? `${checks.filter(item => item.verdict === 'satisfied').length} of ${checks.length} checks met` : 'No checks recorded', SOURCE_NOTE[run.source]].join(' · ');
+    const subline = [checks.length ? `${checks.filter(item => item.verdict === 'satisfied').length} of ${checks.length} checks met` : 'No checks recorded', SOURCE_NOTE[run.source], treeNote(run.device_info)].filter(Boolean).join(' · ');
     return <section className={`run-outcome sx-card sx-verdict-card outcome-${slug}`} aria-label="Result explanation">
         <button type="button" className="sx-verdict-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
             <span className={`sx-verdict-icon status-${slug}`}><Icon size={17} aria-hidden="true"/></span>
