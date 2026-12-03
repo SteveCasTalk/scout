@@ -303,8 +303,10 @@ if [ "$FAILED" = 1 ]; then
 fi
 cat <<EOF
 ${C_B}Next:${C_0}
-  1. Fill any empty .env keys listed above (locally, never in chat).
-  2. Start the dashboard:   cd dashboard && npm run dev   → http://localhost:5173
-  3. Start Claude Code in this folder and approve the 'scout' MCP server.
-  Appium starts on demand; you do not need to run it yourself.
+  1. Fill any empty .env keys listed above in your editor (never in chat),
+     then reload the 'scout' MCP server (/mcp in Claude Code).
+  2. Start Claude Code in this folder and try:
+     "On my Android device, open the app and confirm the home screen appears."
+  Scout starts Appium and the dashboard when a run needs them.
+  Rerun scripts/setup.sh after every pull; finished steps are skipped.
 EOF
