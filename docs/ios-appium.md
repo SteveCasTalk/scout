@@ -97,8 +97,9 @@ Reload the MCP server and local dashboard runner after updating Python code.
   does not automatically authorize external apps or forward credentials to them.
 - WebViews can use controls exposed through native accessibility. Dedicated DOM
   context automation remains unsupported. If a WebView cannot progress, the run
-  reports Blocked with that limitation. Purchases retain the existing consequential
-  action guard on both platforms.
+  reports Blocked with that limitation. In-app purchases follow `allow_purchase`
+  (on by default) on both platforms; the App Store payment sheet is confirmed only in the sandbox
+  (`allow_store_checkout`, on by default).
 - Real-device signing and end-to-end app behavior still need validation with the
   selected target app. Installing the driver and running doctor do not establish
   that a test or recording will succeed.

@@ -169,7 +169,7 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(refused['error']['code'], 'AMBIGUOUS_TARGET')
 
     def test_locked_guards_refuse_consequential_and_consent_controls(self):
-        reply, fake = self.start(screen(button('Buy now'), button('I agree'), text='Terms of Service · Buy now · I agree'))
+        reply, fake = self.start(screen(button('Buy now'), button('I agree'), text='Terms of Service · Buy now · I agree'), allow_purchase=False)
         session = reply['data']['session_id']
         self.assertEqual(driver.call(session, 'tap', 'tap', self.ref(reply, 'Buy now'))['error']['code'], 'CONSEQUENTIAL_CONTROL')
         consent = driver.call(session, 'tap', 'tap', self.ref(reply, 'I agree'))
@@ -395,18 +395,78 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(driver.call(session, 'tap', 'tap', self.ref(reply, 'Next'))['error']['code'], 'SWIPE_INSTRUCTION')
         self.assertTrue(driver.call(session, 'tap', 'tap', self.ref(reply, 'Close'))['ok'])
 
-    def test_paywall_and_upgrade_controls_are_refused(self):
+    def test_paywall_and_upgrade_controls_are_refused_without_allow_purchase(self):
         # Twomi's exclusive video (2026-11-27): "View Now" on "Exclusive Content" spends tickets.
-        reply, fake = self.start(screen(button('View Now'), button('Upgrade'), button('See plans'), text='mimi · Exclusive Content · View Now'))
+        reply, fake = self.start(screen(button('View Now'), button('Upgrade'), button('See plans'), text='mimi · Exclusive Content · View Now'), allow_purchase=False)
         session = reply['data']['session_id']
         for label in ('View Now', 'Upgrade', 'See plans'):
             self.assertEqual(driver.call(session, 'tap', 'tap', self.ref(reply, label))['error']['code'], 'CONSEQUENTIAL_CONTROL', label)
         self.assertFalse(any(call[0] == 'tap' for call in fake.calls))
         # Twomi UAT (2026-11-30): "Unlock exclusive content and enjoy more! · View More" on an exclusive video.
-        more, _ = self.start(screen(button('View More'), text='Fienza · Unlock exclusive content\nand enjoy more! · View More'), serial='fake-3')
+        more, _ = self.start(screen(button('View More'), text='Fienza · Unlock exclusive content\nand enjoy more! · View More'), serial='fake-3', allow_purchase=False)
         self.assertEqual(driver.call(more['data']['session_id'], 'tap', 'tap', self.ref(more, 'View More'))['error']['code'], 'CONSEQUENTIAL_CONTROL')
-        free, _ = self.start(screen(button('View Now'), text='Recipes · View Now'), serial='fake-2')
+        free, _ = self.start(screen(button('View Now'), text='Recipes · View Now'), serial='fake-2', allow_purchase=False)
         self.assertTrue(driver.call(free['data']['session_id'], 'tap', 'tap', self.ref(free, 'View Now'))['ok'])
+
+    def test_in_app_purchases_are_allowed_by_default(self):
+        # Runs target test builds: Twomi UAT credits (2026-12-03, "Generate and post, 1") are test data.
+        reply, fake = self.start(screen(button('Buy now'), button('Subscribe'), button('View Now'), button('Upgrade'),
+                                        text='Exclusive Content · 34 tickets'))
+        session = reply['data']['session_id']
+        self.assertIs(reply['data']['allow_purchase'], True)
+        for label in ('Buy now', 'Subscribe', 'View Now', 'Upgrade'):
+            self.assertTrue(driver.call(session, 'tap', 'tap', self.ref(reply, label))['ok'], label)
+
+    def test_transfer_and_withdraw_follow_allow_transfer(self):
+        allowed, _ = self.start(screen(button('Withdraw'), button('Transfer coins')))
+        self.assertIs(allowed['data']['allow_transfer'], True)
+        for label in ('Withdraw', 'Transfer coins'):
+            self.assertTrue(driver.call(allowed['data']['session_id'], 'tap', 'tap', self.ref(allowed, label))['ok'], label)
+        refused, fake = self.start(screen(button('Withdraw'), button('Transfer coins')), serial='fake-2', allow_transfer=False)
+        for label in ('Withdraw', 'Transfer coins'):
+            error = driver.call(refused['data']['session_id'], 'tap', 'tap', self.ref(refused, label))['error']
+            self.assertEqual(error['code'], 'CONSEQUENTIAL_CONTROL', label)
+            self.assertIn('allow_transfer=true', error['suggestion'])
+        self.assertFalse(any(call[0] == 'tap' for call in fake.calls))
+
+    def test_account_deletion_is_allowed_by_default_and_can_be_refused(self):
+        allowed, fake = self.start(screen(button('Delete account')))
+        self.assertIs(allowed['data']['allow_delete_account'], True)
+        self.assertTrue(driver.call(allowed['data']['session_id'], 'tap', 'tap', self.ref(allowed, 'Delete account'))['ok'])
+        refused, _ = self.start(screen(button('Delete my account')), serial='fake-2', allow_delete_account=False)
+        error = driver.call(refused['data']['session_id'], 'tap', 'tap', self.ref(refused, 'Delete my account'))['error']
+        self.assertEqual(error['code'], 'CONSEQUENTIAL_CONTROL')
+        self.assertIn('allow_delete_account=true', error['suggestion'])
+
+    def test_sandbox_store_sheet_follows_allow_store_checkout(self):
+        sheet = screen(button('Purchase'), button('Cancel'), text='App Store · [Environment: Sandbox] · 100 Coins · Purchase')
+        allowed, _ = self.start(sheet)
+        self.assertIs(allowed['data']['allow_store_checkout'], True)
+        self.assertTrue(driver.call(allowed['data']['session_id'], 'tap', 'tap', self.ref(allowed, 'Purchase'))['ok'])
+        refused, _ = self.start(sheet, serial='fake-2', allow_store_checkout=False)
+        session = refused['data']['session_id']
+        error = driver.call(session, 'tap', 'tap', self.ref(refused, 'Purchase'))['error']
+        self.assertEqual(error['code'], 'STORE_CHECKOUT')
+        self.assertIn('allow_store_checkout=true', error['suggestion'])
+        self.assertTrue(driver.call(session, 'tap', 'tap', self.ref(refused, 'Cancel'))['ok'])
+
+    def test_google_play_sheet_is_reachable_only_with_a_test_card(self):
+        test_card = screen(button('Buy'), text='Google Play · 100 Coins · Test card, always approves · Buy')
+        reply, fake = self.start(screen(button('Buy coins')))
+        fake.queue.append(test_card)
+        tapped = driver.call(reply['data']['session_id'], 'tap', 'tap', self.ref(reply, 'Buy coins'))
+        self.assertTrue(tapped['ok'], tapped)
+        fake.package = 'com.android.vending'
+        snap = driver.call(reply['data']['session_id'], 'snapshot', 'snapshot')
+        self.assertTrue(driver.call(reply['data']['session_id'], 'tap', 'tap', self.ref(snap, 'Buy'))['ok'])
+        # A real card: the "test account" assumption failed, so Scout stays out of the billing app.
+        real, fake2 = self.start(screen(button('Buy coins')), serial='fake-2')
+        fake2.queue.append(screen(button('Buy'), text='Google Play · 100 Coins · Visa ···· 4242 · Buy'))
+        driver.call(real['data']['session_id'], 'tap', 'tap', self.ref(real, 'Buy coins'))
+        fake2.package = 'com.android.vending'
+        snap = driver.call(real['data']['session_id'], 'snapshot', 'snapshot')
+        refused = driver.call(real['data']['session_id'], 'tap', 'tap', self.ref(snap, 'Buy'))
+        self.assertEqual(refused['error']['code'], 'APP_BOUNDARY')
 
     def test_changes_reply_lists_only_what_changed_and_old_refs_still_work(self):
         reply, fake = self.start(screen(button('Comments'), button('Like, 0 likes'), button('Share'), text='emma · 0'), reply_detail='changes')
@@ -602,7 +662,7 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(tapped['data']['results'][1]['verdict'], 'satisfied')
 
     def test_batch_stops_at_the_first_failure_and_reports_what_ran(self):
-        reply, fake = self.start(screen(button('Add'), button('Add', bounds=(0, 100, 100, 150)), button('Buy now'), text='Cart'))
+        reply, fake = self.start(screen(button('Add'), button('Add', bounds=(0, 100, 100, 150)), button('Buy now'), text='Cart'), allow_purchase=False)
         session = reply['data']['session_id']
         failed = driver.call(session, 'batch', 'batch', [{'op': 'snapshot'}, {'op': 'tap', 'label': 'Buy now'}, {'op': 'back'}])
         self.assertEqual(failed['error']['code'], 'CONSEQUENTIAL_CONTROL')
@@ -848,7 +908,7 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(driver.call(session, 'long_press', 'long_press', None, None, 800)['error']['code'], 'INVALID_ARGS')
         self.assertEqual(driver.call(session, 'long_press', 'long_press', None, '1 comment', 50)['error']['code'], 'INVALID_ARGS')
         self.assertNotIn('long_press', [call[0] for call in fake.calls])
-        reply, fake = self.start(screen(button('Buy now')), serial='fake-2')
+        reply, fake = self.start(screen(button('Buy now')), serial='fake-2', allow_purchase=False)
         risky = driver.call(reply['data']['session_id'], 'long_press', 'long_press', self.ref(reply, 'Buy now'), None, 800)
         self.assertEqual(risky['error']['code'], 'CONSEQUENTIAL_CONTROL')
         self.assertNotIn('long_press', [call[0] for call in fake.calls])

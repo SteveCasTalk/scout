@@ -32,8 +32,8 @@ from .config import ROOT, named_account
 from .device import TOUCH_MARGIN, DeviceError, Element, Screen, TargetCovered, clear_press_point, point_element, scroll_areas, text_rects
 from .execution_runtime import ExecutionBlocked, check_text_entry
 from .model import is_credential_field
-from .safety import (CONSENT_GATE, CONSENT_WORD, CREDENTIAL_MANAGER, GUARD_TEXT, PRIVATE_CODE_FIELD, RISKY, SWIPE_INSTRUCTION,
-                     known_credential_prompt)
+from .safety import (CONSENT_GATE, CONSENT_WORD, CREDENTIAL_MANAGER, GUARD_TEXT, PRIVATE_CODE_FIELD, SWIPE_INSTRUCTION,
+                     known_credential_prompt, STORE_PACKAGE, money_refusal, store_payment_sheet, store_refusal, test_payment)
 from .skill_import import draft_path
 from .validation import compile_pattern, text_matches, validate_prompt_account
 
@@ -50,7 +50,8 @@ FOCUS_SETTLE_SECONDS = 2.5
 MAX_ACTIONS = 200
 IDLE_SECONDS = 15 * 60
 TEXT_LIMIT = 4000
-# Billing and credential surfaces stay outside every session, whatever the host declares.
+# Billing and credential surfaces can never be declared as allowed packages. The Play billing sheet is reachable only
+# through allow_store_checkout, and only while it shows a test card.
 NEVER_ALLOWED = frozenset({'com.android.vending', CREDENTIAL_MANAGER, 'com.google.android.gms'})
 SYSTEM_UI = 'com.android.systemui:'
 DENY_LABEL = re.compile(r"(?:don[’']t allow|do not allow|deny|cancel|not now|later|許可しない|キャンセル)", re.I)
@@ -168,7 +169,8 @@ class Snapshot:
 
 class DriverSession:
     def __init__(self, platform: str, package: str, serial: str, adb: str = 'adb', title: str = '',
-                 allow_consent: bool = True, appium_url: str = '', allowed_packages: list[str] | None = None,
+                 allow_consent: bool = True, appium_url: str = '', allowed_packages: list[str] | None = None, allow_purchase: bool = True,
+                 allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True,
                  project: str = 'General', ticket_key: str = '', account: str = '', test_email: str = '', test_password: str = '',
                  reply_detail: str = 'full', covers: list[dict[str, Any]] | None = None):
         if platform not in {'Android', 'iOS'}:raise DriverError('INVALID_ARGS', 'Platform must be Android or iOS.', retry='never')
@@ -215,7 +217,7 @@ class DriverSession:
                 'goal': 'Host-driven exploration; actions were chosen by the MCP host agent, not by Scout.',
                 'preconditions': ('Allowed packages for this session: ' + ', '.join(extra)) if extra else ''}
         self.agent = Agent(RunConfig(package=package, serial=serial, test_case=case, output=output, adb=adb,
-                                     platform=platform, allow_consent=allow_consent, mcp_host_text=True, appium_url=appium_url,
+                                     platform=platform, allow_consent=allow_consent, allow_purchase=allow_purchase, allow_delete_account=allow_delete_account, allow_transfer=allow_transfer, allow_store_checkout=allow_store_checkout, mcp_host_text=True, appium_url=appium_url,
                                      test_email=email, test_password=password))
         self.device = self.agent.device
         self.snapshots: dict[str, Snapshot] = {}
@@ -434,6 +436,8 @@ class DriverSession:
         # carry System UI resource IDs. Never treat that as the app: its PIN field would accept a credential.
         if self.platform == 'Android' and any(e.resource_id.startswith(SYSTEM_UI) for e in screen.elements):return False
         if foreground and foreground in self.allowed_packages:return True
+        # A store payment sheet that pays with a test instrument is part of the purchase under test (allow_store_checkout).
+        if self.agent.config.allow_store_checkout and test_payment(screen.text) and (foreground == STORE_PACKAGE or self.platform == 'iOS'):return True
         if self.platform == 'iOS':return bool(self.device.permits_foreground(foreground, screen))
         return foreground == self.package
 
@@ -516,11 +520,21 @@ class DriverSession:
         if consent and not agent.config.allow_consent:
             raise DriverError('CONSENT_REQUIRED', 'This is a legal or consent action; explicit user confirmation is required.',
                               'Ask the user; start a session with allow_consent=true only when they authorize accepting it.', retry='never')
-        if RISKY.search(label):
-            raise DriverError('CONSEQUENTIAL_CONTROL', f'Scout never touches purchase, transfer, subscription, withdrawal or account-deletion controls: {agent.redact(label)}', retry='never')
-        if PAYWALL_ACTION.search(label) or (PAYWALL_CTA.fullmatch(label) and PAYWALL_CONTEXT.search(screen.text)):
+        ios_alert = self.platform == 'iOS' and self.device.has_alert(screen)
+        store_reason = store_refusal(label, screen.text, agent.config.allow_store_checkout) if store_payment_sheet(screen.text, ios_alert) else ''
+        if store_reason:
+            raise DriverError('STORE_CHECKOUT', f'{store_reason}: {agent.redact(label)}',
+                              'Tap Cancel or Close, and ask the user to sign in to the device with a sandbox or license-tester account.'
+                              if agent.config.allow_store_checkout else 'Tap Cancel or Close, or start a session with allow_store_checkout=true.', retry='never')
+        reason = money_refusal(label, agent.config.allow_purchase, agent.config.allow_delete_account, agent.config.allow_transfer)
+        if reason:
+            raise DriverError('CONSEQUENTIAL_CONTROL', f'{reason}: {agent.redact(label)}',
+                              'Ask the user; start a session with allow_delete_account=true when deleting the account is the test.' if 'deletion' in reason
+                              else 'Ask the user; start a session with allow_transfer=true when moving money out is the test.' if 'allow_transfer' in reason
+                              else 'Ask the user; start a session with allow_purchase=true when in-app purchases may be made.', retry='never')
+        if not agent.config.allow_purchase and (PAYWALL_ACTION.search(label) or (PAYWALL_CTA.fullmatch(label) and PAYWALL_CONTEXT.search(screen.text))):
             raise DriverError('CONSEQUENTIAL_CONTROL', f'This control can spend money, tickets or coins (paywall or upgrade): {agent.redact(label)}',
-                              'Ask the user; Scout does not open paid content or plans in driver mode.', retry='never')
+                              'Ask the user; start a session with allow_purchase=true when in-app purchases may be made.', retry='never')
         if agent.repeated_without_progress(operation, element, screen):
             raise DriverError('NO_PROGRESS', f'{operation} on {agent.redact(label)!r} already produced no screen change.', 'Choose a different action or wait for the screen.', retry='never')
 
@@ -1090,12 +1104,16 @@ def _expire() -> None:
 
 def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str = '', allow_consent: bool = True, launch: bool = True,
           allowed_packages: list[str] | None = None, project: str = 'General', ticket_key: str = '', account: str = '',
-          test_email: str = '', test_password: str = '', reply_detail: str = 'full', covers: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+          test_email: str = '', test_password: str = '', reply_detail: str = 'full', covers: list[dict[str, Any]] | None = None,
+          allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True,
+          allow_store_checkout: bool = True) -> dict[str, Any]:
     _expire()
     try:
         session = DriverSession(platform, package, serial, adb, title, allow_consent, allowed_packages=allowed_packages,
                                 project=project, ticket_key=ticket_key, account=account, test_email=test_email, test_password=test_password,
-                                reply_detail=reply_detail, covers=covers)
+                                reply_detail=reply_detail, covers=covers, allow_purchase=allow_purchase,
+                                allow_delete_account=allow_delete_account, allow_transfer=allow_transfer,
+                                allow_store_checkout=allow_store_checkout)
         snapshot = session.start(launch)
     except DriverError as exc:
         return exc.envelope('session_start')
@@ -1104,7 +1122,7 @@ def start(platform: str, package: str, serial: str, adb: str = 'adb', title: str
     session.tree_reads += 1
     with _REGISTRY:_SESSIONS[session.id] = session
     return ok('session_start', {'session_id': session.id, 'run_id': session.run_id, 'platform': platform, 'package': package, 'device': serial,
-                                'allow_consent': allow_consent, 'allowed_packages': session.allowed_packages, 'account': session.account or ('from prompt' if session.account_source == 'prompt' else 'default'), 'reply_detail': session.reply_detail, 'device_clock': session.clock,
+                                'allow_consent': allow_consent, 'allow_purchase': allow_purchase, 'allow_delete_account': allow_delete_account, 'allow_transfer': allow_transfer, 'allow_store_checkout': allow_store_checkout, 'allowed_packages': session.allowed_packages, 'account': session.account or ('from prompt' if session.account_source == 'prompt' else 'default'), 'reply_detail': session.reply_detail, 'device_clock': session.clock,
                                 **({'covered_cases': [{'case_id': case['id'], 'title': case['title'], 'revision': case['revision'],
                                                        'checkpoints': case['checkpoints']} for case in session.covers.values()]} if session.covers else {}),
                                 'snapshot': snapshot})

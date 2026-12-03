@@ -153,9 +153,13 @@ mobile testing workflow for this repository.
 
 ## Guards, diagnosis, and evidence
 
-- Preserve Scout's purchase, consent, credential, and external-app safeguards.
-  `allow_consent` defaults to true because runs target test builds; pass `false` when
-  consent is under test. `allow_consent` is not billing authorization. Do not use another controller to
+- Preserve Scout's money, consent, credential, and external-app safeguards.
+  `allow_consent`, `allow_purchase`, `allow_delete_account`, `allow_transfer` (transfer and
+  withdraw) and `allow_store_checkout` default to true because runs target test builds; pass `false`
+  when the user wants that action refused. The store payment sheet is confirmed only while it shows a
+  test payment (App Store sandbox or a Google Play test card); a real card is always refused. Use a
+  disposable named account when a run may delete it or move its balance.
+  Do not use another controller to
   bypass a blocked action. Report unsupported behavior as a capability gap.
 - Keep credentials in the local provider or `.env`, or pass an account the user gave in the
   prompt as `test_email`/`test_password` for one run; never print them or include them in

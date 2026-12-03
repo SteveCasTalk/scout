@@ -364,6 +364,8 @@ def run_mobile_test_from_prompt(
     test_password: str = "",
     project: str = "General",
     allow_consent: bool = True,
+    allow_purchase: bool = True,
+    allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True,
     checkpoints: list[CheckpointInput] | None = None,
     starting_conditions: StartingConditionsInput | None = None,
     suite: str = "Prompt runs",
@@ -390,6 +392,11 @@ def run_mobile_test_from_prompt(
     host and client; for stronger secrecy, omit them and configure credentials in .env instead.
     allow_consent defaults to true (runs target test builds): the runner may accept the app's terms, privacy and
     permission prompts. Pass allow_consent=false when consent itself is under test or the user wants it refused.
+    allow_purchase defaults to true for the same reason: in-app buy, purchase, subscribe and paywall controls may be
+    tapped; pass allow_purchase=false to refuse them. allow_delete_account and allow_transfer (transfer and withdraw)
+    also default to true; pass false to refuse them. allow_store_checkout (default true) lets the run confirm the App
+    Store or Google Play payment sheet, only while it shows a test payment (sandbox or test card). Use a disposable
+    account when a run may delete it or move its balance, since other cases may sign in with the same one.
     """
     if platform not in {'Android','iOS'}:raise ValueError('Platform must be Android or iOS.')
     execution = validate_execution(execution)
@@ -471,6 +478,10 @@ def run_mobile_test_from_prompt(
             test_email=test_email,
             test_password=test_password,
             allow_consent=allow_consent,
+            allow_purchase=allow_purchase,
+            allow_delete_account=allow_delete_account,
+            allow_transfer=allow_transfer,
+            allow_store_checkout=allow_store_checkout,
             mcp_host_text=True,
         )
     )
@@ -1002,7 +1013,7 @@ def run_scenario_matrix(workspace_id: str, matrix_id: str, serial: str,
                          expected_matrix_revision: int, expected_case_revision: int,
                          conditions_confirmed: bool = False, variant_ids: list[str] | None = None,
                          continue_on_failure: bool = False, max_steps: int = 40,
-                         allow_consent: bool = True, request_id: str | None = None,
+                         allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None) -> dict[str, Any]:
     """Start an owned saved matrix asynchronously on an explicitly selected
     device. Review base/matrix revisions and ALL variant checkpoints first;
@@ -1021,7 +1032,7 @@ def run_scenario_matrix(workspace_id: str, matrix_id: str, serial: str,
     return _start_library_session({'dashboard_url':client.url,'workspace_id':workspace_id,'matrix_id':matrix_id,
         'serial':serial,'expected_matrix_revision':expected_matrix_revision,'expected_case_revision':expected_case_revision,
         'conditions_confirmed':conditions_confirmed,'variant_ids':variant_ids,'continue_on_failure':continue_on_failure,
-        'start_mode':'relaunch','max_steps':max_steps,'allow_consent':allow_consent,'authorizations':authorizations or {}},request_id)
+        'start_mode':'relaunch','max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'authorizations':authorizations or {}},request_id)
 
 
 @mcp.tool()
@@ -1188,7 +1199,7 @@ def record_not_run_reason(workspace_id: str, case_id: str,
 def run_test_case(workspace_id: str, case_id: str, serial: str,
                    conditions_confirmed: bool = False, expected_revision: int | None = None,
                    start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
-                   allow_consent: bool = True, request_id: str | None = None,
+                   allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None, account_username: str = '',
                     test_email: str = '', test_password: str = '') -> dict[str, Any]:
     """Start a saved case asynchronously on an explicitly selected device.
@@ -1215,7 +1226,7 @@ def run_test_case(workspace_id: str, case_id: str, serial: str,
     return _start_library_session({'workspace_id':workspace_id,'dashboard_url':client.url,
                                                'cases':[{'id':case['id'],'revision':case['revision']}],
                                                'serial':serial,'conditions_confirmed':conditions_confirmed,
-                                               'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'authorizations':authorizations or {},'account_username':account_username,
+                                               'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'authorizations':authorizations or {},'account_username':account_username,
                                                **_prompt_account(test_email,test_password)},request_id)
 
 
@@ -1224,7 +1235,7 @@ def run_test_suite(workspace_id: str, project: str, suite: str,
                     platform: Literal['Android','iOS'], serial: str,
                     conditions_confirmed: bool = False, case_ids: list[str] | None = None,
                     start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
-                    allow_consent: bool = True, request_id: str | None = None,
+                    allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None, account_username: str = '',
                     test_email: str = '', test_password: str = '') -> dict[str, Any]:
     """Start a sequential regression of up to 100 saved cases from one suite.
@@ -1269,7 +1280,7 @@ def run_test_suite(workspace_id: str, project: str, suite: str,
     return _start_library_session({'workspace_id':workspace_id,'dashboard_url':client.url,
                                                'cases':[{'id':c['id'],'revision':c['revision']} for c in chosen],
                                                'serial':serial,'conditions_confirmed':conditions_confirmed,
-                                               'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'authorizations':authorizations or {},'account_username':account_username,
+                                               'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'authorizations':authorizations or {},'account_username':account_username,
                                                **_prompt_account(test_email,test_password)},request_id)
 
 
@@ -1750,6 +1761,7 @@ def run_android_test(case_file: str, package: str | None = None, serial: str | N
 @mcp.tool()
 def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'Android', serial: str | None = None,
                          title: str = '', launch: bool = True, allow_consent: bool = True, allowed_packages: list[str] | None = None,
+                         allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True,
                          project: str = 'General', ticket_key: str = '', account: str = '', test_email: str = '', test_password: str = '',
                          reply_detail: Literal['full', 'changes'] = 'full', adb: str | None = None,
                          case_ids: list[str] | None = None) -> dict[str, Any]:
@@ -1762,7 +1774,11 @@ def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'An
     or AMBIGUOUS_TARGET instead of guessing, so take a fresh snapshot then. Every reply is one envelope:
     `ok`, then `data` or `error` with `code`, `suggestion` and `disposition.retry` (retry only when it is `safe`).
     Purchase, consent, credential and app-boundary guards apply to every action. allow_consent defaults to true (test
-    builds): terms and permission prompts may be accepted; pass allow_consent=false to keep them refused. Actions run only while the target app is
+    builds): terms and permission prompts may be accepted; pass allow_consent=false to keep them refused. allow_purchase
+    also defaults to true: in-app buy, purchase, subscribe and paywall controls may be tapped. Account deletion
+    (allow_delete_account), transfer or withdrawal (allow_transfer) and the store payment sheet (allow_store_checkout) are
+    allowed too; the store sheet only while it shows a test payment (sandbox or test card), else STORE_CHECKOUT. Pass any of them as false to refuse it (CONSEQUENTIAL_CONTROL); use a disposable named account when a
+    session may delete it or move its balance. Actions run only while the target app is
     in front (mobile_back is also allowed outside it); allowed_packages declares up to 5 other apps the user approved
     acting in, such as a helper package the app opens (never a store or credential manager).
     Evidence goes to runner-output/<run_id>; `project` and `ticket_key` file it in the dashboard, where the
@@ -1790,7 +1806,8 @@ def mobile_session_start(package: str, platform: Literal['Android', 'iOS'] = 'An
     except ValueError as exc:
         return driver.DriverError('INVALID_ARGS', str(exc)[:500], 'Read the cases with get_test_case, or start without case_ids.', retry='never').envelope('session_start')
     return driver.start(platform, (package or '').strip(), device_serial, adb_path, title, allow_consent, launch, allowed_packages, project, ticket_key, account,
-                        test_email, test_password, reply_detail, covers)
+                        test_email, test_password, reply_detail, covers, allow_purchase, allow_delete_account, allow_transfer,
+                        allow_store_checkout)
 
 
 @mcp.tool()

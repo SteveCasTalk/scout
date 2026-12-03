@@ -12,7 +12,7 @@ Python source lives in `scout_mobile/`; launch the CLI with `scout` and MCP with
 
 ## Documentation
 
-New to Scout? Start with the [new teammate setup checklist](docs/onboarding.md).
+New to Scout? Run `scripts/setup.sh` (add `--ios` for iPhone) and follow the [new teammate setup checklist](docs/onboarding.md).
 
 Open **Documentation** in the dashboard sidebar or visit `/docs` on its active local URL (normally [localhost:5173/docs](http://localhost:5173/docs)). The searchable product guide covers concepts, philosophy, setup, Android/iOS, MCP tools, verification, sandbox replay, scenario matrices, reviews, and troubleshooting. It contains no account data and can be read without signing in. Technical setup guides remain in `docs/` and `dashboard/README.md`.
 

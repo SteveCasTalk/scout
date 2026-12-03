@@ -2,7 +2,7 @@ The fox works one screen at a time, in six moves.
 
 It reads the screen fresh, then picks one action and one target. Here, in driver mode, your coding agent taps Create by its reference.
 
-Before it touches anything, it checks: still the right app, exactly one matching control, nothing that costs money. If not, it stops. Blocked. Then it acts, and lets the screen settle.
+Before it touches anything, it checks: still the right app, exactly one matching control, nothing that costs real money. If not, it stops. Blocked. Then it acts, and lets the screen settle.
 
 Next, a simple question: did I get where I meant to? Tap More options, and "Who can watch" should appear. If it doesn't, the run ends Inconclusive. That's a broken path, not a broken app.
 

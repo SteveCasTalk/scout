@@ -279,7 +279,7 @@ snapshot-and-ref design of agent-desktop.
 
 | Tool | What it does |
 |---|---|
-| `mobile_session_start` | Takes the device lease, launches the app, and returns the first snapshot. Parameters: `package`, `platform`, `serial`, `allowed_packages`, `allow_consent` (default `true`), `case_ids`. |
+| `mobile_session_start` | Takes the device lease, launches the app, and returns the first snapshot. Parameters: `package`, `platform`, `serial`, `allowed_packages`, `allow_consent` (default `true`), `allow_purchase` (default `true`), `allow_delete_account`, `allow_transfer` and `allow_store_checkout` (all default `true`; the store sheet only with a test payment; use a disposable named account when a session may delete it or move its balance), `case_ids`. |
 | `mobile_snapshot` / `mobile_find` | Observes the screen. Controls come back with refs such as `@s1a2b3c4d5:e3`, plus page text and the foreground app. `include_bounds=true` adds bounds and class. |
 | `mobile_tap`, `mobile_type`, `mobile_clear`, `mobile_swipe`, `mobile_back` | Performs one action, waits for the screen to settle, and returns the settled screen as a new snapshot. |
 | `mobile_long_press` | Presses and holds a control (`ref`) or a unique piece of visible text (`text`, exact match) for `hold_ms` (300–2000, default 800), for actions that open on a long press, such as a comment's Edit/Delete sheet. The tap guards apply, and text that appears more than once is refused with `AMBIGUOUS_TARGET`. The draft turns it into a typed `LONG_PRESS` step (capability `long_press`): a ref becomes the control's resource ID or label, and text replays on that exact text at a point clear of nearby controls. |
@@ -309,9 +309,12 @@ pipeline. Each guard has its own error code:
 | Guard | Error code |
 |---|---|
 | Action outside the target app | `APP_BOUNDARY` |
-| Paywall or upgrade: unlock, upgrade, see plans, top up, redeem, get or buy tickets or coins, and a bare "View now"-style button on a screen showing exclusive or paid content. | `CONSEQUENTIAL_CONTROL` |
+| Paywall or upgrade, only when `allow_purchase=false`: unlock, upgrade, see plans, top up, redeem, get or buy tickets or coins, and a bare "View now"-style button on a screen showing exclusive or paid content. | `CONSEQUENTIAL_CONTROL` |
 | Consent or legal action. Stricter than in runs: on a screen showing terms or consent text, any agree, accept, consent or continue-style control is refused, including an "I have read and agree" checkbox. | `CONSENT_REQUIRED` |
-| Purchase, transfer, subscription, withdrawal or account deletion | `CONSEQUENTIAL_CONTROL` |
+| In-app purchase or subscription (pay, buy, purchase, subscribe), only when `allow_purchase=false` | `CONSEQUENTIAL_CONTROL` |
+| Account deletion ("Delete account", "Delete my account"), only when `allow_delete_account=false` | `CONSEQUENTIAL_CONTROL` |
+| Transfer or withdrawal, only when `allow_transfer=false` | `CONSEQUENTIAL_CONTROL` |
+| The store payment sheet (App Store or Google Play) without a test payment, or with `allow_store_checkout=false`: only Cancel or Close. With a test payment ("[Environment: Sandbox]" or a Play "Test card") it may be confirmed; a Play sheet with a real card stays outside the session (`APP_BOUNDARY`). | `STORE_CHECKOUT` |
 | iOS system alert | `IOS_ALERT` |
 | Visible swipe instruction | `SWIPE_INSTRUCTION` |
 | Repeating an action that changed nothing | `NO_PROGRESS` |
@@ -609,7 +612,9 @@ Every result has a `reason_code`: `verified`, `assertion_violated`, `runner_erro
 `finish="verify"` runs the typed sequence and evaluates its evidence;
 `finish="model"` resumes existing model navigation after the typed sequence.
 Purchase entry always uses `verify`, with only observation or a declared safe return
-after entry. Free-text model steps retain the existing purchase prohibition.
+after entry. Other typed and model steps may tap in-app purchase controls unless the run sets
+`allow_purchase=false`. Typed paths still stop at checkout in the store; driver mode and model steps can confirm a
+test-payment store sheet (`allow_store_checkout`).
 
 A synthetic example of the execution field (not a real app selector):
 

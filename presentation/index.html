@@ -12,6 +12,8 @@
   - Live (default): → / Space / PageDown / click advances one "beat"; ← goes back.
     A beat reveals every element with data-beat="n" on the current slide.
     F = fullscreen, C = captions, Home/End = first/last slide, number + Enter = jump.
+    Demo slide: J = back 10 s, K = play/pause, L = forward 10 s, V = full screen video (Esc leaves), or use the bar under the video
+    (clicking the video pauses it). The bar is hidden in film mode.
   - Film (?film): plays itself for screen recording. Each slide loads
     narration/<id>.mp3 (or .wav); beats fire at the narration's [beat] marks, placed
     by the word share of each paragraph in narration/<id>.txt. Without audio, it
@@ -407,7 +409,7 @@ body.film { cursor: none; }
 .grow b { color: var(--pass); text-align: right; }
 
 /* ===========================================
-   CASE CARDS + ONE CHECK, TWO PHONES (slide 17)
+   CASE CARDS + ONE CHECK, TWO PHONES (slide 16)
    =========================================== */
 .case-card { padding: clamp(.8rem, 2vw, 1.6rem); text-align: left; max-width: min(40vw, 460px); display: flex; flex-direction: column; gap: .5em; }
 .case-id { font-size: var(--small-size); color: var(--ink-soft); }
@@ -442,7 +444,7 @@ body.film { cursor: none; }
 .tx-source { font-size: clamp(.55rem, 1vw, .8rem); color: var(--ink-soft); }
 .never { align-self: flex-end; margin-top: .2em; background: var(--paper); }
 
-/* --- PR card (slide 22) --- */
+/* --- PR card (slide 21) --- */
 .pr { padding: 0; width: 100%; }
 .pr-head { font-weight: 800; font-size: var(--h3-size); padding: .6em .9em; border-bottom: var(--stroke) solid var(--ink); display: flex; gap: .6em; align-items: center; }
 .pr-state { font-family: var(--font-mono); font-size: var(--small-size); background: var(--pass); color: #fff; padding: .2em .6em; border-radius: 999px; }
@@ -454,7 +456,7 @@ body.film { cursor: none; }
 .pr-facts span { color: var(--ink-soft); font-weight: 600; }
 .pr-facts small { color: var(--ink-soft); font-size: var(--small-size); }
 
-/* --- case card stickers (slide 17) --- */
+/* --- case card stickers (slide 16) --- */
 .case-card.wide { max-width: 100%; width: 100%; }
 .stickers { display: flex; flex-direction: column; gap: .6em; margin-top: .3em; }
 .sticker { display: block; background: #fff7cf; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: .45em .7em; font-size: var(--body-size); line-height: 1.3; }
@@ -466,7 +468,7 @@ body.film { cursor: none; }
 .scopes b { font-family: var(--font-mono); }
 .scopes .rule { background: var(--ink); color: var(--paper); }
 
-/* --- suite runs (slide 17) --- */
+/* --- suite runs (slide 16) --- */
 .s-suite .slide-content { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-rows: 1fr auto; }
 .runs { width: 100%; padding: 0; }
 .runs-head { font-family: var(--font-mono); font-weight: 700; font-size: var(--small-size); background: var(--ink); color: var(--paper); padding: .5em .9em; display: flex; justify-content: space-between; }
@@ -512,7 +514,7 @@ body.film { cursor: none; }
 .counts { font-size: var(--small-size); color: var(--ink-soft); }
 
 /* ===========================================
-   ACT 3 VERDICT STAMPS (slide 13) + ACT 2 GUARDS (slide 10)
+   ACT 3 VERDICT STAMPS (slide 12)
    =========================================== */
 .act-tag.act4 { background: var(--bug); }
 .act-tag.act5 { background: var(--fox); }
@@ -524,16 +526,10 @@ body.film { cursor: none; }
 .judge .ex.gate { border-color: #6b6b6b; background: #ececec; }
 .vd { font-weight: 800; padding: .05em .4em; border: 2px solid currentColor; }
 .vd.ok { color: var(--pass); } .vd.unk { color: #6b6b6b; }
-.s-verdicts .slide-content, .s-guards .slide-content { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); grid-template-rows: 1fr auto; gap: clamp(.6rem, 2.6vw, 2.6rem); align-items: center; }
+.s-verdicts .slide-content { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); grid-template-rows: 1fr auto; gap: clamp(.6rem, 2.6vw, 2.6rem); align-items: center; }
 .s-verdicts .punch { grid-column: 1 / -1; justify-self: center; }
 .vstamp { font-family: var(--font-display); font-size: clamp(.9rem, 1.8vw, 1.5rem); white-space: nowrap; letter-spacing: .04em; text-align: center; padding: .15em .4em; border: .14em solid currentColor; transform: rotate(-4deg); background: rgba(255,255,255,.6); }
 @keyframes slam { from { transform: scale(2.2) rotate(-14deg); opacity: 0; } }
-.refuse { display: flex; flex-direction: column; gap: .35em; font-size: var(--body-size); font-weight: 600; line-height: 1.3; }
-.refuse small { display: block; font-weight: 500; color: var(--ink-soft); font-size: var(--small-size); }
-.refuse code { font-family: var(--font-mono); font-size: .9em; background: #fff; border: 1px solid var(--ink); padding: 0 .3em; }
-.nope-btns { display: flex; gap: .5em; flex-wrap: wrap; }
-.nope-btns s { text-decoration: none; position: relative; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; padding: .25em .9em; background: #fff; }
-.nope-btns s::after { content: ""; position: absolute; left: -6%; right: -6%; top: 50%; height: .22em; background: var(--bug); transform: rotate(-12deg); border-radius: 2px; }
 
 /* ===========================================
    ACT 5 · DEMO, FRIDAY AGAIN · CLOSE: START, ENDING
@@ -546,6 +542,17 @@ body.film { cursor: none; }
 .demo-missing { display: none; color: var(--paper); font-weight: 700; font-size: var(--body-size); }
 .demo-frame.missing video { display: none; }
 .demo-frame.missing .demo-missing { display: block; }
+.demo-controls { width: min(80vw, 1000px); display: flex; align-items: center; gap: .6em; font-size: var(--small-size); }
+.demo-controls button { font: inherit; font-weight: 800; border: 2px solid var(--ink); border-radius: 999px; background: #fff; padding: .25em .9em; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
+.demo-controls button:active { transform: translate(2px, 2px); box-shadow: none; }
+.demo-controls input[type=range] { flex: 1; accent-color: var(--fox); cursor: pointer; }
+.demo-time { min-width: 8.5em; text-align: right; }
+.demo-frame video { cursor: pointer; }
+body.film .demo-controls { display: none; }
+/* Full screen video: the clip fills the window with the bar under it (and the screen, where the browser allows it). */
+body.demo-full .demo-frame { position: fixed; inset: 0 0 3.4rem 0; width: auto; max-height: none; aspect-ratio: auto; z-index: 1000; }
+body.demo-full #progress, body.demo-full #page-no { display: none; }
+body.demo-full .demo-controls { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 3.4rem; padding: 0 1.2rem; background: var(--ink); color: #fff; z-index: 1001; }
 .s-again .slide-content { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(1rem, 3vw, 3rem); align-items: center; }
 .s-again .clock { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 5.4rem); line-height: .9; }
 .s-again .clock span { color: var(--fox); }
@@ -582,7 +589,7 @@ body.film { cursor: none; }
 }
 
 /* ===========================================
-   ACT 3 · THE FOX NEVER LIES: ticket → checkpoints, one run judged, design check; slide 20 story
+   ACT 3 · THE FOX NEVER LIES: ticket → checkpoints, one run judged, design check; slide 19 story
    =========================================== */
 .s-watch .slide-content { align-items: center; text-align: center; gap: clamp(.6rem, 2.4vh, 1.4rem); }
 .claim { grid-column: 2; display: flex; align-items: center; gap: .8em; flex-wrap: wrap; margin-top: .3em; }
@@ -709,7 +716,7 @@ body.film { cursor: none; }
 .s-again .proof { align-self: center; font-size: var(--body-size); }
 
 /* ===========================================
-   SLIDE 16 · AI ASSISTANT, WITH AND WITHOUT SCOUT
+   SLIDE 15 · AI ASSISTANT, WITH AND WITHOUT SCOUT
    =========================================== */
 .s-alone .slide-content { display: flex; flex-direction: column; gap: clamp(.5rem, 2vh, 1.2rem); }
 .vs { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: clamp(.3rem, 1vh, .6rem) clamp(.5rem, 1.4vw, 1.2rem); align-items: stretch; }
@@ -804,7 +811,7 @@ body.film { cursor: none; }
   </section>
 
   <!-- 5 · The AI shortcut. Beats: Teve asks, the AI says "looks good" / five pains, one per beat / punchline.
-       Pain points only, Scout hasn't appeared yet; slide 16 answers them in the same order. Illustrative: plain device control
+       Pain points only, Scout hasn't appeared yet; slide 15 answers them in the same order. Illustrative: plain device control
        (ADB or Appium) with no extra harness, not a measured comparison. -->
   <section class="slide s-ai" data-id="05-the-ai-shortcut" data-beats="7" aria-label="The AI shortcut">
     <span class="act-tag">Act 1 · Works on my phone</span>
@@ -854,7 +861,7 @@ body.film { cursor: none; }
   </section>
 
   <!-- 7 · AI is the brain, Scout is the body. Beats: the brain / the body reaches the phone / eyes / hands / reflexes / memory / punchline.
-       Brain = the host agent (driver mode, the default). Scout's own checks decide the verdict (slide 13). -->
+       Brain = the host agent (driver mode, the default). Scout's own checks decide the verdict (slide 12). -->
   <section class="slide s-body" data-id="07-brain-and-body" data-beats="7" aria-label="AI is the brain, Scout is the body">
     <span class="act-tag">Act 2 · Meet the fox</span>
     <div class="slide-content">
@@ -927,7 +934,7 @@ body.film { cursor: none; }
         <div class="lane">
           <div class="lp" data-beat="1"><span class="n">1</span><span><b>Read</b><small>a fresh list of the screen's text and controls</small></span></div>
           <div class="lp" data-beat="1"><span class="n">2</span><span><b>Choose</b><small>one action, one target</small></span></div>
-          <div class="lp" data-beat="2"><span class="n">3</span><span><b>Check</b><small>right app · exactly one match · no money</small></span><span class="vstamp c-block">Blocked</span></div>
+          <div class="lp" data-beat="2"><span class="n">3</span><span><b>Check</b><small>right app · exactly one match · no real charge</small></span><span class="vstamp c-block">Blocked</span></div>
           <div class="lp" data-beat="2"><span class="n">4</span><span><b>Act</b><small>tap, then let the screen settle</small></span></div>
           <div class="lp path" data-beat="3"><span class="n">5</span><span><b>Did I get there?</b><small><code>More options</code> → <code>"Who can watch"</code> appears. If not: a broken path, not a broken app</small></span><span class="vstamp c-inc">Inconclusive</span></div>
           <div class="lp app" data-beat="4"><span class="n">6</span><span><b>Is the app right?</b><small>the <code>during_run</code> checks still open. A failed required one fails the run</small></span><span class="vstamp c-fail">Failed</span></div>
@@ -944,7 +951,7 @@ body.film { cursor: none; }
           <div class="jev-q">Scout checks first</div>
           <div class="grow"><span>Right app</span><em class="mono">com.twomi.app.uat</em><b>✓</b></div>
           <div class="grow"><span>Exactly one match</span><em class="mono">1 control</em><b>✓</b></div>
-          <div class="grow"><span>No money</span><em class="mono">not a buy button</em><b>✓</b></div>
+          <div class="grow"><span>No real charge</span><em class="mono">not the store sheet</em><b>✓</b></div>
           <div class="jev-q">Then <small>tapped · screen changed · new snapshot</small></div>
         </div>
         <p class="walker" data-beat="4"><b>Who chooses?</b> Your coding agent, in driver mode, and it asks Scout for each check. A saved path replays its steps.</p>
@@ -952,33 +959,16 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 10 · The fox has manners (was "The fox won't buy stuff", moved up from Act 5). Beats: money controls / consent / app boundary / punchline -->
-  <section class="slide s-guards" data-id="10-the-fox-has-manners" data-beats="4" aria-label="The fox has manners">
-    <span class="act-tag">Act 2 · Meet the fox</span>
-    <div class="slide-content">
-      <div class="left">
-        <h2>The fox has <span class="hl">manners.</span></h2>
-        <img class="fox-side" src="assets/fox/armscrossed.png" alt="Scout with arms crossed">
-      </div>
-      <div class="right">
-        <div class="refuse" data-beat="1"><span class="nope-btns"><s>Buy coins</s><s>Subscribe</s><s>Transfer</s><s>Delete account</s></span><span>Never touches money or account deletion.</span></div>
-        <div class="refuse" data-beat="2"><span class="nope-btns"><s>I agree</s></span><span>On test builds it accepts consent screens, unless you say no (<code>allow_consent=false</code>).</span></div>
-        <div class="refuse" data-beat="3"><span class="nope-btns"><s>Other app</s></span><span>Stays inside your app.<small>real run: TestFlight's "What to Test" sheet opened over Twomi, so the run stopped as Blocked</small></span></div>
-        <span class="caption" data-beat="4">Testing should never cost real money.</span>
-      </div>
-    </div>
-  </section>
-
   <!-- ============ ACT 3 · HOW A TEST BECOMES A VERDICT ============ -->
 
-  <!-- 11 · From ticket to checkpoints. Beats: ticket / during_run / two finals / pick the method / who writes it
+  <!-- 10 · From ticket to checkpoints. Beats: ticket / during_run / two finals / pick the method / who writes it
        Merged from old 11 (From ticket to checkpoints) and old 12 (Who picks the method?).
-       Spine: the real iOS sign-in case behind run runner-output/20261130-110453-708697 (iPhone, Twomi UAT 1.21.0), watched on slide 12.
+       Spine: the real iOS sign-in case behind run runner-output/20261130-110453-708697 (iPhone, Twomi UAT 1.21.0), watched on slide 11.
        Method examples: real case CA-5254 AC1 rev 1 ("Tapping + opens Generate Video" → mode_generate_video control_state
        "Generate Video" checked, prompt_tab_shown text_present "Generate with prompt", both required) and the AC9 / AC11
        checkpoints, workspace Twomi UAT. Importer rule: scout_mobile/skill_import.py build_checkpoints (classification per
-       clause, quoted copy as optional text_present). Missing starting conditions → Blocked before the first tap (slide 13). -->
-  <section class="slide s-ticket" data-id="11-from-ticket-to-checkpoints" data-beats="5" aria-label="From ticket to checkpoints">
+       clause, quoted copy as optional text_present). Missing starting conditions → Blocked before the first tap (slide 12). -->
+  <section class="slide s-ticket" data-id="10-from-ticket-to-checkpoints" data-beats="5" aria-label="From ticket to checkpoints">
     <span class="act-tag act4">Act 3 · The fox never lies</span>
     <div class="slide-content">
       <h2 class="t-head">From ticket to <span class="hl">checkpoints.</span></h2>
@@ -1016,11 +1006,11 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 12 · Watch one run get judged. Beats: password_step asked until decided / finals wait + DONE / final checks + Passed / the stuck run
+  <!-- 11 · Watch one run get judged. Beats: password_step asked until decided / finals wait + DONE / final checks + Passed / the stuck run
        "asked · still open" comes from the check schedule (engine/nodes/setup.py, act.py); the trace keeps only the last verdict.
        Passed: runner-output/20261130-110453-708697 (steps 0–7, 31 s). Inconclusive: 20261130-110251-571787
        (Continue ↔ ic Back loop stopped, finals not_reached, reason path_not_reached). Step numbers are the trace's. -->
-  <section class="slide s-watch" data-id="12-watch-one-run-get-judged" data-beats="4" aria-label="Watch one run get judged">
+  <section class="slide s-watch" data-id="11-watch-one-run-get-judged" data-beats="4" aria-label="Watch one run get judged">
     <span class="act-tag act4">Act 3 · The fox never lies</span>
     <div class="slide-content">
       <h2>Watch one run <span class="hl">get judged.</span></h2>
@@ -1054,7 +1044,7 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 13 · Who says "Passed"? Beats: walker isn't the judge / two kinds of check / Execution error / Blocked / Failed / Passed + Inconclusive / punchline
+  <!-- 12 · Who says "Passed"? Beats: walker isn't the judge / two kinds of check / Execution error / Blocked / Failed / Passed + Inconclusive / punchline
        Merged from old 10 (The walker isn't the judge), old 14 (How a verdict is decided) and old 15 (Five honest verdicts).
        Jev is introduced here, in the judgment card (scout_mobile/model.py choose(); checkpoints.py evaluate(): classification
        only, ≥ 0.85 plus a supporting step). The separate "Who is Jev?" slide was merged in; step choice is not shown.
@@ -1063,7 +1053,7 @@ body.film { cursor: none; }
        satisfied, 0.92, step 12) and run 20261120-092252-901224 (message: Jev proposed satisfied at 0.62, recorded as
        not_observable). Roll-up: any required violated → Failed, all required satisfied → Passed, anything else → Inconclusive.
        Verdict examples are real runs from 20 and 30 Nov 2026 (runner-output/), except Failed, which is illustrative. -->
-  <section class="slide s-verdicts" data-id="13-how-a-verdict-is-decided" data-beats="7" aria-label="Who says Passed?">
+  <section class="slide s-verdicts" data-id="12-how-a-verdict-is-decided" data-beats="7" aria-label="Who says Passed?">
     <span class="act-tag act4">Act 3 · The fox never lies</span>
     <div class="slide-content">
       <div class="left">
@@ -1110,10 +1100,10 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 14 · Does it look like the design? Beats: app vs design / match / deviations / overall beside the run
+  <!-- 13 · Does it look like the design? Beats: app vs design / match / deviations / overall beside the run
        Real comparison 65c055df7ac1 in runner-output/20261201-094455-024842 (Android, Twomi UAT 1.20.0,
        screenshot 014.png vs Exclusive.dc.html "V2 Creator promo card"). Explanations shortened from the record. -->
-  <section class="slide s-design" data-id="14-does-it-look-like-the-design" data-beats="4" aria-label="Does it look like the design?">
+  <section class="slide s-design" data-id="13-does-it-look-like-the-design" data-beats="4" aria-label="Does it look like the design?">
     <span class="act-tag act4">Act 3 · The fox never lies</span>
     <div class="slide-content">
       <div class="pair" data-beat="1">
@@ -1140,7 +1130,7 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 4 · HOW TEVE USES IT ============ -->
 
-  <!-- 15 · Driver mode, the default. Beats: editor + MCP / one sentence starts a session / snapshot + tap by ref / stale ref refused / Scout judges the check
+  <!-- 14 · Driver mode, the default. Beats: editor + MCP / one sentence starts a session / snapshot + tap by ref / stale ref refused / Scout judges the check
        Merged from old 17 (Dev path: test from your editor) and old 18 (Dev path: driver mode).
        Tool and parameter names are Scout's real MCP API (scout_mobile/mcp_server.py); 84 = tools the scout server reports.
        Refs, refusal and checks: the iOS driver session 20261130-163339-039628 (iPhone 14 Pro Max, Twomi 1.20.0 UAT,
@@ -1148,7 +1138,7 @@ body.film { cursor: none; }
        without session_id. Error text is quoted from scout_mobile/driver.py; ref format from docs/mcp.md.
        Old 17's unattended example: run_mobile_test_from_prompt(platform="Android", package="com.torilab.twomi.uat",
        serial="RFCTB15BTEW", goal="Sign in; profile shows my name", max_steps=20) → result.json, trace.json, screenshots. -->
-  <section class="slide s-dev s-driver" data-id="15-driver-mode-the-default" data-beats="5" aria-label="Driver mode, the default">
+  <section class="slide s-dev s-driver" data-id="14-driver-mode-the-default" data-beats="5" aria-label="Driver mode, the default">
     <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="left">
@@ -1177,11 +1167,11 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 16 · Same assistant, with and without Scout. Beats: who judges (pains recalled from slide 5) / right button / money / can't tell / tomorrow / punchline
+  <!-- 15 · Same assistant, with and without Scout. Beats: who judges (pains recalled from slide 5) / right button / money / can't tell / tomorrow / punchline
        By-design comparison, not a benchmark: the left column is an assistant given plain device control (ADB or Appium) and no
        extra harness. Scout side: scout_mobile/driver.py (refs, guards, mobile_check), docs/mcp.md "Driver mode", and typed paths
        with finish="verify" (execution_contract.py), which replay recorded actions with no model choosing taps. -->
-  <section class="slide s-alone" data-id="16-same-assistant-with-scout" data-beats="6" aria-label="Same assistant, with and without Scout">
+  <section class="slide s-alone" data-id="15-same-assistant-with-scout" data-beats="6" aria-label="Same assistant, with and without Scout">
     <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <h2>Same assistant. <span class="hl">Now with proof.</span></h2>
@@ -1192,7 +1182,7 @@ body.film { cursor: none; }
         <div class="vs-q">It can tap the wrong thing</div>
         <div class="vs-cell scout" data-beat="2">Re-reads first. Screen changed? One exact match, or no tap</div>
         <div class="vs-q">It might spend money</div>
-        <div class="vs-cell scout" data-beat="3">Known money controls are refused, whatever the prompt says<small>CONSEQUENTIAL_CONTROL</small></div>
+        <div class="vs-cell scout" data-beat="3">Never pays with a real card, whatever the prompt says. Sandbox and test cards only<small>STORE_CHECKOUT</small></div>
         <div class="vs-q">It can guess</div>
         <div class="vs-cell scout" data-beat="4">"I don't know" is a recorded result<small>not_observable → Inconclusive</small></div>
         <div class="vs-q">It starts over tomorrow</div>
@@ -1202,14 +1192,14 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 17 · Cases, suites and both phones. Beats: case with checkpoints / suite run / one check, two phones / compare
+  <!-- 16 · Cases, suites and both phones. Beats: case with checkpoints / suite run / one check, two phones / compare
        Merged from old 20 (Tester path: cases with checkpoints), old 21 (Tester path: suites and regressions) and old 09 (One case, two phones).
        Case and checkpoints: the saved TC-5298-10 (workspace Twomi UAT). Suite sizes and latest statuses are real (dashboard, 30 Nov 2026):
        CA-5298 LIVE 23 cases, CA-4797 Idol fanclub 79 cases, both Android.
        Two phones, real runs 2026-11-30: Android saved case TC-5298-09 ("A change inside the text turns Save on", control_state "Save"
        enabled, final, required) Passed; iOS driver session 20261130-163339-039628 Passed with the same checks. Saved typed paths are
        Android-only, so iOS ran as a driver session. compare_platform_runs needs a saved case on each platform with a shared scenario key. -->
-  <section class="slide s-test s-suite" data-id="17-cases-suites-and-both-phones" data-beats="4" aria-label="Cases, suites and both phones">
+  <section class="slide s-test s-suite" data-id="16-cases-suites-and-both-phones" data-beats="4" aria-label="Cases, suites and both phones">
     <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="left">
@@ -1246,8 +1236,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 18 · Sandbox and matrix. Beats: bad days / fixtures / matrix / happy / empty / error -->
-  <section class="slide s-test s-matrix" data-id="18-sandbox-and-matrix" data-beats="6" aria-label="Sandbox and matrix">
+  <!-- 17 · Sandbox and matrix. Beats: bad days / fixtures / matrix / happy / empty / error -->
+  <section class="slide s-test s-matrix" data-id="17-sandbox-and-matrix" data-beats="6" aria-label="Sandbox and matrix">
     <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="top">
@@ -1264,10 +1254,10 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 19 · The dashboard. Beats: one dashboard / evidence / human review / reviews never overwrite
+  <!-- 18 · The dashboard. Beats: one dashboard / evidence / human review / reviews never overwrite
        Second opinions: record_run_verification (assistant) and record_checkpoint_review (human) are stored beside the run verdict.
        Screenshot and numbers: the local Scout dashboard, workspace "Twomi UAT", 30 Nov 2026. -->
-  <section class="slide s-meetup" data-id="19-the-dashboard" data-beats="4" aria-label="The dashboard">
+  <section class="slide s-meetup" data-id="18-the-dashboard" data-beats="4" aria-label="The dashboard">
     <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="panel dash"><img src="assets/real/dashboard-overview.jpg" alt="Scout dashboard: 104 test cases, 215 recorded runs, 2,439 evidence files"></div>
@@ -1284,11 +1274,11 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 20 · One prompt, the whole story. Beats: Understand / Write / Prove / Report / what you get
+  <!-- 19 · One prompt, the whole story. Beats: Understand / Write / Prove / Report / what you get
        Interactive: each stage is a button; clicking it shows what it does, the Scout tools and where you decide.
        The newest revealed phase auto-selects its first stage, so film mode shows content without clicks.
        Stages follow the CA-5254 + Winter Memories breakdown (1 Dec 2026); AC1 / AC9 results are real. -->
-  <section class="slide s-story" data-id="20-one-prompt-the-whole-story" data-beats="5" aria-label="One prompt, the whole story">
+  <section class="slide s-story" data-id="19-one-prompt-the-whole-story" data-beats="5" aria-label="One prompt, the whole story">
     <span class="act-tag path-dev">Act 4 · How Teve uses it</span>
     <div class="slide-content">
       <div class="story-top">
@@ -1328,8 +1318,8 @@ body.film { cursor: none; }
 
   <!-- ============ ACT 5 · PROOF ============ -->
 
-  <!-- 21 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
-  <section class="slide s-demo" data-id="21-demo" data-beats="1" aria-label="Demo">
+  <!-- 20 · Demo. Beat: fallback clip. Live: switch to the phones. Film: drop the recorded run at assets/demo/fallback.mp4 -->
+  <section class="slide s-demo" data-id="20-demo" data-beats="1" aria-label="Demo">
     <span class="act-tag act5">Act 5 · Watch the fox work</span>
     <div class="slide-content">
       <h2 class="demo-title">Live <span class="hl">demo</span></h2>
@@ -1339,14 +1329,22 @@ body.film { cursor: none; }
                onerror="this.closest('.demo-frame').classList.add('missing')"></video>
         <div class="demo-missing">Fallback recording goes here: <span class="mono">assets/demo/fallback.mp4</span></div>
       </div>
+      <div class="demo-controls" data-beat="1" role="group" aria-label="Demo video controls">
+        <button type="button" data-video="back" aria-label="Back 10 seconds" title="Back 10 s (J)">⏪ 10s</button>
+        <button type="button" data-video="toggle" aria-label="Pause" title="Play / pause (K)">⏸</button>
+        <button type="button" data-video="forward" aria-label="Forward 10 seconds" title="Forward 10 s (L)">10s ⏩</button>
+        <input type="range" data-video="seek" min="0" max="1000" value="0" step="1" aria-label="Position in the demo video">
+        <span class="demo-time mono" aria-live="off">0:00 / 0:00</span>
+        <button type="button" data-video="fullscreen" aria-label="Full screen video" title="Full screen video (V, Esc to leave)">⛶</button>
+      </div>
     </div>
   </section>
 
-  <!-- 22 · Friday 6 PM, again. Beats: finishes / fox walks both / green + the PR's evidence / proof / merge / home
+  <!-- 21 · Friday 6 PM, again. Beats: finishes / fox walks both / green + the PR's evidence / proof / merge / home
        Merged from old 19 (Dev path: self-test before the PR) into old 27 (Friday 6 PM, again).
        PR evidence numbers are from the real run runner-output/20261120-092551-972081 (Samsung SM-S906E, 1.20.0-UAT):
        TC-5254-56 Passed, 3 / 3 checkpoints ("generating" seen, no error text ×2), 8 steps, 30.8 s, 7 screenshots. -->
-  <section class="slide s-again" data-id="22-friday-6-p-m-again" data-beats="6" aria-label="Friday 6 PM, again">
+  <section class="slide s-again" data-id="21-friday-6-p-m-again" data-beats="6" aria-label="Friday 6 PM, again">
     <span class="act-tag act5">Act 5 · Friday, again</span>
     <div class="slide-content">
       <div class="left">
@@ -1376,8 +1374,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 23 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
-  <section class="slide s-start" data-id="23-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
+  <!-- 22 · Start in three steps. Beats: onboarding / Appium / MCP. Commands from docs/onboarding.md, docs/mcp.md, docs/ios-appium.md -->
+  <section class="slide s-start" data-id="22-start-in-three-steps" data-beats="3" aria-label="Start in three steps">
     <span class="act-tag act5">Act 5 · Your own fox</span>
     <div class="slide-content">
       <h2>Want your own fox? <span class="hl">Three steps.</span></h2>
@@ -1390,8 +1388,8 @@ body.film { cursor: none; }
     </div>
   </section>
 
-  <!-- 24 · Ending. Beats: still asleep / someone on watch / tagline -->
-  <section class="slide s-end" data-id="24-ending" data-beats="3" aria-label="Ending">
+  <!-- 23 · Ending. Beats: still asleep / someone on watch / tagline -->
+  <section class="slide s-end" data-id="23-ending" data-beats="3" aria-label="Ending">
     <div class="art"><img src="assets/scenes/ending.png" alt="Teve asleep at his desk while the fox keeps watch over two green phones"
          onerror="this.onerror=null; this.src='assets/fox/onwatch.png'; this.parentElement.classList.add('fallback');"></div>
     <div class="end-block">
@@ -1424,6 +1422,7 @@ body.film { cursor: none; }
 
   /* --- Render: slide classes, beat reveals, HUD --- */
   function render() {
+    if (demo && document.body.classList.contains('demo-full') && !slides[state.slide].contains(demo)) demoFull(false);
     slides.forEach((s, i) => {
       s.classList.toggle('active', i === state.slide);
       s.classList.toggle('past', i < state.slide);
@@ -1459,6 +1458,63 @@ body.film { cursor: none; }
     requestAnimationFrame(step);
   }
 
+  /* --- Demo video controls: pause, rewind and forward without leaving the slide --- */
+  const demo = $('demo-video');
+  const demoBar = document.querySelector('.demo-controls');
+  const clock = t => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  function demoSync() {
+    if (!demo || !demoBar) return;
+    const toggle = demoBar.querySelector('[data-video=toggle]');
+    toggle.textContent = demo.paused ? '▶' : '⏸';
+    toggle.setAttribute('aria-label', demo.paused ? 'Play' : 'Pause');
+    if (!demoBar.dataset.seeking) demoBar.querySelector('[data-video=seek]').value = demo.duration ? Math.round(1000 * demo.currentTime / demo.duration) : 0;
+    demoBar.querySelector('.demo-time').textContent = `${clock(demo.currentTime)} / ${clock(demo.duration)}`;
+  }
+  function demoAct(action) {
+    if (!demo) return;
+    if (action === 'toggle') demo.paused ? demo.play().catch(() => {}) : demo.pause();
+    else if (action === 'back') demo.currentTime = Math.max(0, demo.currentTime - 10);
+    else if (action === 'forward') demo.currentTime = Math.min(demo.duration || 0, demo.currentTime + 10);
+    else if (action === 'fullscreen') demoFull(!document.body.classList.contains('demo-full'));
+    demoSync();
+  }
+  function demoFull(on) {
+    document.body.classList.toggle('demo-full', on);
+    const fs = demoBar.querySelector('[data-video=fullscreen]');
+    fs.textContent = on ? '✕' : '⛶';
+    fs.setAttribute('aria-label', on ? 'Leave full screen video' : 'Full screen video');
+    if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  function demoKey(key) {
+    if (key === 'Escape' && document.body.classList.contains('demo-full')) { demoFull(false); return true; }
+    if (!demo || !slides[state.slide].contains(demo)) return false;
+    const action = { j: 'back', k: 'toggle', l: 'forward', v: 'fullscreen' }[key.toLowerCase()];
+    if (!action) return false;
+    demoAct(action);
+    return true;
+  }
+  if (demo && demoBar) {
+    // python3 -m http.server ignores Range requests, so a streamed video cannot seek. Load the clip into memory once
+    // (about 14 MB) so rewind, forward and the slider work on any server. Opened from file://, the src stays as is.
+    if (location.protocol.startsWith('http')) {
+      fetch(demo.getAttribute('src')).then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(blob => {
+        const at = demo.currentTime, playing = !demo.paused;
+        demo.src = URL.createObjectURL(blob);
+        demo.addEventListener('loadedmetadata', () => { demo.currentTime = at; if (playing) demo.play().catch(() => {}); }, { once: true });
+      }).catch(() => {});
+    }
+    ['play', 'pause', 'timeupdate', 'loadedmetadata', 'seeked'].forEach(type => demo.addEventListener(type, demoSync));
+    demo.addEventListener('click', () => demoAct('toggle'));
+    demo.addEventListener('dblclick', () => demoAct('fullscreen'));
+    // Esc in real full screen leaves it without a keydown; drop the video view with it.
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('demo-full')) demoFull(false); });
+    demoBar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => demoAct(b.dataset.video)));
+    const seek = demoBar.querySelector('[data-video=seek]');
+    seek.addEventListener('input', () => { demoBar.dataset.seeking = '1'; if (demo.duration) demo.currentTime = demo.duration * seek.value / 1000; demoSync(); });
+    seek.addEventListener('change', () => { delete demoBar.dataset.seeking; demoSync(); });
+  }
+
   /* --- Navigation --- */
   function next() {
     if (state.beat < beatsOf(slides[state.slide])) state.beat++;
@@ -1480,6 +1536,9 @@ body.film { cursor: none; }
   let typed = '';
   if (!film) {
     document.addEventListener('keydown', e => {
+      // Demo video: J back 10 s, K play/pause, L forward 10 s, V full screen video (arrows and Space stay with the clicker).
+      if (demoKey(e.key)) { e.preventDefault(); return; }
+      if (e.target.closest && e.target.closest('.demo-controls input')) return;
       if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key) && !typed) { e.preventDefault(); next(); }
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
       else if (e.key === 'Home') go(0);
@@ -1490,7 +1549,7 @@ body.film { cursor: none; }
       if (e.key === 'Enter' && typed) { go(Number(typed) - 1); }
       typed = '';
     });
-    document.addEventListener('click', e => { if (!e.target.closest('a,button')) (e.clientX < innerWidth * 0.2 ? prev : next)(); });
+    document.addEventListener('click', e => { if (!e.target.closest('a,button,input,.demo-controls,#demo-video')) (e.clientX < innerWidth * 0.2 ? prev : next)(); });
     let x0 = null;
     document.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
     document.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) (dx < 0 ? next : prev)(); x0 = null; });
@@ -1566,7 +1625,7 @@ body.film { cursor: none; }
 /* Slide 21 · One prompt, the whole story: stage buttons show their details; the newest revealed phase
    auto-selects its first stage until the viewer clicks one on this visit. */
 (() => {
-  const slide = document.querySelector('[data-id="20-one-prompt-the-whole-story"]');
+  const slide = document.querySelector('[data-id="19-one-prompt-the-whole-story"]');
   if (!slide) return;
   const S = {
     setup: ['Setup', 'Pick the phone, the installed build and the test account. Results file under Twomi UAT, project Custom Avatar.', 'adb devices -l · list_android_devices · list_ios_devices', 'Which phone, when more than one is plugged in.'],

@@ -78,6 +78,14 @@ def start(payload: dict, run_lock: threading.Lock) -> str:
         raise ValueError('Confirm starting conditions before running.')
     allow_consent = payload.get('allow_consent', True)
     if type(allow_consent) is not bool:raise ValueError('Prompt consent must be true or false.')
+    allow_purchase = payload.get('allow_purchase', True)
+    if type(allow_purchase) is not bool:raise ValueError('Purchase permission must be true or false.')
+    allow_delete_account = payload.get('allow_delete_account', True)
+    if type(allow_delete_account) is not bool:raise ValueError('Account-deletion permission must be true or false.')
+    allow_transfer = payload.get('allow_transfer', True)
+    if type(allow_transfer) is not bool:raise ValueError('Transfer permission must be true or false.')
+    allow_store_checkout = payload.get('allow_store_checkout', True)
+    if type(allow_store_checkout) is not bool:raise ValueError('Store checkout permission must be true or false.')
     mode = payload.get('start_mode', 'current')
     if mode not in {'current', 'relaunch'}:
         raise ValueError('Choose current state or relaunch.')
@@ -113,7 +121,7 @@ def start(payload: dict, run_lock: threading.Lock) -> str:
                     JOBS[job_id]['checkpoint_results'] = list(agent.checkpoint_verdicts.values()) if agent else []
                     JOBS[job_id]['starting_condition_results'] = list(agent.starting_condition_results) if agent else []
             job = JOBS[job_id]
-            agent = Agent(RunConfig(package, serial, case, output, adb, steps, 600, str(case.get('assertion_text', '')), allow_consent=allow_consent, mcp_host_text=True, on_progress=progress, should_stop=job['_stop'].is_set,authorizations=grants,account_username=str(payload.get('account_username') or ''),
+            agent = Agent(RunConfig(package, serial, case, output, adb, steps, 600, str(case.get('assertion_text', '')), allow_consent=allow_consent, allow_purchase=allow_purchase, allow_delete_account=allow_delete_account, allow_transfer=allow_transfer, allow_store_checkout=allow_store_checkout, mcp_host_text=True, on_progress=progress, should_stop=job['_stop'].is_set,authorizations=grants,account_username=str(payload.get('account_username') or ''),
                                     test_email=email, test_password=password))
             agent.lease.acquire()
             agent.lease_managed=True

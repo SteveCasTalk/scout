@@ -4,7 +4,7 @@ Who says "passed"? Not the one that tapped. Scout judges every check, on a fresh
 
 The right button? Scout reads the screen again. If it changed and there isn't exactly one match, it doesn't tap.
 
-Money? Scout refuses the money controls it knows, whatever the prompt says.
+Money? Scout never pays with a real card, whatever the prompt says. Only sandbox and test cards.
 
 Can't tell? "I don't know" is a recorded result.
 

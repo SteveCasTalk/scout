@@ -661,3 +661,65 @@ class ConsentDefaultTests(unittest.TestCase):
   for name in ('run_mobile_test_from_prompt','run_test_case','run_test_suite','run_scenario_matrix','mobile_session_start'):
    tool=getattr(mcp_server,name);fn=getattr(tool,'fn',tool)
    self.assertIs(inspect.signature(fn).parameters['allow_consent'].default,True,name)
+
+
+class PurchaseDefaultTests(unittest.TestCase):
+ """Runs target test builds, so purchases, account deletion, transfer, withdrawal and the store payment sheet default to
+ allowed. The store sheet is confirmed only while it shows a test payment (sandbox or test card)."""
+ def test_purchase_is_allowed_by_default_everywhere(self):
+  import inspect
+  from scout_mobile import driver, mcp_server
+  self.assertTrue(RunConfig('app','fake',{'goal':'x'},Path(tempfile.mkdtemp())).allow_purchase)
+  self.assertIs(inspect.signature(driver.start).parameters['allow_purchase'].default,True)
+  self.assertTrue(RunConfig('app','fake',{'goal':'x'},Path(tempfile.mkdtemp())).allow_delete_account)
+  self.assertIs(inspect.signature(driver.start).parameters['allow_delete_account'].default,True)
+  self.assertTrue(RunConfig('app','fake',{'goal':'x'},Path(tempfile.mkdtemp())).allow_transfer)
+  self.assertIs(inspect.signature(driver.start).parameters['allow_transfer'].default,True)
+  self.assertTrue(RunConfig('app','fake',{'goal':'x'},Path(tempfile.mkdtemp())).allow_store_checkout)
+  self.assertIs(inspect.signature(driver.start).parameters['allow_store_checkout'].default,True)
+  for name in ('run_mobile_test_from_prompt','run_test_case','run_test_suite','run_scenario_matrix','mobile_session_start'):
+   tool=getattr(mcp_server,name);fn=getattr(tool,'fn',tool)
+   self.assertIs(inspect.signature(fn).parameters['allow_purchase'].default,True,name)
+   self.assertIs(inspect.signature(fn).parameters['allow_delete_account'].default,True,name)
+   self.assertIs(inspect.signature(fn).parameters['allow_transfer'].default,True,name)
+   self.assertIs(inspect.signature(fn).parameters['allow_store_checkout'].default,True,name)
+
+ def guard(self,label,text='',allow_purchase=True,platform='Android',alert=False,delete=True,transfer=True,store=True,foreground=''):
+  from types import SimpleNamespace
+  from scout_mobile.engine.nodes.guards import ConsequentialControlGuard
+  agent=SimpleNamespace(platform=platform,config=SimpleNamespace(allow_purchase=allow_purchase,allow_delete_account=delete,allow_transfer=transfer,allow_store_checkout=store),history=[],
+                        device=SimpleNamespace(has_alert=lambda screen:alert))
+  ctx=SimpleNamespace(agent=agent,selected=SimpleNamespace(label=label),screen=SimpleNamespace(text=text),entry={},foreground=foreground,
+                      finish=lambda status,note:(status,note))
+  return ConsequentialControlGuard().run(ctx)
+
+ def test_unattended_guard_follows_allow_purchase(self):
+  self.assertIsNone(self.guard('Buy 100 coins'))
+  self.assertIsNone(self.guard('Subscribe'))
+  self.assertEqual(self.guard('Buy 100 coins',allow_purchase=False)[0],'Execution error')
+  for label in ('Withdraw','Transfer coins','Delete account'):
+   self.assertIsNone(self.guard(label),label)
+  for label in ('Withdraw','Transfer coins'):
+   self.assertEqual(self.guard(label,transfer=False)[0],'Execution error',label)
+  self.assertEqual(self.guard('Delete account',delete=False)[0],'Execution error')
+
+ def test_unattended_guard_confirms_the_store_sheet_only_with_a_test_payment(self):
+  self.assertIsNone(self.guard('Purchase','App Store · [Environment: Sandbox] · Purchase'))
+  self.assertIsNone(self.guard('Buy','Google Play · Test card, always approves · Buy',foreground='com.android.vending'))
+  self.assertIn('allow_store_checkout=false',self.guard('Purchase','App Store · [Environment: Sandbox] · Purchase',store=False)[1])
+  self.assertIn('real payment method',self.guard('Confirm','In-App Purchase · Confirm',platform='iOS',alert=True)[1])
+  self.assertIn('real payment method',self.guard('Buy','Google Play · Visa 4242 · Buy',foreground='com.android.vending')[1])
+  self.assertIsNone(self.guard('Cancel','App Store · [Environment: Sandbox] · Purchase',store=False))
+  # Store words in the app's own content are not the sheet.
+  self.assertIsNone(self.guard('Rate us','Rate us on the App Store'))
+
+ def test_typed_paths_follow_allow_purchase(self):
+  from types import SimpleNamespace
+  from scout_mobile.execution_runtime import ExecutionBlocked, check_action
+  element=SimpleNamespace(label='Buy now',password=False,role='button')
+  def agent(allow):
+   return SimpleNamespace(config=SimpleNamespace(allow_consent=True,allow_purchase=allow,allow_delete_account=True,allow_transfer=False),consent_confirmation_required=lambda label,text:False,
+                          redact=lambda text:text,boundary=SimpleNamespace(current='app',authorize=lambda op,el:None))
+  check_action(agent(True),'TAP',element,SimpleNamespace(text='Shop'))
+  with self.assertRaises(ExecutionBlocked):check_action(agent(False),'TAP',element,SimpleNamespace(text='Shop'))
+  with self.assertRaises(ExecutionBlocked):check_action(agent(True),'TAP',SimpleNamespace(label='Withdraw',password=False,role='button'),SimpleNamespace(text='Wallet'))

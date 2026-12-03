@@ -1,10 +1,10 @@
 # Demo recording script: CA-5254 "Improve the generate video"
 
-The clip is `assets/demo/fallback.mp4` on slide 21 (2:55, 1080p, no sound), recorded 2026-12-03.
+The clip is `assets/demo/fallback.mp4` on slide 20 (2:55, 1080p, no sound), recorded 2026-12-03.
 
 ## Why this ticket
 
-[CA-5254](https://torilab-ai.atlassian.net/browse/CA-5254) is the ticket on slide 20, and it has a Claude Design prototype.
+[CA-5254](https://torilab-ai.atlassian.net/browse/CA-5254) is the ticket on slide 19, and it has a Claude Design prototype.
 
 - The same checks run on both phones.
 - It finds real differences: some checks pass, some fail, and the iPhone badge shows `%#@format@`.

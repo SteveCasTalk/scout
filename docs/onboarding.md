@@ -17,53 +17,56 @@ Work through the steps in order; each links to the detailed guide.
 - [ ] A physical Android device with USB debugging authorized; some UAT builds
       reject emulators
 
-## 2. Clone and install
+## 2. Clone and run the setup script
 
 ```sh
 git clone https://github.com/SteveCasTalk/scout.git
 cd scout
-uv sync
+scripts/setup.sh          # add --ios for iPhone testing
 ```
+
+The script checks the prerequisites above, then installs the Python
+environment (`uv sync`), creates `.env` from `.env.example`, installs the
+project's Appium server and pinned drivers, installs, builds and migrates the
+dashboard, and lists attached devices. It is safe to rerun (after every pull,
+for example): finished steps are skipped. It never installs system software;
+missing tools are reported with how to get them. Options:
+
+- `--ios`: also install the XCUITest driver and check Xcode
+- `--check`: report status only, change nothing
+- `--doctor`: also run Appium's driver doctor
+- `--no-dashboard`: skip the dashboard
+
+The manual commands it replaces are in [Appium setup](appium-trial.md#install-and-start),
+[iOS host setup](ios-appium.md#host-setup) and the
+[dashboard README](../dashboard/README.md).
 
 ## 3. Local secrets
 
-```sh
-cp .env.example .env
-```
-
-Fill `.env` locally. Never paste these values into chat, test cases, or commits.
+The script creates `.env` and names any required key that is still empty. Fill
+it locally. Never paste these values into chat, test cases, or commits.
 
 - [ ] `TYPESAFE_API_KEY`: the Jev model key; ask the team lead how keys are issued
 - [ ] `SCOUT_TEST_EMAIL` / `SCOUT_TEST_PASSWORD`: **your own** disposable UAT
       account. Do not share an account with another teammate; concurrent sessions
       on one account break login tests. Never use production credentials.
+- [ ] iOS only: the `SCOUT_IOS_*` signing values; see
+      [iOS host setup](ios-appium.md#host-setup)
 
 Details: [test account setup](test-account.md).
 
-## 4. Appium (Android)
-
-Follow [Appium setup → Install and start](appium-trial.md#install-and-start)
-once. Scout starts the installed server on demand afterwards.
-
-For iOS, also follow [iOS host setup](ios-appium.md#host-setup) and set the
-`SCOUT_IOS_*` values in `.env`.
-
-## 5. Dashboard
+## 4. Start the dashboard
 
 ```sh
 cd dashboard
-npm ci
-npm run build
-npm run db:migrate
 npm run dev
 ```
 
 Open [localhost:5173](http://localhost:5173) (no sign-in needed) and
-create a workspace with the team's agreed name for your app. Rerun
-`npm run db:migrate` after every pull that adds a `drizzle/*.sql` file. See the
-[dashboard README](../dashboard/README.md).
+create a workspace with the team's agreed name for your app. Appium needs no
+manual start; Scout starts it on demand.
 
-## 6. Connect your assistant (MCP)
+## 5. Connect your assistant (MCP)
 
 - **Claude Code:** start it inside the checkout and approve the `scout` server
   from the project `.mcp.json`. See [MCP setup → Claude Code](mcp.md#claude-code).
@@ -72,7 +75,7 @@ create a workspace with the team's agreed name for your app. Rerun
 
 Reload the MCP server after any `.env` change.
 
-## 7. Check the device
+## 6. Check the device
 
 ```sh
 adb devices -l
@@ -83,7 +86,7 @@ adb devices -l
 - [ ] Nobody else is driving this device: only one controller may run on a
       device at a time
 
-## 8. First prompt run
+## 7. First prompt run
 
 Ask your assistant for a short, bounded exploration, for example:
 
@@ -97,7 +100,7 @@ If it fails, check the run's folder and the `*.log` files in `runner-output/`
 before retrying, then the troubleshooting sections of
 [Appium setup](appium-trial.md) or [iOS setup](ios-appium.md).
 
-## 9. Load the team's shared cases
+## 8. Load the team's shared cases
 
 Ask your assistant to import the team's exported case JSON into your workspace
 with `import_test_cases`, running it with `dry_run=true` first to validate. For a

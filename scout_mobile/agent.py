@@ -42,6 +42,10 @@ class RunConfig:
     test_email:str=''
     test_password:str=''
     allow_consent:bool=True
+    allow_purchase:bool=True
+    allow_delete_account:bool=True
+    allow_transfer:bool=True
+    allow_store_checkout:bool=True
     mcp_host_text:bool=False
     on_progress:Callable[[list[dict[str,Any]]],None]|None=None
     should_stop:Callable[[],bool]|None=None

@@ -3,7 +3,8 @@ from __future__ import annotations
 import copy
 import re
 import time
-from ...safety import CREDENTIAL_MANAGER, DATE_OF_BIRTH_GATE, GUARD_TEXT, RISKY, SWIPE_INSTRUCTION, known_credential_prompt
+from ...safety import (CREDENTIAL_MANAGER, DATE_OF_BIRTH_GATE, GUARD_TEXT, STORE_PACKAGE, SWIPE_INSTRUCTION, known_credential_prompt,
+                        money_refusal, store_payment_sheet, store_refusal, test_payment)
 from ..node import NEXT_STEP, Node, RunContext
 
 ELEMENT_OPS=frozenset({'TAP','TYPE_TEXT','SET_VALUE'})
@@ -85,11 +86,12 @@ class AppBoundary(Node):
     requires=('foreground',)
     def run(self,ctx:RunContext):
         agent=ctx.agent;foreground=ctx.foreground
+        store=agent.config.allow_store_checkout and ctx.screen is not None and test_payment(ctx.screen.text)
         if agent.platform=='iOS':
             ctx.screen=agent.device.observe()
-            if not agent.device.permits_foreground(foreground,ctx.screen):
+            if not agent.device.permits_foreground(foreground,ctx.screen) and not (agent.config.allow_store_checkout and test_payment(ctx.screen.text)):
                 return ctx.finish('Blocked',f'External iOS flow requires a configured app boundary: foreground is {foreground or "unknown"}. Return to the target app before resuming.')
-        elif not agent.boundary and foreground and foreground!=agent.config.package:
+        elif not agent.boundary and foreground and foreground!=agent.config.package and not (foreground==STORE_PACKAGE and store):
             return ctx.finish('Execution error',f'App left the allowed package; foreground is {foreground}.')
         return None
 
@@ -196,13 +198,23 @@ class ConsentGuard(Node):
 
 class ConsequentialControlGuard(Node):
     name='consequential_control_guard';role='guard';locked=True
-    summary='Never touch purchase, transfer, subscription, withdrawal, or account-deletion controls.'
+    summary=('In-app purchase, account-deletion, transfer and withdrawal controls and the store payment sheet are allowed '
+             'unless the run turns them off; the store sheet only with a test payment (sandbox or test card).')
     requires=('entry','selected')
     def run(self,ctx:RunContext):
-        selected=ctx.selected
-        if selected and RISKY.search(selected.label):
-            ctx.agent.history.append(ctx.entry)
-            return ctx.finish('Execution error',f'Runner stopped before a consequential control: {selected.label}')
+        agent=ctx.agent;selected=ctx.selected
+        if not selected:return None
+        ios_alert=agent.platform=='iOS' and agent.device.has_alert(ctx.screen)
+        if store_payment_sheet(ctx.screen.text,ios_alert,getattr(ctx,'foreground','') or ''):
+            reason=store_refusal(selected.label,ctx.screen.text,agent.config.allow_store_checkout)
+            if reason:
+                agent.history.append(ctx.entry)
+                return ctx.finish('Execution error',f'Runner stopped on the store payment sheet ({reason}): {selected.label}')
+            return None
+        reason=money_refusal(selected.label,agent.config.allow_purchase,agent.config.allow_delete_account,agent.config.allow_transfer)
+        if reason:
+            agent.history.append(ctx.entry)
+            return ctx.finish('Execution error',f'Runner stopped before a consequential control ({reason}): {selected.label}')
         return None
 
 
