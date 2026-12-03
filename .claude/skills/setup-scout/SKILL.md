@@ -13,9 +13,9 @@ can do. `docs/onboarding.md` is the human version of this flow.
 
 1. **Platform.** If the user mentioned iPhone or iOS, add `--ios`. Otherwise run
    for Android only; don't ask.
-2. **Run** `scripts/setup.sh [--ios]` from the repository root. It builds the
-   dashboard, so allow up to 10 minutes (run it in the background if your
-   shell times out sooner).
+2. **Run** `scripts/setup.sh [--ios]` from the repository root. It takes a few
+   minutes on a fresh machine (npm installs); run it in the background if your
+   shell times out sooner.
 3. **Read the summary.** Lines start with ✓ (done), ! (needs the user) or ✗
    (failed). The script stops after step 1 if prerequisites are missing.
 4. **Missing system tools (✗ in Prerequisites).** Show the hint the script
@@ -29,7 +29,7 @@ can do. `docs/onboarding.md` is the human version of this flow.
    repeat it, and tell them to put it in `.env` instead.
 6. **Devices.** Relay the script's hint for `unauthorized` or `offline` devices
    (unlock the phone, tap Allow). No device is a warning, not a failure.
-7. **Other failures** (`uv sync`, `npm ci`, driver install, dashboard build or
+7. **Other failures** (`uv sync`, `npm ci`, driver install, database
    migration): read the indented output above the ✗ line, fix the cause if it is
    in this repository or the local toolchain, and rerun. Rerun with `--doctor`
    for Appium driver problems.

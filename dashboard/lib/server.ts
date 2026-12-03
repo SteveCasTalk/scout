@@ -25,6 +25,9 @@ export function failure(error: unknown) {
     if (error instanceof ZodError)
         return Response.json({ error: error.issues.map(x => `${x.path.join('.')}: ${x.message}`).join('; ') }, { status: 400 });
     console.error('Workspace request failed', error);
+    // A missing table or column means the local database is behind the code, not a sign-in or network problem.
+    if (/no such (table|column)/i.test(`${(error as Error)?.message ?? ''} ${((error as Error)?.cause as Error)?.message ?? ''}`))
+        return Response.json({ error: 'The local database is not set up or is out of date. Restart the dashboard (npm run dev migrates on start) or run scripts/setup.sh, then try again.', code: 'DATABASE_NOT_MIGRATED' }, { status: 503 });
     return Response.json({ error: 'Could not access the workspace. Your changes have not been confirmed. Please try again.' }, { status: 503 });
 }
 export function bucket() { if (!env.BUCKET)

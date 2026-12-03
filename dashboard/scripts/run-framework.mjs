@@ -14,6 +14,17 @@ if (managedLinux && command === "build") {
   process.exit(result.status ?? 1);
 }
 
+// Bring the local database up to date before serving it: an unmigrated database makes every workspace request fail
+// with 503. Takes about 1.5 s when nothing is pending. A failure is reported but does not block the server.
+if (!managedLinux && command === "dev" && process.env.SCOUT_SKIP_MIGRATE !== "1") {
+  const migrate = spawnSync(process.execPath, [fileURLToPath(new URL("./migrate-local.mjs", import.meta.url))], {
+    stdio: "inherit",
+  });
+  if (migrate.status !== 0) {
+    console.warn("\n  Local database migration failed (see above). The dashboard will start, but workspace requests may fail.\n");
+  }
+}
+
 // Import in this process so the preview owner retains its PID and signals.
 const cli = new URL(managedLinux
   ? "../node_modules/vite/bin/vite.js"

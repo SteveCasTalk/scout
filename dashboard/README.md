@@ -28,10 +28,10 @@ Requires Node.js >=22.13.0. From this directory:
 
 ```sh
 npm ci
-npm run build
-npm run db:migrate
 npm run dev
 ```
+
+`npm run dev` migrates the local database before it starts (about 1.5 s when nothing is pending; set `SCOUT_SKIP_MIGRATE=1` to skip). `npm run build` is needed only for `npm start` and deployment. An unmigrated database makes every workspace request fail with 503 "The local database is not set up or is out of date"; restart `npm run dev` or run `npm run db:migrate`.
 
 `npm run db:migrate` applies every pending `drizzle/*.sql` file to the local database in order and records each one in a `_scout_migrations` table, so it is safe to rerun after every pull. `npm run db:migrate -- --status` lists applied and pending migrations. A database migrated by hand before this script existed has no record and the script refuses to touch it; mark what it already has once with `npm run db:migrate -- --baseline <last applied migration>` (for example `0015_eminent_prodigy`), then rerun. Migration `0002_projects_and_prompt_runs.sql` adds project labels and MCP-run deduplication; `0003_project_app_ids.sql` adds the Android package or iOS bundle ID per case; `0004_clammy_mysterio.sql` adds workspaces and groups existing records by project label; `0005_brown_callisto.sql` adds workspace lookup indexes; `0006_canvas_ticket_keys.sql` adds an optional Jira ticket key used by Canvas. The bundled local sign-in route creates a development identity; production identity is supplied by the hosting platform.
 
@@ -54,7 +54,7 @@ The API smoke check creates labeled synthetic records in the local development d
 
 For a local dashboard use `npm run dev` and open `http://localhost:5173` on the same machine as Scout. It opens directly as the bundled development user, with no sign-in. Only requests from this computer get that identity, and requests from other websites are refused. Hosted dashboards keep their own sign-in. `npm start` serves the worker build and does not install this development middleware.
 
-If the runner shows offline, start `python3 -m scout_mobile.local_server` from the repository root on that machine, then use **Test cases → Refresh**. The bridge reads that checkout's `runner-output`, not runs stored on another computer. Fresh checkouts also need `npm run db:migrate` and a workspace before importing runs. Hosted dashboards cannot reach this loopback-only bridge through the local development workflow.
+If the runner shows offline, start `python3 -m scout_mobile.local_server` from the repository root on that machine, then use **Test cases → Refresh**. The bridge reads that checkout's `runner-output`, not runs stored on another computer. Fresh checkouts also need a workspace before importing runs (`npm run dev` migrates the database). Hosted dashboards cannot reach this loopback-only bridge through the local development workflow.
 
 Dashboard readiness uses `/api/health`. MCP starts the bridge even while the dashboard is starting.
 

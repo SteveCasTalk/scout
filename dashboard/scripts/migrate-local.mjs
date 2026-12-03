@@ -9,13 +9,12 @@
 //   npm run db:migrate -- --status
 //   npm run db:migrate -- --baseline 0015_eminent_prodigy
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 const migrationsDir = path.join(projectRoot, "drizzle");
-const wranglerConfig = "dist/server/wrangler.json";
 const ledger = "_scout_migrations";
 
 function usage(message) {
@@ -35,9 +34,19 @@ for (let index = 0; index < argv.length; index += 1) {
   else usage(`unknown argument ${arg}`);
 }
 
+// Wrangler only needs the D1 binding to find the local database file, which is keyed by the database ID. Use the
+// build's config when it exists; otherwise write the same binding (vite.config.ts uses this placeholder ID), so a
+// fresh checkout can migrate before its first build and `npm run dev` can migrate on every start.
+let wranglerConfig = "dist/server/wrangler.json";
 if (!existsSync(path.join(projectRoot, wranglerConfig))) {
-  console.error(`error: ${wranglerConfig} is missing. Run \`npm run build\` first.`);
-  process.exit(1);
+  const binding = JSON.parse(readFileSync(path.join(projectRoot, ".openai/hosting.json"), "utf8")).d1;
+  wranglerConfig = ".wrangler/migrate.wrangler.json";
+  mkdirSync(path.join(projectRoot, ".wrangler"), { recursive: true });
+  writeFileSync(path.join(projectRoot, wranglerConfig), JSON.stringify({
+    name: "scout-dashboard",
+    compatibility_date: "2026-05-15",
+    d1_databases: [{ binding, database_name: "site-creator-d1", database_id: "00000000-0000-4000-8000-000000000000" }],
+  }, null, 2));
 }
 
 function wrangler(args) {

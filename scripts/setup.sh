@@ -252,13 +252,15 @@ step "5/6 Dashboard"
 if [ "$WITH_DASHBOARD" = 0 ]; then
   echo "  skipped (--no-dashboard)"
 elif npm_ci_if_needed dashboard "Dashboard"; then
+  # Local use needs no build (npm run dev serves the source); the database must be migrated.
+  # npm run dev also migrates on every start, so this only saves the first start's wait.
   if [ "$CHECK_ONLY" = 1 ]; then
-    if [ -f dashboard/dist/server/wrangler.json ]; then ok "dashboard build present"; else warn "dashboard not built"; fi
+    pending="$(cd dashboard && node scripts/migrate-local.mjs --status 2>/dev/null | grep -c '^pending' || true)"
+    if [ "${pending:-0}" = 0 ]; then ok "local database up to date"; else warn "local database has $pending pending migration(s) (applied on next npm run dev)"; fi
+  elif (cd dashboard && run npm run db:migrate); then
+    ok "local database migrated"
   else
-    if run npm --prefix dashboard run build; then ok "dashboard built"; else fail "dashboard build failed"; fi
-    if [ -f dashboard/dist/server/wrangler.json ]; then
-      if (cd dashboard && run npm run db:migrate); then ok "local database migrated"; else fail "database migration failed"; fi
-    fi
+    fail "database migration failed"
   fi
 fi
 

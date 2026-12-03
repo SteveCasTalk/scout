@@ -30,8 +30,8 @@ keys to fill. It never asks for the key values.
 scripts/setup.sh          # add --ios for iPhone testing
 ```
 
-Either way you end with the Python environment, Appium and its drivers, a
-built dashboard with a migrated database, and a `.env` file. Rerun it after
+Either way you end with the Python environment, Appium and its drivers, the
+dashboard with a migrated database, and a `.env` file. Rerun it after
 every pull; finished steps are skipped.
 
 ## What only you can do
@@ -89,6 +89,10 @@ violated checkpoint is a possible bug until a person accepts it.
 ## If something fails
 
 - Setup: rerun `scripts/setup.sh --doctor` for Appium's driver checks.
+- Dashboard says "Workspace unavailable" or returns 503: the local database is
+  behind. Restart it (`npm run dev` migrates on start) or rerun `scripts/setup.sh`.
+  Use `localhost` or `127.0.0.1` on the same computer; other addresses get no
+  local sign-in.
 - Runs: check the run's folder and the `*.log` files in `runner-output/`, then
   [Appium setup](appium-trial.md) or [iOS setup](ios-appium.md).
 - Claude Desktop or Codex instead of Claude Code: add the MCP server by hand;
