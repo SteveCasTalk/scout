@@ -1,0 +1,9 @@
+{
+  "name": "scout-driver-bench",
+  "private": true,
+  "type": "module",
+  "description": "Benchmark agent-device against Scout's Appium/UiAutomator2 driver on one Android device.",
+  "devDependencies": {
+    "agent-device": "0.21.46"
+  }
+}

@@ -627,7 +627,55 @@ The `control_state` checkpoint method checks one control by exact label in `expe
 Every result has a `reason_code`: `verified`, `assertion_violated`, `runner_error`,
 `execution_blocked`, `selector_missing`, `prerequisite_missing`, `account_not_configured`,
 `account_unverifiable`, `account_mismatch`, `path_not_reached`, `model_unsure`,
-`not_observable`, `evidence_incomplete` or `cleanup_failed`. Non-passing runs repeat it in `notes`.
+`not_observable`, `evidence_incomplete`, `cleanup_failed`, `no_saved_path` or `model_finish`.
+Non-passing runs repeat it in `notes`.
+
+### Replaying a saved path: stop reasons, healing and strict runs
+
+A run of a case with `execution` records how its saved path replayed in `result.replay`
+(also returned by `run_mobile_test` and `get_run_result`): `mode` is `replayed`, `stopped` or
+`handed_off`, with `replayed` of `total` actions. A stop names its action (`action_id`,
+`stopped_at`) and its `stop_reason`:
+
+| `stop_reason` | What happened |
+|---|---|
+| `target_not_found` | No control matched the selector, after any `appear_ms` wait. |
+| `target_ambiguous` | More than one control matched; nothing was tapped. |
+| `end_mismatch` | The action ran, but its `wait_text` did not show, or it was already showing before the action and nothing changed after it. |
+| `action_uncertain` | The action failed after it was sent, so it may have reached the app. |
+| `wrong_context` | The app in front is not the one the action expects. |
+| `guarded` | A safety guard refused the action (purchase, consent, credentials, external app). |
+| `prerequisite_missing` | A `REQUIRE` step was not met (setup, not an app result). |
+| `stopped`, `device_error` | The run was stopped or ran out of time, or the device failed. |
+
+The run's `replay` setting (`run_test_case`, `run_test_suite`, `run_mobile_test`; CLI
+`--strict-replay`) decides what a stop does:
+
+- `heal` (default): a stop on `target_not_found`, `target_ambiguous`, `end_mismatch` or
+  `action_uncertain` hands the case goal to the decision agent, which continues **from the
+  current screen**. Its prompt lists the actions replay already performed and says not to redo
+  them; after `end_mismatch` or `action_uncertain` it is told to check whether the last action
+  took effect first. Checkpoints still decide the result, so end every case with required
+  checkpoints: the agent heals toward the goal, and a checkpoint catches a goal reached the
+  wrong way. Hand-off needs a case goal and a decision-model key (`TYPESAFE_API_KEY`, or
+  `TEXT_MODEL_API_KEY` with `SCOUT_DECISION_AGENT=llm`), and never happens for guards, missing
+  prerequisites, device faults, purchase entries or an active external flow.
+- `strict`: the decision agent is never called. A stopped replay ends the run as before, a case
+  without a saved path is Blocked (`no_saved_path`), and a path with `finish="model"` is
+  Blocked (`model_finish`). Use it for a release gate that must give the same result on every
+  run. `classification` checkpoints still ask the model to judge the screen; use text or
+  `control_state` checkpoints when the gate must not call any model.
+
+A healed run that passes returns `result.replay.healed_path` and writes `healed-path.json`:
+the actions that replayed, then the agent's steps as typed actions (`healed_1`, ...), with
+`review` notes and `unsupported` steps. It is a draft. The saved case never changes on its own:
+check the new actions against the run's screens, then save the execution with
+`update_test_case`. Until then, each run heals again and calls the model.
+
+`{unique}` in a saved path's strings (`TYPE_TEXT` text, selectors, `wait_text`, `REQUIRE` text)
+or in a checkpoint's `expected` becomes one value per run (`result.replay.unique_value`), so
+data a run creates, such as a note title, never collides with an earlier run's. Evidence keeps
+the saved definition with `{unique}` in it.
 
 `finish="verify"` runs the typed sequence and evaluates its evidence;
 `finish="model"` resumes existing model navigation after the typed sequence.

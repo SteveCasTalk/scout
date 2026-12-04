@@ -15,7 +15,11 @@ from .temporal import TemporalState
 class ExecutionBlocked(DeviceError):pass
 class ObservationIncomplete(DeviceError):pass
 class PathNotReached(ObservationIncomplete):code='path_not_reached'
-class SelectorMissing(ExecutionBlocked):code='selector_missing'
+class EndMismatch(PathNotReached):
+    """Every recorded action ran, but replay cannot show it produced the recorded result."""
+class SelectorMissing(ExecutionBlocked):
+    code='selector_missing';stop_reason='target_not_found'
+class SelectorAmbiguous(SelectorMissing):stop_reason='target_ambiguous'
 class PrerequisiteMissing(ExecutionBlocked):code='prerequisite_missing'
 class AccountMismatch(ExecutionBlocked):code='account_mismatch'
 
@@ -60,14 +64,16 @@ def locate(screen, selector, tap=False, gesture=False):
         for child in node:visit(child,visible,node if actionable and visible else clickable_parent)
     visit(root)
     unique={(m.bounds,m.resource_id):m for m in matches}
-    if len(unique)!=1:raise SelectorMissing('Selector is missing, disabled, or ambiguous; no action dispatched.')
+    if len(unique)>1:raise SelectorAmbiguous(f'Selector matches {len(unique)} controls; no action dispatched.')
+    if not unique:raise SelectorMissing('Selector is missing or disabled; no action dispatched.')
     return next(iter(unique.values()))
 
 
 def locate_observed(screen,selector,tap=False):
     """iOS: match the parsed controls (identifier as resource ID, label as text); exactly one, or nothing is sent."""
     matches={(e.bounds,e.resource_id):e for e in screen.elements if selector_matches(e,selector) and (not tap or 'TAP' in e.operations)}
-    if len(matches)!=1:raise SelectorMissing('Selector is missing, disabled, or ambiguous; no action dispatched.')
+    if len(matches)>1:raise SelectorAmbiguous(f'Selector matches {len(matches)} controls; no action dispatched.')
+    if not matches:raise SelectorMissing('Selector is missing or disabled; no action dispatched.')
     return next(iter(matches.values()))
 
 
@@ -163,6 +169,24 @@ EVIDENCE_LEVELS={'standard','minimal'}
 
 def ms_since(started:float)->int:return round((time.perf_counter()-started)*1000)
 
+# Stop reasons the decision agent may recover from. Guards, missing prerequisites and device faults never hand off.
+HEALABLE={'target_not_found','target_ambiguous','end_mismatch','action_uncertain'}
+
+
+def stop_reason(exc,dispatching=False):
+    """Why replay stopped, named as e2e names its replay stop reasons."""
+    if isinstance(exc,SelectorMissing):return exc.stop_reason
+    if isinstance(exc,(PrerequisiteMissing,AccountMismatch)):return 'prerequisite_missing'
+    if isinstance(exc,EndMismatch):return 'end_mismatch'
+    if isinstance(exc,PathNotReached):return 'end_mismatch'
+    if isinstance(exc,ExecutionBlocked):
+        return 'wrong_context' if 'does not match fresh foreground' in str(exc) else 'guarded'
+    if isinstance(exc,ObservationIncomplete) and ('Stopped' in str(exc) or 'time budget' in str(exc)):return 'stopped'
+    if dispatching and isinstance(exc,DeviceError):return 'action_uncertain'
+    if isinstance(exc,ObservationIncomplete):return 'action_uncertain'
+    return 'device_error'
+
+
 class Protocol:
     def __init__(self,agent):
         if (agent.output/'execution-evidence.json').exists():raise ExecutionBlocked('This output directory already contains execution evidence. Use a new run directory; consumed actions cannot be retried.')
@@ -170,6 +194,9 @@ class Protocol:
         self.events=[];self.consumed=set();self.truncated=False;self.last_wait_screen=None;self.last_wait_package=None
         # (screen, foreground, read_at): the settled read after the last action, for the next action to ground on.
         self.ready=None
+        # How the saved path replayed: every action, or how far it got and why it stopped (see stop_reason).
+        self.replay={'mode':'not_started','replayed':0,'total':len(self.spec['actions'])}
+        self.dispatching=False
         self.reads=0;self.read_ms=0
     @property
     def paced(self)->bool:
@@ -181,7 +208,7 @@ class Protocol:
     def save(self):
         path=self.a.output/'execution-evidence.json'
         temporary=path.with_suffix('.tmp')
-        temporary.write_text(json.dumps({'schema_version':2,'contract_fingerprint':__import__('scout_mobile.execution_contract',fromlist=['fingerprint']).fingerprint(self.spec),'consumed_purchase_entries':sorted(self.consumed),'events':self.events,'samples':self.samples,'assertions':self.results,'truncated':self.truncated},indent=2)+'\n')
+        temporary.write_text(json.dumps({'schema_version':2,'contract_fingerprint':__import__('scout_mobile.execution_contract',fromlist=['fingerprint']).fingerprint(getattr(self.a,'execution_template',None) or self.spec),'replay':self.replay,'consumed_purchase_entries':sorted(self.consumed),'events':self.events,'samples':self.samples,'assertions':self.results,'truncated':self.truncated},indent=2)+'\n')
         temporary.replace(path)
     def check_budget(self):
         if self.a.config.should_stop and self.a.config.should_stop():raise ObservationIncomplete('Stopped during deterministic observation.')
@@ -332,6 +359,9 @@ class Protocol:
         timings['pre_dispatch_ms']=ms_since(step_started)
         self.event('action_start',action_id=action['id'])
         record['dispatch_start_ms']=a.elapsed_ms()
+        # From here an error may come after the app received the action, so replay cannot tell whether it took effect.
+        self.dispatching=True
+        expected_before=bool(action['wait_text']) and action['wait_text'].casefold() in screen.text.casefold()
         if op in {'TAP','PURCHASE_ENTRY'}:a.device.tap(element,screen)
         elif op=='LONG_PRESS':
             a.device.long_press(element,screen,action['hold_ms']);record['hold_ms']=action['hold_ms']
@@ -378,6 +408,7 @@ class Protocol:
             if not hasattr(a.device,'tap_burst'):raise ExecutionBlocked('Adapter cannot dispatch a native bounded tap burst.')
             record['burst']=a.device.tap_burst(element,action['count'],action['interval_ms'])
         trigger=time.monotonic()
+        self.dispatching=False
         record['dispatch_end_ms']=round((trigger-a.started)*1000);self.event('action_end',action_id=action['id'])
         triggered=[r for r in self.spec['temporal_assertions'] if r['after_action']==action['id']]
         if triggered:self.temporals(triggered,trigger)
@@ -404,6 +435,11 @@ class Protocol:
         minimal=a.evidence_level=='minimal' and self.paced
         if not minimal:self.capture(screen,index,record,timings)
         else:record['screenshot']=None
+        if expected_before and not record['page_changed']:
+            # The expected text was already showing and nothing changed: the wait proves nothing about this action.
+            record['wait_failed']={'expected_text':a.redact(action['wait_text']),'already_visible':True}
+            if a.config.on_progress:a.config.on_progress(a.history)
+            raise EndMismatch('The expected screen was already showing before this action, and nothing changed after it.')
         started=time.perf_counter()
         decided={k for k,v in a.checkpoint_verdicts.items() if v['verdict'] in {'satisfied','violated'}}
         a.assess_checkpoints(screen,index)
@@ -446,13 +482,38 @@ class Protocol:
             self.results.extend(s.result() for s in states);self.save()
 
     def run(self):
-        screen=None
-        for action in self.spec['actions']:screen=self.run_action(action)
+        """Replay the saved path. When it stops on a recoverable reason and the run may heal, hand the rest of the goal
+        to the decision agent (self.replay['mode']=='handed_off') instead of ending the run."""
+        screen=None;actions=self.spec['actions']
+        self.replay.update(mode='replaying')
+        for position,action in enumerate(actions):
+            try:
+                screen=self.run_action(action)
+            except Exception as exc:
+                return self.stopped(exc,position,action)
+            self.replay['replayed']=position+1
         self.ready=None
         # A failed capture is an execution error, as it was when every capture was synchronous.
         self.a.flush_screenshots()
         if self.a.boundary.active and self.a.boundary.active['require_return']:raise ObservationIncomplete('Approved external flow has not returned to its expected target screen.')
+        self.replay.update(mode='replayed')
+        self.event('replay_finished',replayed=self.replay['replayed'],total=self.replay['total'])
         return screen or self.observe()[0]
+
+    def stopped(self,exc,position,action):
+        reason=stop_reason(exc,self.dispatching)
+        self.dispatching=False
+        self.replay.update(mode='stopped',stop_reason=reason,action_id=action['id'],operation=action['operation'],
+                           stopped_at=position+1,detail=self.a.redact(str(exc)),replayed=position)
+        self.event('replay_stopped',action_id=action['id'],stop_reason=reason,replayed=self.replay['replayed'],total=self.replay['total'])
+        # The settled read belongs to the stopped action; the agent reads the screen afresh.
+        self.ready=None
+        if reason in HEALABLE and self.a.may_hand_off():
+            self.a.flush_screenshots(raise_errors=False)
+            self.replay.update(mode='handed_off',handoff_index=len(self.a.history))
+            self.event('replay_handed_off',action_id=action['id'],stop_reason=reason)
+            return self.observe()[0]
+        raise exc
     def outcome(self):
         expected=[r for r in self.spec['temporal_assertions'] if r['required']]
         identities={r['id'] for r in expected}

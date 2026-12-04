@@ -137,9 +137,19 @@ class DeterministicExecution(Node):
     requires=('screen',)
     def run(self,ctx:RunContext):
         agent=ctx.agent
+        if agent.config.replay=='strict':
+            # A release gate gives the same result on every run: no decision-agent steps at all.
+            if not agent.execution:
+                agent.stop_code='no_saved_path'
+                return ctx.finish('Blocked','Strict replay: this case has no saved typed path, so the decision agent would choose its actions. Explore it and save a typed path first.')
+            if agent.execution['finish']!='verify':
+                agent.stop_code='model_finish'
+                return ctx.finish('Blocked','Strict replay: this saved path ends with the decision agent (finish: model). Save it with finish: verify to run it strictly.')
         if not agent.execution:return None
         agent.boundary.check(agent.device.foreground(),ctx.screen)
         ctx.screen=screen=agent.protocol.run()
+        # A replay that stopped and handed off continues in the step loop, toward the case goal from this screen.
+        if agent.protocol.replay['mode']=='handed_off':return None
         if agent.execution['finish']!='verify':return None
         from ...media_verification import verify_metadata
         media=verify_metadata(agent.output,agent.execution['media_assertions'])
@@ -161,6 +171,7 @@ class VerificationOnly(Node):
     requires=('screen',)
     def run(self,ctx:RunContext):
         agent=ctx.agent;case=agent.config.test_case;screen=ctx.screen
+        if agent.protocol and agent.protocol.replay['mode']=='handed_off':return None
         goal_text=str(case.get('goal','')).strip()
         assertion=agent.config.expected_text.strip()
         if str(case.get('steps','')).strip() or not re.match(r'^(verify|confirm|check|observe)\b',goal_text,re.I):return None
@@ -171,6 +182,34 @@ class VerificationOnly(Node):
         return ctx.finish('Inconclusive','This verification case has no exact visible-text assertion.')
 
 
+STOP_WARNINGS={
+    'end_mismatch':'The last replayed action ran, but its expected result did not show. Check whether it took effect before you act.',
+    'action_uncertain':'The last replayed action failed and may have reached the app. Check the current state before trying anything like it again.',
+}
+
+
+def handoff_notice(agent)->str:
+    """Tell the decision agent what replay already did, so it continues instead of repeating a submit or a purchase."""
+    replay=agent.protocol.replay
+    done=[entry for entry in agent.history[:replay['handoff_index']] if entry.get('action_id') and entry.get('operation')!='REQUIRE' and not entry.get('skipped')]
+    lines=['Saved path replay already performed these recorded actions:']
+    lines+=[f"{n}. {entry['operation']} {entry['label']!r}" if entry.get('label') else f"{n}. {entry['operation']}" for n,entry in enumerate(done,1)] or ['(none)']
+    lines.append(f"Replay stopped ({replay['stop_reason']}) at action {replay['stopped_at']} of {replay['total']}: {replay['operation']}.")
+    if replay['stop_reason'] in STOP_WARNINGS:lines.append(STOP_WARNINGS[replay['stop_reason']])
+    # The rest of the saved path is what is left to do: the agent replaces it, so it knows where to stop.
+    remaining=agent.execution['actions'][replay['stopped_at']-1:]
+    if remaining:
+        lines.append('The saved path still had these actions, which you now carry out on the current controls (labels may have changed):')
+        for action in remaining:
+            target=next((v for v in (action.get('selector') or {}).values() if v),'')
+            line=f"- {action['operation']}"+(f" {target!r}" if target else '')
+            if action.get('wait_text'):line+=f", after which {action['wait_text']!r} shows"
+            lines.append(line)
+        lines.append('Declare DONE as soon as the last of them has its result on screen. Do not act beyond them.')
+    lines.append('Continue the goal from the CURRENT screen. Do NOT redo the actions above.')
+    return '\n'.join(lines)
+
+
 class ComposeGoal(Node):
     name='compose_goal';stage='setup';role='decision';locked=True
     summary='Build the redacted goal prompt and the first step number for the step loop.'
@@ -178,4 +217,5 @@ class ComposeGoal(Node):
     def run(self,ctx:RunContext):
         agent=ctx.agent;case=agent.config.test_case
         ctx.goal=agent.redact(f"{case.get('goal','')}\nSteps:\n{case.get('steps','')}\nExpected:\n{case.get('expected','')}")
+        if agent.protocol and agent.protocol.replay['mode']=='handed_off':ctx.goal+='\n'+agent.redact(handoff_notice(agent))
         ctx.first_step=max((entry['step'] for entry in agent.history),default=0)+1 if agent.execution else 1

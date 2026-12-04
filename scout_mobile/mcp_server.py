@@ -138,6 +138,7 @@ def _mcp_agent_response(
         "checkpoint_results": result.get("checkpoint_results", []),
         "starting_condition_results": result.get("starting_condition_results", []),
         "sandbox": result.get("sandbox"),
+        "replay": result.get("replay"),
         "run_directory": str(agent.output),
         "result_file": str(agent.output / "result.json"),
         "trace_file": str(agent.output / "trace.json"),
@@ -231,8 +232,11 @@ def run_mobile_test(
     account_username: str = "",
     test_email: str = "",
     test_password: str = "",
+    replay: Literal["heal", "strict"] = "heal",
 ) -> dict[str, Any]:
     """Run an exported Android or iOS test with Jev and verify expected visible text. If ordinary text is needed, call `enter_text` with the returned run_id and a user-authorized value.
+
+    replay works as in run_test_case: 'heal' (default) lets Jev continue a stopped saved path, 'strict' never calls Jev.
 
     Credentials come from the local .env file unless the user gives an account in the prompt: then pass it as
     test_email and test_password. It is used only for this run, typed only by the local runner, kept out of model
@@ -279,6 +283,7 @@ def run_mobile_test(
             test_email=test_email,
             test_password=test_password,
             mcp_host_text=True,
+            replay=replay,
         )
     )
     result = _drive_mcp_agent(agent)
@@ -1201,6 +1206,7 @@ def run_test_case(workspace_id: str, case_id: str, serial: str,
                    start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
                    allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None, account_username: str = '',
+                    replay: Literal['heal','strict'] = 'heal',
                     test_email: str = '', test_password: str = '',
                     evidence_level: Literal['standard','minimal'] | None = None) -> dict[str, Any]:
     """Start a saved case asynchronously on an explicitly selected device.
@@ -1222,6 +1228,11 @@ def run_test_case(workspace_id: str, case_id: str, serial: str,
     evidence_level 'minimal' (Android fixed-step cases) saves step screenshots only where
     a checkpoint is decided, a wait fails, and at the end; 'standard' saves every step.
     Omitted, SCOUT_EVIDENCE_LEVEL decides (default standard).
+    replay (cases with a saved typed path): 'heal' (default) hands a replay that stops on a
+    missing or ambiguous control, an unconfirmed result or an uncertain action to the decision
+    agent, which continues the goal from the current screen; a healed run that passes returns a
+    healed_path draft in its result to review and save. 'strict' never calls the decision agent:
+    a missing path, a model finish or a stopped replay ends the run (release gate).
     """
     client=_library_dashboard()
     case=client.library(action='case',workspace=workspace_id,case_id=case_id)['case']
@@ -1230,7 +1241,7 @@ def run_test_case(workspace_id: str, case_id: str, serial: str,
     return _start_library_session({'workspace_id':workspace_id,'dashboard_url':client.url,
                                                'cases':[{'id':case['id'],'revision':case['revision']}],
                                                'serial':serial,'conditions_confirmed':conditions_confirmed,
-                                               'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'authorizations':authorizations or {},'account_username':account_username,
+                                               'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'replay':replay,'authorizations':authorizations or {},'account_username':account_username,
                                                'evidence_level':evidence_level or '',**_prompt_account(test_email,test_password)},request_id)
 
 
@@ -1272,6 +1283,7 @@ def run_test_suite(workspace_id: str, project: str, suite: str,
                     start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
                     allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None, account_username: str = '',
+                    replay: Literal['heal','strict'] = 'heal',
                     test_email: str = '', test_password: str = '',
                     evidence_level: Literal['standard','minimal'] | None = None) -> dict[str, Any]:
     """Start a sequential regression of up to 100 saved cases from one suite.
@@ -1287,13 +1299,14 @@ def run_test_suite(workspace_id: str, project: str, suite: str,
     is required for an intentional new regression. test_email/test_password work as
     in run_test_case: one account from the prompt for every case in this run.
     evidence_level works as in run_test_case. Android cases in one suite share one Appium session.
+    replay works as in run_test_case, for every case; use 'strict' for a release gate.
     """
     client=_library_dashboard()
     chosen=_suite_cases(client,workspace_id,project,suite,platform,case_ids)
     return _start_library_session({'workspace_id':workspace_id,'dashboard_url':client.url,
                                                'cases':[{'id':c['id'],'revision':c['revision']} for c in chosen],
                                                'serial':serial,'conditions_confirmed':conditions_confirmed,
-                                               'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'authorizations':authorizations or {},'account_username':account_username,
+                                               'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'replay':replay,'authorizations':authorizations or {},'account_username':account_username,
                                                'evidence_level':evidence_level or '',**_prompt_account(test_email,test_password)},request_id)
 
 
@@ -1305,6 +1318,7 @@ def run_test_suite_on_both_platforms(workspace_id: str, project: str, suite: str
                     start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
                     allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None, account_username: str = '',
+                    replay: Literal['heal','strict'] = 'heal',
                     test_email: str = '', test_password: str = '',
                     evidence_level: Literal['standard','minimal'] | None = None) -> dict[str, Any]:
     """Run one suite's Android cases and its iOS cases at the same time, one device each.
@@ -1322,7 +1336,7 @@ def run_test_suite_on_both_platforms(workspace_id: str, project: str, suite: str
     using each child run's dashboard_run_id. Optional UUID request_id makes
     identical start retries idempotent; the platform sessions derive their own IDs
     from it. test_email/test_password: one account from the prompt for both runs.
-    evidence_level works as in run_test_case and applies to both platforms.
+    evidence_level and replay work as in run_test_case and apply to both platforms.
     """
     if android_serial == ios_serial:raise ValueError('Select two different devices, one Android and one iOS.')
     client=_library_dashboard()
@@ -1340,7 +1354,7 @@ def run_test_suite_on_both_platforms(workspace_id: str, project: str, suite: str
             started[platform]=_start_library_session({'workspace_id':workspace_id,'dashboard_url':client.url,
                 'cases':[{'id':c['id'],'revision':c['revision']} for c in chosen[platform]],
                 'serial':serials[platform],'conditions_confirmed':conditions_confirmed,
-                'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,
+                'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'replay':replay,
                 'authorizations':{k:v for k,v in grants.items() if k in ids},'account_username':account_username,
                 'evidence_level':evidence_level or '',**_prompt_account(test_email,test_password)},str(uuid.uuid5(base,platform)))
         except ValueError as exc:
