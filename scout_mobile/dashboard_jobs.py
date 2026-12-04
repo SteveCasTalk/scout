@@ -48,7 +48,8 @@ def respond(job_id: str, text: str | None, stop: bool = False) -> None:
         job['_wake'].set()
 
 
-def start(payload: dict, run_lock: threading.Lock) -> str:
+def start(payload: dict, run_lock) -> str:
+    """run_lock is a lock, or a function from platform to that platform's lock."""
     case = payload.get('case')
     if not isinstance(case, dict) or any(key not in case for key in ('id', 'revision', 'goal', 'steps', 'expected')):
         raise ValueError('A complete saved test case is required.')
@@ -89,8 +90,10 @@ def start(payload: dict, run_lock: threading.Lock) -> str:
     mode = payload.get('start_mode', 'current')
     if mode not in {'current', 'relaunch'}:
         raise ValueError('Choose current state or relaunch.')
+    if callable(run_lock):
+        run_lock = run_lock(case['platform'])
     if not run_lock.acquire(blocking=False):
-        raise ValueError('Another dashboard run is active. Wait for it to finish.')
+        raise ValueError(f"Another {case['platform']} run is active. Wait for it to finish.")
     job_id = datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     output = ROOT / 'runner-output' / job_id
     if payload.get('retain_saved_case') is True:

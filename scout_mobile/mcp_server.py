@@ -1230,28 +1230,9 @@ def run_test_case(workspace_id: str, case_id: str, serial: str,
                                                **_prompt_account(test_email,test_password)},request_id)
 
 
-@mcp.tool()
-def run_test_suite(workspace_id: str, project: str, suite: str,
-                    platform: Literal['Android','iOS'], serial: str,
-                    conditions_confirmed: bool = False, case_ids: list[str] | None = None,
-                    start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
-                    allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
-                    authorizations: dict[str, Any] | None = None, account_username: str = '',
-                    test_email: str = '', test_password: str = '') -> dict[str, Any]:
-    """Start a sequential regression of up to 100 saved cases from one suite.
-    Read definitions and confirm prerequisites, including that later cases can
-    follow earlier ones. Optional case_ids selects a subset in that exact order;
-    otherwise all suite cases run in title/ID order. Explicitly select a connected
-    device; never choose among multiple devices without user direction. Pins all
-    revisions/fixtures before execution. Stops at the first non-passing case,
-    runner error, requested stop, or result-sync failure; reports skipped cases.
-    Poll get_run_progress(session_id). Consent defaults false and needs explicit
-    human authorization. Recording must be stopped before sandbox case execution.
-    Optional UUID request_id deduplicates identical start retries; a fresh UUID
-    is required for an intentional new regression. test_email/test_password work as
-    in run_test_case: one account from the prompt for every case in this run.
-    """
-    client=_library_dashboard()
+def _suite_cases(client, workspace_id: str, project: str, suite: str, platform: str,
+                 case_ids: list[str] | None) -> list[dict[str, Any]]:
+    """The suite's cases for one platform, in run order: case_ids' order, else title/ID order."""
     if case_ids is not None and (not 1<=len(case_ids)<=100 or len(set(case_ids))!=len(case_ids)):
         raise ValueError('Select 1–100 unique case IDs in execution order.')
     available=[]
@@ -1276,12 +1257,93 @@ def run_test_suite(workspace_id: str, project: str, suite: str,
         if any(c['project']!=project or c['suite']!=suite or c['platform']!=platform for c in chosen):
             raise ValueError('Selected cases must belong to this suite and platform.')
     else:chosen=sorted(available,key=lambda c:(c['title'],c['id']))
-    if not chosen:raise ValueError('No saved cases match this suite.')
+    if not chosen:raise ValueError(f'No saved {platform} cases match this suite.')
+    return chosen
+
+
+@mcp.tool()
+def run_test_suite(workspace_id: str, project: str, suite: str,
+                    platform: Literal['Android','iOS'], serial: str,
+                    conditions_confirmed: bool = False, case_ids: list[str] | None = None,
+                    start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
+                    allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
+                    authorizations: dict[str, Any] | None = None, account_username: str = '',
+                    test_email: str = '', test_password: str = '') -> dict[str, Any]:
+    """Start a sequential regression of up to 100 saved cases from one suite.
+    Read definitions and confirm prerequisites, including that later cases can
+    follow earlier ones. Optional case_ids selects a subset in that exact order;
+    otherwise all suite cases run in title/ID order. Explicitly select a connected
+    device; never choose among multiple devices without user direction. Pins all
+    revisions/fixtures before execution. Stops at the first non-passing case,
+    runner error, requested stop, or result-sync failure; reports skipped cases.
+    Poll get_run_progress(session_id). Consent defaults false and needs explicit
+    human authorization. Recording must be stopped before sandbox case execution.
+    Optional UUID request_id deduplicates identical start retries; a fresh UUID
+    is required for an intentional new regression. test_email/test_password work as
+    in run_test_case: one account from the prompt for every case in this run.
+    """
+    client=_library_dashboard()
+    chosen=_suite_cases(client,workspace_id,project,suite,platform,case_ids)
     return _start_library_session({'workspace_id':workspace_id,'dashboard_url':client.url,
                                                'cases':[{'id':c['id'],'revision':c['revision']} for c in chosen],
                                                'serial':serial,'conditions_confirmed':conditions_confirmed,
                                                'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'authorizations':authorizations or {},'account_username':account_username,
                                                **_prompt_account(test_email,test_password)},request_id)
+
+
+@mcp.tool()
+def run_test_suite_on_both_platforms(workspace_id: str, project: str, suite: str,
+                    android_serial: str, ios_serial: str,
+                    conditions_confirmed: bool = False,
+                    android_case_ids: list[str] | None = None, ios_case_ids: list[str] | None = None,
+                    start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
+                    allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
+                    authorizations: dict[str, Any] | None = None, account_username: str = '',
+                    test_email: str = '', test_password: str = '') -> dict[str, Any]:
+    """Run one suite's Android cases and its iOS cases at the same time, one device each.
+    Starts two run_test_suite sessions side by side: the suite's Android cases on
+    android_serial and its iOS cases on ios_serial. Each platform runs its cases in
+    order and stops at its own first non-passing case; one platform failing does not
+    stop the other. Select both devices explicitly. android_case_ids / ios_case_ids
+    pick a subset in order, as case_ids does in run_test_suite. authorizations is one
+    per-case-ID mapping covering both platforms. Two runs on the same platform still
+    queue: only one Android and one iOS run at a time. The bridge runs one network-
+    fixture (sandbox) run at a time, so the second sandbox case is Blocked.
+    If the iOS start fails, the Android session is stopped and the error is raised.
+    Returns android and ios, each with its own session_id: poll get_run_progress
+    for each until terminal. Then compare linked cases with compare_platform_runs,
+    using each child run's dashboard_run_id. Optional UUID request_id makes
+    identical start retries idempotent; the platform sessions derive their own IDs
+    from it. test_email/test_password: one account from the prompt for both runs.
+    """
+    if android_serial == ios_serial:raise ValueError('Select two different devices, one Android and one iOS.')
+    client=_library_dashboard()
+    chosen={'Android':_suite_cases(client,workspace_id,project,suite,'Android',android_case_ids),
+            'iOS':_suite_cases(client,workspace_id,project,suite,'iOS',ios_case_ids)}
+    grants=authorizations or {}
+    if not isinstance(grants,dict):raise ValueError('Authorizations must be a per-case-ID mapping.')
+    if set(grants)-{c['id'] for cases in chosen.values() for c in cases}:raise ValueError('Authorizations refer to an unselected case.')
+    base=uuid.UUID(request_id) if request_id else uuid.uuid4()
+    serials={'Android':android_serial,'iOS':ios_serial}
+    started={}
+    for platform in ('Android','iOS'):
+        ids={c['id'] for c in chosen[platform]}
+        try:
+            started[platform]=_start_library_session({'workspace_id':workspace_id,'dashboard_url':client.url,
+                'cases':[{'id':c['id'],'revision':c['revision']} for c in chosen[platform]],
+                'serial':serials[platform],'conditions_confirmed':conditions_confirmed,
+                'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,
+                'authorizations':{k:v for k,v in grants.items() if k in ids},'account_username':account_username,
+                **_prompt_account(test_email,test_password)},str(uuid.uuid5(base,platform)))
+        except ValueError as exc:
+            if 'Android' in started:
+                try:stop_run(started['Android']['session_id']);note=' The Android session was asked to stop; check get_run_progress until it is terminal.'
+                except ValueError as stop_exc:note=f" Stopping the Android session {started['Android']['session_id']} also failed: {stop_exc}"
+            else:note=''
+            raise ValueError(f'{platform} did not start: {exc}{note}') from None
+    return {'mode':'both_platforms','request_id':str(base),
+            'android':started['Android'],'ios':started['iOS'],
+            'next':'Poll get_run_progress for each session_id until both are terminal, then compare linked cases with compare_platform_runs.'}
 
 
 @mcp.tool()

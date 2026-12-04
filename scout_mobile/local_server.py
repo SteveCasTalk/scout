@@ -26,7 +26,19 @@ HOST = "127.0.0.1"
 PORT = int(getenv("SCOUT_LOCAL_RUNNER_PORT", "8765"))
 ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
 MAX_BODY = 1_000_000
-RUN_LOCK = threading.Lock()
+# One run per platform: an Android run and an iOS run go side by side (separate devices, Appium
+# drivers and ports); two runs on the same platform still queue, as their driver ports would collide.
+RUN_LOCKS = {"Android": threading.Lock(), "iOS": threading.Lock()}
+
+
+def run_lock(platform: object) -> threading.Lock:
+    if platform not in RUN_LOCKS:
+        raise ValueError("Select Android or iOS.")
+    return RUN_LOCKS[platform]
+
+
+def run_locks_held() -> dict[str, bool]:
+    return {name: lock.locked() for name, lock in RUN_LOCKS.items()}
 CASE_FIELDS = ("id", "revision", "goal", "steps", "expected")
 
 
@@ -76,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/health":
             # `root` lets clients detect a bridge started from another Scout checkout (different sandbox CA and outputs).
-            self._json(200, {"status": "ready", "capabilities": capabilities("Android",getenv("SCOUT_ANDROID_DRIVER") or "appium"), "run_lock_held": RUN_LOCK.locked(), "root": str(ROOT)})
+            self._json(200, {"status": "ready", "capabilities": capabilities("Android",getenv("SCOUT_ANDROID_DRIVER") or "appium"), "run_lock_held": any(run_locks_held().values()), "run_locks_held": run_locks_held(), "root": str(ROOT)})
             return
         session_match = re.fullmatch(r'/library-sessions/([A-Za-z0-9_-]{1,80})',parsed.path)
         if session_match:
@@ -175,7 +187,7 @@ class Handler(BaseHTTPRequestHandler):
                 packet=json.loads(self.rfile.read(int(length)))
                 if not isinstance(packet,dict):raise ValueError('Expected a JSON object.')
                 from .library_sessions import SESSIONS
-                value=SESSIONS.start(packet,RUN_LOCK) if not session_match else SESSIONS.respond(session_match.group(1),packet.get('text'),session_match.group(2)=='stop')
+                value=SESSIONS.start(packet,run_lock) if not session_match else SESSIONS.respond(session_match.group(1),packet.get('text'),session_match.group(2)=='stop')
                 self._json(202,value)
             except (ValueError,OSError,KeyError,TypeError) as exc:
                 self._json(400,{'error':str(exc)[:300]})
@@ -235,7 +247,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload, dict):
                     raise ValueError("Expected a JSON object.")
                 if path == "/jobs":
-                    job_id = dashboard_jobs.start(payload, RUN_LOCK)
+                    job_id = dashboard_jobs.start(payload, run_lock)
                     self._json(202, {"run_id": job_id})
                 else:
                     dashboard_jobs.respond(path.split('/')[2], payload.get('text'), path.endswith('/stop'))
@@ -248,10 +260,8 @@ class Handler(BaseHTTPRequestHandler):
         if path != "/run":
             self._json(404, {"error": "Not found."})
             return
-        if not RUN_LOCK.acquire(blocking=False):
-            self._json(409, {"error": "Another Scout run is already active on this device runner."})
-            return
         agent = None
+        held = None
         try:
             raw_length = self.headers.get("Content-Length", "")
             if not raw_length.isdigit() or int(raw_length) > MAX_BODY:
@@ -269,6 +279,14 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(case, dict) or any(key not in case for key in CASE_FIELDS):
                 self._json(400, {"error": "Test case is missing id, revision, goal, steps, or expected."})
                 return
+            platform = case.get("platform", "Android")
+            if platform not in RUN_LOCKS:
+                self._json(400, {"error": "Select Android or iOS."})
+                return
+            if not RUN_LOCKS[platform].acquire(blocking=False):
+                self._json(409, {"error": f"Another Scout {platform} run is already active on this device runner."})
+                return
+            held = RUN_LOCKS[platform]
             package = str(payload.get("package") or case.get("app_id") or default_package(case.get("platform", "Android"), case.get("project", "General")))
             if not re.fullmatch(r"[A-Za-z0-9_.]{3,240}", package):
                 self._json(400, {"error": "Invalid app package or bundle ID."})
@@ -315,7 +333,8 @@ class Handler(BaseHTTPRequestHandler):
                 if agent:
                     try:agent.device.close()
                     finally:agent.lease.release()
-            finally:RUN_LOCK.release()
+            finally:
+                if held:held.release()
 
 
 def main() -> None:
