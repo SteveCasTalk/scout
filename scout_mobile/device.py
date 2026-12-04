@@ -237,6 +237,7 @@ class AndroidDevice:
         self.last_observation_timings:dict[str,int]={}
         self.last_wait_timings:dict[str,int]={}
         self.last_content_wait_timings:dict[str,int]={}
+        self.last_screenshot_timings:dict[str,object]={}
         self.last_size_lookup_ms=0
 
     @staticmethod
@@ -471,10 +472,12 @@ class AndroidDevice:
         return Screen(raw,elements,' · '.join(texts)[:8000],digest,width,height)
 
     def screenshot(self,path:Path) -> None:
+        started=time.perf_counter()
         data=self.command('exec-out','screencap','-p',timeout=15).stdout
         if not data.startswith(b'\x89PNG'):
             raise DeviceError('Screenshot was not a PNG.')
         path.write_bytes(data)
+        self.last_screenshot_timings={'total_ms':round((time.perf_counter()-started)*1000),'source':'adb'}
 
     @contextmanager
     def screen_recording(self, output:Path):
@@ -622,8 +625,17 @@ class AndroidDevice:
     settle_budget_seconds=0.0
     settle_poll_seconds=.1
 
-    def wait_for_change(self,previous:Screen,timeout:float=4) -> Screen:
+    def wait_for_change(self,previous:Screen,timeout:float=4,until_text:str|None=None) -> Screen:
+        """Read until the screen differs from `previous`, then confirm it has settled.
+
+        With `until_text`, read until that text (case-insensitive, page text or a control label) is on screen instead of
+        until any change, so a step that names the screen it expects needs no separate wait after this one.
+        """
         deadline=time.monotonic()+timeout
+        needle=until_text.casefold() if until_text else None
+        def arrived(screen:Screen)->bool:
+            if needle is None:return screen.fingerprint!=previous.fingerprint
+            return needle in ' '.join([screen.text,*[e.label for e in screen.elements]]).casefold()
         started=time.perf_counter()
         count=0
         observe_ms=0
@@ -633,7 +645,7 @@ class AndroidDevice:
             last=self.observe()
             count+=1
             observe_ms+=self.last_observation_timings.get('total_ms',0)
-            if last.fingerprint!=previous.fingerprint:break
+            if arrived(last):break
         # The last poll is already a fresh observation; only observe again if no poll ran.
         if last is None:
             last=self.observe()
@@ -641,7 +653,8 @@ class AndroidDevice:
             observe_ms+=self.last_observation_timings.get('total_ms',0)
         settle_reads=0
         settled=None
-        if self.settle_budget_seconds>0 and last.fingerprint!=previous.fingerprint:
+        found=arrived(last)
+        if self.settle_budget_seconds>0 and last.fingerprint!=previous.fingerprint and (needle is None or found):
             # Bounded on its own clock: a change seen just before the deadline still gets confirmed, and a screen
             # that never stops changing (a live counter) costs at most the budget.
             settle_deadline=time.monotonic()+self.settle_budget_seconds
@@ -656,6 +669,7 @@ class AndroidDevice:
                 if settled:break
         self.last_wait_timings={'polls':count,'observe_total_ms':observe_ms,'total_ms':round((time.perf_counter()-started)*1000)}
         if settled is not None:self.last_wait_timings.update(settle_reads=settle_reads,settled=settled)
+        if needle is not None:self.last_wait_timings['text_found']=arrived(last)
         return last
 
     def wait_for_content(self,timeout:float=20) -> Screen:

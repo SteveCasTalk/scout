@@ -77,6 +77,8 @@ MAX_CHECKS = 12
 MAX_COVERED = 6  # saved cases one session can record results for
 MAX_BATCH = 20
 BATCH_OPS = frozenset({'tap', 'long_press', 'type', 'clear', 'swipe', 'back', 'wait', 'check', 'snapshot', 'find'})
+# Batch actions that may carry their own wait_text (and timeout_ms): the step ends when that text is on screen.
+WAITING_OPS = frozenset({'tap', 'long_press', 'type', 'clear', 'swipe', 'back'})
 
 
 def parse_time_rules(rules: Any) -> list[dict[str, Any]]:
@@ -184,6 +186,7 @@ class DriverSession:
         if reply_detail not in REPLY_DETAILS:
             raise DriverError('INVALID_ARGS', 'reply_detail must be full or changes.', retry='never')
         self.reply_detail = reply_detail
+        self._step_wait: tuple[str, int] | None = None  # A batch step's own wait_text and timeout, read by _dispatch.
         self.last_snapshot: Snapshot | None = None
         self.checks: dict[str, dict[str, Any]] = {}
         # Saved cases this session records results for: pinned definition plus the verdicts of their own checkpoints.
@@ -574,7 +577,16 @@ class DriverSession:
             raise DriverError('DEVICE_ERROR', self.agent.redact(str(exc))[:500], 'Read the attached snapshot before acting again.', delivery='unknown',
                               retry='unsafe', snapshot=self._snapshot_data(self._take(after, self.device.foreground()))) from None
         self.actions += 1
-        after = self.device.wait_for_change(before, SETTLE_SECONDS.get(operation, 4))
+        wait_text, wait_ms = self._step_wait or (None, 0)
+        self._step_wait = None
+        if wait_text:
+            # A batch step that names the screen it leads to waits for that text instead of any change, so the next
+            # step needs no separate wait call; the screen is still confirmed settled once the text is there.
+            after = self.device.wait_for_change(before, wait_ms / 1000, until_text=wait_text)
+            found = bool(self.device.last_wait_timings.get('text_found'))
+            entry.update(wait_text=self.agent.redact(wait_text), wait_text_found=found)
+        else:
+            after = self.device.wait_for_change(before, SETTLE_SECONDS.get(operation, 4))
         # Read the foreground app before _record starts the deferred screenshot. UiAutomator2 runs one command at a
         # time, so a read queued behind a screenshot waits for it (foreground 41 ms alone, about 840 ms behind one on a
         # Galaxy S22), and the reply waited with it. Read first, the screenshot overlaps the host's next turn instead.
@@ -582,6 +594,10 @@ class DriverSession:
         recorded = self._record(entry, before, after)
         previous = self.last_snapshot
         snapshot = self._take(after, foreground)
+        if wait_text and not entry['wait_text_found']:
+            # The input was delivered; only the expected screen did not appear in time.
+            raise DriverError('TIMEOUT', f'The action ran, but its wait_text did not appear within {wait_ms} ms.', 'Read the attached snapshot.',
+                              delivery='delivered', retry='never', details={'step': recorded['step']}, snapshot=self._snapshot_data(snapshot))
         return {'step': recorded['step'], 'page_changed': recorded['page_changed'], 'screenshot': recorded['screenshot'],
                 'snapshot': self._reply_snapshot(previous, snapshot)}
 
@@ -1018,11 +1034,19 @@ class DriverSession:
         for index, step in enumerate(steps):
             if step.get('op') not in BATCH_OPS:
                 raise DriverError('INVALID_ARGS', f'Step {index}: op must be one of {", ".join(sorted(BATCH_OPS))}.', retry='never')
+        for index, step in enumerate(steps):
+            if step.get('wait_text') is not None:
+                text, timeout = step['wait_text'], step.get('timeout_ms', 5000)
+                if step['op'] not in WAITING_OPS:
+                    raise DriverError('INVALID_ARGS', f'Step {index}: wait_text applies to {", ".join(sorted(WAITING_OPS))}.', retry='never')
+                if not isinstance(text, str) or not text.strip() or len(text) > 240 or type(timeout) is not int or not 100 <= timeout <= 60000:
+                    raise DriverError('INVALID_ARGS', f'Step {index}: wait_text must be 1–240 characters and timeout_ms 100–60000.', retry='never')
         start = self.last_snapshot
         results: list[dict[str, Any]] = []
         stopped = None
         for index, step in enumerate(steps):
             op = step['op']
+            self._step_wait = (step['wait_text'].strip(), step.get('timeout_ms', 5000)) if op in WAITING_OPS and step.get('wait_text') is not None else None
             try:
                 if op == 'tap':reply = self.tap(self._target_ref(step))
                 elif op == 'long_press':
@@ -1041,14 +1065,17 @@ class DriverSession:
                 elif op == 'find':reply = self.find(step.get('query', ''))
                 else:reply = self.snapshot()
             except DriverError as exc:
+                self._step_wait = None
                 results.append({'index': index, 'op': op, 'ok': False, 'code': exc.code, 'message': exc.message})
                 exc.details = {**exc.details, 'failed_step': index, 'results': results}
                 if exc.snapshot is None and self.last_snapshot is not None:exc.snapshot = self._snapshot_data(self.last_snapshot)
                 raise
             except (TypeError, ValueError) as exc:
+                self._step_wait = None
                 results.append({'index': index, 'op': op, 'ok': False, 'code': 'INVALID_ARGS', 'message': str(exc)[:200]})
                 raise DriverError('INVALID_ARGS', f'Step {index}: {str(exc)[:200]}', retry='never', details={'failed_step': index, 'results': results}) from None
             summary = {'index': index, 'op': op, 'ok': True}
+            self._step_wait = None
             for key in ('step', 'page_changed', 'verdict', 'id', 'matches'):
                 if key in reply:summary[key] = reply[key]
             results.append(summary)

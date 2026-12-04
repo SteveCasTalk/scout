@@ -80,19 +80,19 @@ class HostIntegration(unittest.TestCase):
     def test_target_swipe_uses_observed_message_bounds(self):
         with tempfile.TemporaryDirectory() as folder:
             execution=validate_execution({'required_capabilities':['target_gestures'],'actions':[{'id':'swipe','operation':'SWIPE','package':PKG,'selector':{'text':'Message'}}]})
-            agent=Agent(RunConfig(PKG,'synthetic',{'execution':execution},Path(folder),backend='appium'));agent.device=Mock();agent.device.observe.return_value=screen(button='Message',clickable=False);agent.device.foreground.return_value=PKG;agent.screenshot=Mock(return_value=None)
+            agent=Agent(RunConfig(PKG,'synthetic',{'execution':execution},Path(folder),backend='appium'));agent.device=Mock();agent.device.observe.return_value=screen(button='Message',clickable=False);agent.device.foreground.return_value=PKG;agent.screenshot=agent.screenshot_deferred=Mock(return_value=None)
             agent.protocol.run();agent.device.swipe_coordinates.assert_called_once_with(360,140,80,140,300)
 
     def test_background_step_sends_the_app_away_for_the_declared_time(self):
         with tempfile.TemporaryDirectory() as folder:
             execution=validate_execution({'required_capabilities':['app_background'],'actions':[{'id':'away','operation':'BACKGROUND','package':PKG,'background_ms':1500}]})
-            agent=Agent(RunConfig(PKG,'synthetic',{'execution':execution},Path(folder),backend='appium'));agent.device=Mock();agent.device.observe.return_value=screen();agent.device.foreground.return_value=PKG;agent.screenshot=Mock(return_value=None)
+            agent=Agent(RunConfig(PKG,'synthetic',{'execution':execution},Path(folder),backend='appium'));agent.device=Mock();agent.device.observe.return_value=screen();agent.device.foreground.return_value=PKG;agent.screenshot=agent.screenshot_deferred=Mock(return_value=None)
             agent.protocol.run();agent.device.background_app.assert_called_once_with(PKG,1500)
 
     def test_target_swipe_follows_the_declared_travel_range(self):
         with tempfile.TemporaryDirectory() as folder:
             execution=validate_execution({'required_capabilities':['target_gestures'],'actions':[{'id':'next','operation':'SWIPE','package':PKG,'selector':{'text':'Message'},'direction':'up','travel':[0.7,0.3]}]})
-            agent=Agent(RunConfig(PKG,'synthetic',{'execution':execution},Path(folder),backend='appium'));agent.device=Mock();agent.device.observe.return_value=screen(button='Message',clickable=False);agent.device.foreground.return_value=PKG;agent.screenshot=Mock(return_value=None)
+            agent=Agent(RunConfig(PKG,'synthetic',{'execution':execution},Path(folder),backend='appium'));agent.device=Mock();agent.device.observe.return_value=screen(button='Message',clickable=False);agent.device.foreground.return_value=PKG;agent.screenshot=agent.screenshot_deferred=Mock(return_value=None)
             agent.protocol.run()
             x1,y1,x2,y2,_=agent.device.swipe_coordinates.call_args[0]
             self.assertEqual(x1,x2);self.assertGreater(y1,y2)
@@ -103,7 +103,7 @@ class HostIntegration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             agent=Agent(RunConfig(PKG,'synthetic',{'execution':spec,'goal':'Open safe option','steps':'Tap Continue','expected':'Ready'},Path(folder),backend='appium',max_steps=1))
             before=screen(button='Continue');destination=screen('External synthetic','Continue');device=Mock();device.installed.return_value=True;device.wait_for_content.return_value=before;device.observe.side_effect=[before,before,destination];device.foreground.side_effect=[PKG,PKG,PKG,external];device.recording_error=''
-            agent.device=device;agent.screenshot=Mock(return_value=None);agent.capture_device_info=Mock(return_value={});agent.capture_app_logs=Mock(return_value='')
+            agent.device=device;agent.screenshot=agent.screenshot_deferred=Mock(return_value=None);agent.capture_device_info=Mock(return_value={});agent.capture_app_logs=Mock(return_value='')
             choice={'operation':'TAP','target':before.elements[0].index,'confidence':1,'model':'synthetic','latency_ms':0,'jev':{}}
             with patch('scout_mobile.agent.choose',return_value=choice):result=agent.run()
             self.assertEqual(result['status'],'Blocked');device.tap.assert_not_called()
@@ -113,7 +113,7 @@ class HostIntegration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             agent=Agent(RunConfig(PKG,'synthetic',{'execution':spec,'goal':'Observe','steps':'Observe then finish'},Path(folder),backend='appium',expected_text='Synthetic shop'))
             device=Mock();device.installed.return_value=True;device.wait_for_content.return_value=screen();device.observe.return_value=screen();device.foreground.return_value=PKG;device.recording_error=''
-            agent.device=device;agent.screenshot=Mock(return_value=None);agent.capture_device_info=Mock(return_value={});agent.capture_app_logs=Mock(return_value='')
+            agent.device=device;agent.screenshot=agent.screenshot_deferred=Mock(return_value=None);agent.capture_device_info=Mock(return_value={});agent.capture_app_logs=Mock(return_value='')
             choice={'operation':'DONE','target':None,'confidence':1,'model':'synthetic','latency_ms':0,'jev':{}}
             with patch('scout_mobile.agent.choose',return_value=choice):result=agent.run()
             indices=[s['step'] for s in result['steps']];self.assertEqual(indices,[0,1,2,3]);self.assertEqual(result['status'],'Passed')
@@ -122,7 +122,7 @@ class HostIntegration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             agent=Agent(RunConfig(PKG,'synthetic',{'execution':{'required_capabilities':[]},'goal':'Observe','steps':'Observe'},Path(folder),backend='appium',expected_text='Synthetic shop'))
             device=Mock();device.installed.return_value=True;device.wait_for_content.return_value=screen();device.observe.return_value=screen();device.foreground.return_value=PKG;device.recording_error=''
-            agent.device=device;agent.screenshot=Mock(return_value=None);agent.capture_device_info=Mock(return_value={});agent.capture_app_logs=Mock(return_value='')
+            agent.device=device;agent.screenshot=agent.screenshot_deferred=Mock(return_value=None);agent.capture_device_info=Mock(return_value={});agent.capture_app_logs=Mock(return_value='')
             def failed_restore():agent.lifecycle.failed=True;raise DeviceError('synthetic cleanup failure')
             agent.lifecycle.restore=failed_restore;result=agent.run()
             self.assertEqual(result['original_status'],'Passed');self.assertEqual(result['status'],'Blocked');self.assertTrue(result['execution']['cleanup_failed']);self.assertIsNone(agent.lease.handle)

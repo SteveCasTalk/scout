@@ -7,6 +7,8 @@ UiAutomator2 XML into the same observed controls as the existing runner.
 from __future__ import annotations
 from .config import getenv
 
+import atexit
+import threading
 import time
 import os
 import re
@@ -23,6 +25,43 @@ from .device import AndroidDevice, DeviceError, Element, Screen, tap_point
 # On the Twomi comment sheet a tap's wait went from 1178 ms (1000 ms idle, first changed read) to 1089 ms, with
 # the settled screen returned in 8 of 8 transitions.
 DEFAULT_IDLE_TIMEOUT_MS = 0
+
+
+# A suite runs its cases one after another, each with its own runner. Creating a UiAutomator2 session took 2.4 s of
+# every case's start on a Galaxy S22, so a runner that knows another case follows parks its session here instead of
+# quitting it, and the next runner for the same device and server takes it over. A parked session nobody claims is
+# quit after PARK_SECONDS, and at exit; a claimed one is checked with one cheap command before it is used.
+PARK_SECONDS = 60.0
+_PARKED: dict[tuple, tuple[object, float]] = {}
+_PARK_LOCK = threading.Lock()
+
+
+def _quit(driver) -> None:
+    try:
+        driver.quit()
+    except Exception:
+        pass  # The server also ends idle sessions (newCommandTimeout).
+
+
+def _expire_parked(key: tuple, parked_at: float) -> None:
+    with _PARK_LOCK:
+        entry = _PARKED.get(key)
+        if entry is None or entry[1] != parked_at:
+            return
+        del _PARKED[key]
+    _quit(entry[0])
+
+
+def release_parked(serial: str | None = None) -> None:
+    """Quit parked sessions (for one device, or all). Suites call this when their last case ends."""
+    with _PARK_LOCK:
+        keys = [key for key in _PARKED if serial is None or key[0] == serial]
+        drivers = [_PARKED.pop(key)[0] for key in keys]
+    for driver in drivers:
+        _quit(driver)
+
+
+atexit.register(release_parked)
 
 
 class AppiumAndroidDevice(AndroidDevice):
@@ -47,6 +86,9 @@ class AppiumAndroidDevice(AndroidDevice):
             self.settle_budget_seconds = 0.0
         self._driver = None
         self.session_start_ms = 0
+        self.session_reused = False
+        # Set by a suite runner when another case will follow on this device: close() then parks the session.
+        self.park_on_close = False
         self._system_bars: list[tuple[int, int, int, int]] | None = None
 
     @property
@@ -58,6 +100,13 @@ class AppiumAndroidDevice(AndroidDevice):
             except ImportError:
                 raise DeviceError('Install the project dependencies: uv sync') from None
             from .appium_runtime import ensure_appium
+            started = time.perf_counter()
+            parked = self._claim_parked()
+            if parked is not None:
+                self._driver = parked
+                self.session_reused = True
+                self.session_start_ms = round((time.perf_counter() - started) * 1000)
+                return self._driver
             ensure_appium(self.server_url)
             options = UiAutomator2Options().load_capabilities({
                 'platformName': 'Android', 'appium:automationName': 'UiAutomator2',
@@ -87,13 +136,43 @@ class AppiumAndroidDevice(AndroidDevice):
         except Exception as exc:
             raise DeviceError(f'Appium command failed ({type(exc).__name__}); no ADB fallback was attempted.') from None
 
+    def _park_key(self) -> tuple:
+        return (self.serial, self.server_url, self.idle_timeout_ms)
+
+    def _claim_parked(self):
+        with _PARK_LOCK:
+            entry = _PARKED.pop(self._park_key(), None)
+        if entry is None:
+            return None
+        driver, parked_at = entry
+        if time.monotonic() - parked_at > PARK_SECONDS:
+            _quit(driver)
+            return None
+        try:
+            # One cheap command proves the session is still alive (another controller may have replaced it).
+            driver.current_package
+            driver.implicitly_wait(0)
+        except Exception:
+            _quit(driver)
+            return None
+        return driver
+
     def close(self) -> None:
         driver, self._driver = self._driver, None
-        if driver is not None:
-            try:
-                driver.quit()
-            except Exception:
-                pass  # Preserve the original outcome; server also has an idle timeout.
+        if driver is None:
+            return
+        if self.park_on_close:
+            parked_at = time.monotonic()
+            with _PARK_LOCK:
+                previous = _PARKED.pop(self._park_key(), None)
+                _PARKED[self._park_key()] = (driver, parked_at)
+            if previous is not None:
+                _quit(previous[0])
+            timer = threading.Timer(PARK_SECONDS, _expire_parked, (self._park_key(), parked_at))
+            timer.daemon = True
+            timer.start()
+            return
+        _quit(driver)  # Preserve the original outcome; server also has an idle timeout.
 
     def launch(self, package: str) -> None:
         self._call(lambda driver: driver.activate_app(package))
@@ -128,10 +207,28 @@ class AppiumAndroidDevice(AndroidDevice):
         return screen
 
     def screenshot(self, path: Path) -> None:
-        data = self._call(lambda driver: driver.get_screenshot_as_png())
+        """Capture with ADB `screencap -p`; Appium's screenshot is the fallback.
+
+        On a Galaxy S22 over USB, Appium's screenshot took about 1.1 s and holds UiAutomator2, which runs one command
+        at a time, so a tree read queued behind it waited for it. `screencap -p` took about 0.28 s for the same screen
+        and does not touch UiAutomator2, so it can run beside the next reads. (A raw frame encoded on the host was
+        slower: 10 MB over USB took 0.6–0.9 s.)
+        """
+        started = time.perf_counter()
+        data, source = None, 'adb'
+        if self.platform == 'Android':
+            try:
+                result = self.command('exec-out', 'screencap', '-p', timeout=15, check=False)
+                if not result.returncode and result.stdout.startswith(b'\x89PNG'):
+                    data = result.stdout
+            except (DeviceError, OSError, subprocess.SubprocessError):
+                data = None
+        if data is None:
+            data, source = self._call(lambda driver: driver.get_screenshot_as_png()), 'appium'
         if not data.startswith(b'\x89PNG'):
             raise DeviceError('Appium screenshot was not a PNG.')
         path.write_bytes(data)
+        self.last_screenshot_timings = {'total_ms': round((time.perf_counter() - started) * 1000), 'source': source}
 
     def _element(self, element: Element):
         # Match a fresh native element by observed attributes and bounds. A

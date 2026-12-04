@@ -68,7 +68,7 @@ class ContractTests(unittest.TestCase):
 class ProtocolTests(unittest.TestCase):
     def make_agent(self,folder,grants=None):
         a=Agent(RunConfig(PKG,'synthetic',{'id':'synthetic','revision':1,'execution':purchase_spec()},Path(folder),backend='appium',authorizations=grants))
-        a.device=Mock();a.screenshot=Mock(return_value=None)
+        a.device=Mock();a.screenshot=a.screenshot_deferred=Mock(return_value=None)
         a.boundary=Boundary(a);a.protocol=Protocol(a)
         return a
     def test_purchase_taps_once_and_stops_before_confirmation(self):

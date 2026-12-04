@@ -149,11 +149,32 @@ def check_action(agent,operation,element,screen,purchase=False):
         raise ExecutionBlocked('Burst is not allowed for consent or external controls.')
     agent.boundary.authorize(operation,element)
 
+# Operations that send input to the device; the others only read it.
+DISPATCHING={'TAP','LONG_PRESS','BACK','SWIPE','DRAG','TAP_BURST','PURCHASE_ENTRY','BACKGROUND','TYPE_TEXT','CLEAR_TEXT','SUBMIT','RESTART_APP'}
+# Android step pacing (fixed-step cases). After an action, Scout reads the screen until two consecutive reads match
+# (SETTLE_POLL_SECONDS apart, bounded by the device's settle budget) and hands that settled read to the next action
+# instead of reading again, if it is at most REUSE_MAX_AGE_SECONDS old. A screen that has not changed yet is watched
+# for the whole budget, because the app may not have reacted. If the next action's target is missing from a reused
+# read, Scout reads again for up to SELECTOR_GRACE_SECONDS before failing, the slack the slower pacing used to give.
+SETTLE_POLL_SECONDS=.15
+REUSE_MAX_AGE_SECONDS=.5
+SELECTOR_GRACE_SECONDS=1.0
+EVIDENCE_LEVELS={'standard','minimal'}
+
+def ms_since(started:float)->int:return round((time.perf_counter()-started)*1000)
+
 class Protocol:
     def __init__(self,agent):
         if (agent.output/'execution-evidence.json').exists():raise ExecutionBlocked('This output directory already contains execution evidence. Use a new run directory; consumed actions cannot be retried.')
         self.a=agent;self.spec=agent.execution;self.samples=[];self.results=[]
-        self.events=[];self.consumed=set();self.truncated=False;self.last_wait_screen=None
+        self.events=[];self.consumed=set();self.truncated=False;self.last_wait_screen=None;self.last_wait_package=None
+        # (screen, foreground, read_at): the settled read after the last action, for the next action to ground on.
+        self.ready=None
+        self.reads=0;self.read_ms=0
+    @property
+    def paced(self)->bool:
+        """Android only: reuse settled reads and capture evidence beside them. iOS keeps its measured synchronous pacing."""
+        return self.a.platform=='Android'
     def event(self,name,**details):
         self.events.append({'event':name,'elapsed_ms':self.a.elapsed_ms(),**details})
         self.save()
@@ -162,18 +183,63 @@ class Protocol:
         temporary=path.with_suffix('.tmp')
         temporary.write_text(json.dumps({'schema_version':2,'contract_fingerprint':__import__('scout_mobile.execution_contract',fromlist=['fingerprint']).fingerprint(self.spec),'consumed_purchase_entries':sorted(self.consumed),'events':self.events,'samples':self.samples,'assertions':self.results,'truncated':self.truncated},indent=2)+'\n')
         temporary.replace(path)
-    def observe(self):
+    def check_budget(self):
         if self.a.config.should_stop and self.a.config.should_stop():raise ObservationIncomplete('Stopped during deterministic observation.')
         if time.monotonic()-self.a.started>self.spec['timeout_seconds']:raise ObservationIncomplete('Execution time budget reached.')
+    def observe(self):
+        self.check_budget()
+        started=time.perf_counter()
         screen=self.a.device.observe();package=self.a.device.foreground()
+        self.reads+=1;self.read_ms+=ms_since(started)
         self.a.boundary.check(package,screen)
         return screen,package
+    def grounding(self):
+        """The screen the next action grounds on: the settled read after the last action while it is fresh, else a new read."""
+        ready,self.ready=self.ready,None
+        if ready is not None and time.monotonic()-ready[2]<=REUSE_MAX_AGE_SECONDS:
+            self.check_budget()
+            return ready[0],ready[1],True
+        screen,package=self.observe()
+        return screen,package,False
+    def settle(self,screen,package,before,dispatched):
+        """Read until two consecutive reads match, bounded by the device's settle budget.
+
+        After a dispatched action, a read equal to the pre-action screen is not taken as settled until the budget has
+        passed: the app may not have reacted yet. Returns the newest read and its foreground.
+        """
+        budget=getattr(self.a.device,'settle_budget_seconds',0)
+        details={'settle_reads':0,'settled':None}
+        if type(budget) not in (int,float) or budget<=0:return screen,package,details
+        started=time.monotonic();changed_at=None if dispatched and screen.fingerprint==before else started
+        last=screen
+        while True:
+            now=time.monotonic()
+            if changed_at is None and now-started>=budget:
+                details['settled']=False;details['unchanged']=True;break
+            if changed_at is not None and now-changed_at>=budget:
+                details['settled']=False;break
+            time.sleep(SETTLE_POLL_SECONDS)
+            current,package=self.observe();details['settle_reads']+=1
+            if changed_at is None and current.fingerprint!=before:changed_at=time.monotonic()
+            if current.fingerprint==last.fingerprint and changed_at is not None:
+                last=current;details['settled']=True;break
+            last=current
+        return last,package,details
+    def capture(self,screen,index,record,timings):
+        """Step evidence. On Android it is captured beside the settle reads and flushed before the next input."""
+        started=time.perf_counter()
+        if self.paced:
+            record['screenshot']=self.a.screenshot_deferred(screen,index)
+            timings['screenshot_deferred']=bool(self.a._pending_screenshots)
+        else:
+            record['screenshot']=self.a.screenshot(screen,index)
+        timings['screenshot_ms']=ms_since(started)
     def wait_screen(self,text,timeout_ms,package=None):
         deadline=time.monotonic()+timeout_ms/1000
         while True:
             screen,current=self.observe()
             # Kept for evidence when the wait fails: tells a wrong gesture apart from an app transition.
-            self.last_wait_screen=screen
+            self.last_wait_screen=screen;self.last_wait_package=current
             if (not package or current==package) and text.casefold() in screen.text.casefold():return screen
             if time.monotonic()>=deadline:raise PathNotReached('Expected screen was not established within the bounded wait.')
             time.sleep(.1)
@@ -197,8 +263,17 @@ class Protocol:
         return screen
     def run_action(self,action):
         a=self.a
-        if action['operation']=='REQUIRE':return self.require(action)
-        screen,package=self.observe()
+        if action['operation']=='REQUIRE':
+            self.ready=None
+            return self.require(action)
+        step_started=time.perf_counter();reads_before=self.reads;read_ms_before=self.read_ms
+        timings={}
+        if self.paced:screen,package,reused=self.grounding()
+        else:
+            screen,package=self.observe();reused=False
+        if reused and package!=action['package']:
+            screen,package=self.observe();reused=False
+        timings['grounding_ms']=ms_since(step_started);timings['reused_observation']=reused
         if package!=action['package']:raise ExecutionBlocked('Action package does not match fresh foreground.')
         op=action['operation'];element=None;destination=None;entry=None
         def resolve(current):
@@ -224,7 +299,19 @@ class Protocol:
             # Never authorize transfers, deletion, or withdrawal through an entry exception.
             if re.search(r'\b(?:transfer|withdraw|delete account)\b',element.label,re.I):raise ExecutionBlocked('Not a purchase-entry control.')
         elif action['selector']:
-            element=resolve(screen)
+            try:element=resolve(screen)
+            except SelectorMissing:
+                if not reused:raise
+                # A reused read is only as old as the last action's settle; give a slow screen the slack it used to get.
+                deadline=time.monotonic()+SELECTOR_GRACE_SECONDS;timings['grounding_grace_reads']=0
+                while True:
+                    time.sleep(SETTLE_POLL_SECONDS)
+                    screen,package=self.observe();timings['grounding_grace_reads']+=1
+                    if package!=action['package']:raise ExecutionBlocked('Action package does not match fresh foreground.')
+                    try:
+                        element=resolve(screen);break
+                    except SelectorMissing:
+                        if time.monotonic()>=deadline:raise
         if action['destination']:destination=locate(screen,action['destination'])
         if op in {'TYPE_TEXT','CLEAR_TEXT'} or (op=='SUBMIT' and element):
             # The observed field carries the current value and focus that typing needs.
@@ -240,6 +327,9 @@ class Protocol:
             # Persist the allowance before dispatch. An ambiguous input failure is never retried.
             self.consumed.add(entry['id']);record['coverage']='purchase_entry_only'
             self.event('purchase_entry_consumed',entry_id=entry['id'],action_id=action['id'])
+        # The previous step's evidence must be on disk before this input can change the screen.
+        started=time.perf_counter();a.flush_screenshots();timings['evidence_flush_ms']=ms_since(started)
+        timings['pre_dispatch_ms']=ms_since(step_started)
         self.event('action_start',action_id=action['id'])
         record['dispatch_start_ms']=a.elapsed_ms()
         if op in {'TAP','PURCHASE_ENTRY'}:a.device.tap(element,screen)
@@ -291,12 +381,15 @@ class Protocol:
         record['dispatch_end_ms']=round((trigger-a.started)*1000);self.event('action_end',action_id=action['id'])
         triggered=[r for r in self.spec['temporal_assertions'] if r['after_action']==action['id']]
         if triggered:self.temporals(triggered,trigger)
+        timings['dispatch_ms']=record['dispatch_end_ms']-record['dispatch_start_ms']
         expected=entry['destination_text'] if entry else action['wait_text']
+        started=time.perf_counter()
         try:
             if entry:
                 screen=self.wait_screen(entry['destination_text'],entry['timeout_ms'],entry['destination_package'])
+                package=entry['destination_package']
             elif action['wait_text']:screen=self.wait_screen(action['wait_text'],action['timeout_ms'])
-            else:screen,_=self.observe()
+            else:screen,package=self.observe()
         except ObservationIncomplete:
             last=self.last_wait_screen
             record['wait_failed']={'expected_text':a.redact(expected)}
@@ -304,9 +397,29 @@ class Protocol:
                 record.update(screen=a.public_screen(last),screenshot=a.screenshot(last,index),after_fingerprint=last.fingerprint,page_changed=last.fingerprint!=record['before_fingerprint'])
             if a.config.on_progress:a.config.on_progress(a.history)
             raise
-        record.update(screen=a.public_screen(screen),screenshot=a.screenshot(screen,index),after_fingerprint=screen.fingerprint,page_changed=screen.fingerprint!=record['before_fingerprint'])
+        if entry or action['wait_text']:package=self.last_wait_package
+        timings['post_observe_ms']=ms_since(started)
+        # The step's evidence is this first read after the action, as before; settling only prepares the next action.
+        record.update(screen=a.public_screen(screen),after_fingerprint=screen.fingerprint,page_changed=screen.fingerprint!=record['before_fingerprint'])
+        minimal=a.evidence_level=='minimal' and self.paced
+        if not minimal:self.capture(screen,index,record,timings)
+        else:record['screenshot']=None
+        started=time.perf_counter()
+        decided={k for k,v in a.checkpoint_verdicts.items() if v['verdict'] in {'satisfied','violated'}}
         a.assess_checkpoints(screen,index)
+        timings['checkpoints_ms']=ms_since(started)
+        if minimal and {k for k,v in a.checkpoint_verdicts.items() if v['verdict'] in {'satisfied','violated'}}-decided:
+            # Minimal evidence keeps the screens that decided a checkpoint, failures and the final screen.
+            self.capture(screen,index,record,timings)
         if a.config.on_progress:a.config.on_progress(a.history)
+        if self.paced and not entry:  # After a purchase entry only observation or Back follow, outside the app.
+            started=time.perf_counter()
+            settled,package,details=self.settle(screen,package,record['before_fingerprint'],op in DISPATCHING)
+            details['settle_ms']=ms_since(started);timings.update(details)
+            self.ready=(settled,package,time.monotonic())
+        timings.update(reads=self.reads-reads_before,read_ms=self.read_ms-read_ms_before,step_ms=ms_since(step_started))
+        record['timings_ms']=timings
+        self.event('step_timings',action_id=action['id'],**timings)
         return screen
     def temporals(self,rules,trigger):
         states=[TemporalState(r,round((trigger-self.a.started)*1000)) for r in rules]
@@ -335,6 +448,9 @@ class Protocol:
     def run(self):
         screen=None
         for action in self.spec['actions']:screen=self.run_action(action)
+        self.ready=None
+        # A failed capture is an execution error, as it was when every capture was synchronous.
+        self.a.flush_screenshots()
         if self.a.boundary.active and self.a.boundary.active['require_return']:raise ObservationIncomplete('Approved external flow has not returned to its expected target screen.')
         return screen or self.observe()[0]
     def outcome(self):
