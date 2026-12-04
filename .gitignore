@@ -10,6 +10,8 @@ __pycache__/
 *.pyc
 *.egg-info/
 tooling/appium/node_modules/
+tooling/driver-bench/node_modules/
+tooling/driver-bench/results/
 tooling/appium/.appium/
 dashboard/node_modules/
 dashboard/.next/
