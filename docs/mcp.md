@@ -407,6 +407,10 @@ runs; it must match exactly one control or the step fails closed. The batch stop
 (`ok: false`, with `error.details.failed_step` and the results so far) or as soon as `until_text` is on
 screen. Only the final screen is returned. Example: up to 15 swipes until an exclusive video appears is one
 call: `steps: [{"op": "swipe", "direction": "up"}, ...], until_text: "Exclusive"`.
+An action step (`tap`, `long_press`, `type`, `clear`, `swipe`, `back`) can carry its own `wait_text` and
+`timeout_ms` (default 5000): the step ends once that text is on screen (still confirmed settled), so a known
+path runs in one call without separate `wait` steps. If the text does not appear, that step fails with
+`TIMEOUT`; its input was delivered, so the batch stops there.
 
 **Device clock.** Every snapshot carries `device_time`: the device's own clock when that screen was
 read, as ISO 8601 with its UTC offset, to the second. Each recorded step in `trace.json` has it too.
@@ -799,7 +803,11 @@ v2 definitions are runnable; retain compatibility gates during rollback.
 `result.json` retains its legacy schema/status fields and adds execution definition,
 normalized fingerprint, component identity, reason code and evidence reference.
 `execution-evidence.json` holds bounded samples, events, consumed purchase IDs and
-independent temporal/media verdicts. V2 proxy events use the same run monotonic
+independent temporal/media verdicts. A `launch_timings` event and one `step_timings` event per action
+record where the time went (milliseconds: Appium `session_start_ms` and `session_reused`, `launch_ms`,
+`wait_for_content_ms`, and per step `grounding_ms`, `reused_observation`, `evidence_flush_ms`,
+`dispatch_ms`, `post_observe_ms`, `checkpoints_ms`, `screenshot_ms`, `settle_ms`, `settle_reads`, `reads`,
+`read_ms`, `step_ms`); the same values are on each step's `timings_ms` in `trace.json`. V2 proxy events use the same run monotonic
 origin when started by the runner. Dashboard reports show these assertions
 separately; compact legacy traces remain readable. Original results and human
 reviews are not rewritten. Public evidence now also includes sandbox/execution

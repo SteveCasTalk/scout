@@ -76,6 +76,7 @@ class LaunchApp(Node):
     provides=('screen',)
     def run(self,ctx:RunContext):
         agent=ctx.agent;device=agent.device
+        launch_started_ms=agent.elapsed_ms()
         started=time.perf_counter()
         device.launch(agent.config.package)
         launch_ms=ctx.ms_since(started)
@@ -85,7 +86,12 @@ class LaunchApp(Node):
         started=time.perf_counter()
         initial=agent.screenshot(screen,0)
         initial_screenshot_ms=ctx.ms_since(started)
-        agent.history.append({'step':0,'elapsed_ms':agent.elapsed_ms(),'operation':'OBSERVE','screen':agent.public_screen(screen),'screenshot':initial,'timings_ms':{'launch_ms':launch_ms,'wait_for_content_ms':wait_for_content_ms,'content_wait':agent.device_timing_details('last_content_wait_timings'),'screenshot_ms':initial_screenshot_ms,'last_observation':agent.device_timing_details('last_observation_timings')}})
+        timings={'launch_started_ms':launch_started_ms,'launch_ms':launch_ms,'wait_for_content_ms':wait_for_content_ms,'content_wait':agent.device_timing_details('last_content_wait_timings'),'screenshot_ms':initial_screenshot_ms,'screenshot':agent.device_timing_details('last_screenshot_timings'),'last_observation':agent.device_timing_details('last_observation_timings')}
+        if type(getattr(device,'session_start_ms',None)) is int:
+            # The Appium session is created on the first command, so its start is part of launch_ms.
+            timings.update(session_start_ms=device.session_start_ms,session_reused=bool(getattr(device,'session_reused',False)))
+        agent.history.append({'step':0,'elapsed_ms':agent.elapsed_ms(),'operation':'OBSERVE','screen':agent.public_screen(screen),'screenshot':initial,'timings_ms':timings})
+        if agent.protocol:agent.protocol.event('launch_timings',**{k:v for k,v in timings.items() if k!='last_observation'})
 
 
 class CheckStartingConditions(Node):

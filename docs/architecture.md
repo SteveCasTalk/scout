@@ -96,6 +96,23 @@ a partial image. After a credential has been used, capture is synchronous again.
 waits up to 1.5 s, because a swipe that changes nothing has reached the end of its
 content. The last poll is returned without an extra observation after the deadline.
 
+### Fixed-step pacing on Android
+
+Typed (fixed-step) actions run in `execution_runtime.Protocol`, not in the nodes above. On Android each step's
+evidence is still the first read after the action, as before. The step screenshot is then taken in the
+background (a raw `screencap` frame over ADB, encoded on the host, which does not occupy UiAutomator2) while
+Scout reads the screen until two consecutive reads match (0.15 s apart, within the device's 1 s settle budget).
+The next action grounds on that settled read instead of reading again, and the screenshot is flushed before its
+input is sent. A screen that has not changed after an action is watched for the whole budget. If a reused read
+lacks the next target, Scout reads again for up to 1 s before failing closed. iOS keeps synchronous pacing.
+
+`evidence_level` (run option or `SCOUT_EVIDENCE_LEVEL`): `standard` (default) captures every step; `minimal`
+captures only steps that decide a checkpoint, failed waits, unmet prerequisites and the final screen.
+
+A suite (`run_test_suite`) hands its Appium session from one Android case to the next instead of creating a new
+one (2.4 s per case on a Galaxy S22). The parked session is checked with one command before reuse and quit after
+60 s, at the end of the suite, or at exit.
+
 ### Locked nodes
 
 Some nodes enforce safety or own resources: the consent, purchase/transfer,

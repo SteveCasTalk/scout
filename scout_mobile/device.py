@@ -7,8 +7,10 @@ import json
 import re
 import shlex
 import uuid
+import struct
 import subprocess
 import time
+import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from .config import screen_recording_enabled
@@ -24,6 +26,26 @@ def text_input_class(cls:str) -> bool:
 
 class DeviceError(RuntimeError):
     pass
+
+# `screencap` without -p returns the frame as raw RGBA after a 12-byte (width, height, format) or, on newer Android,
+# 16-byte (+ colour space) header. Encoding the PNG on the host instead of the device takes the device's PNG encoder
+# (most of a screenshot's time) off the run; the pixels are the same frame `screencap -p` would encode.
+RGBA_8888=1
+SCREENSHOT_ZLIB_LEVEL=3
+
+def raw_screencap_png(raw:bytes) -> bytes|None:
+    """PNG bytes for a raw `screencap` frame, or None when the frame is not plain RGBA_8888 (callers fall back to -p)."""
+    if len(raw)<12:return None
+    width,height,pixel_format=struct.unpack_from('<III',raw)
+    if pixel_format!=RGBA_8888 or not (0<width<=10000 and 0<height<=10000):return None
+    stride=width*4
+    header=len(raw)-stride*height
+    if header not in (12,16):return None
+    rows=b''.join(b'\x00'+raw[offset:offset+stride] for offset in range(header,len(raw),stride))
+    def chunk(kind:bytes,body:bytes)->bytes:
+        return struct.pack('>I',len(body))+kind+body+struct.pack('>I',zlib.crc32(kind+body)&0xffffffff)
+    return (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',width,height,8,6,0,0,0))
+            +chunk(b'IDAT',zlib.compress(rows,SCREENSHOT_ZLIB_LEVEL))+chunk(b'IEND',b''))
 
 @dataclass(frozen=True)
 class Element:
@@ -237,6 +259,7 @@ class AndroidDevice:
         self.last_observation_timings:dict[str,int]={}
         self.last_wait_timings:dict[str,int]={}
         self.last_content_wait_timings:dict[str,int]={}
+        self.last_screenshot_timings:dict[str,object]={}
         self.last_size_lookup_ms=0
 
     @staticmethod
@@ -471,10 +494,17 @@ class AndroidDevice:
         return Screen(raw,elements,' · '.join(texts)[:8000],digest,width,height)
 
     def screenshot(self,path:Path) -> None:
-        data=self.command('exec-out','screencap','-p',timeout=15).stdout
+        started=time.perf_counter()
+        data=raw_screencap_png(self.command('exec-out','screencap',timeout=15).stdout)
+        source='raw'
+        if data is None:
+            # Unknown pixel format or header: let the device encode the PNG itself (slower, about 1 s on a Galaxy S22).
+            data=self.command('exec-out','screencap','-p',timeout=15).stdout
+            source='png'
         if not data.startswith(b'\x89PNG'):
             raise DeviceError('Screenshot was not a PNG.')
         path.write_bytes(data)
+        self.last_screenshot_timings={'total_ms':round((time.perf_counter()-started)*1000),'source':source}
 
     @contextmanager
     def screen_recording(self, output:Path):
@@ -622,8 +652,17 @@ class AndroidDevice:
     settle_budget_seconds=0.0
     settle_poll_seconds=.1
 
-    def wait_for_change(self,previous:Screen,timeout:float=4) -> Screen:
+    def wait_for_change(self,previous:Screen,timeout:float=4,until_text:str|None=None) -> Screen:
+        """Read until the screen differs from `previous`, then confirm it has settled.
+
+        With `until_text`, read until that text (case-insensitive, page text or a control label) is on screen instead of
+        until any change, so a step that names the screen it expects needs no separate wait after this one.
+        """
         deadline=time.monotonic()+timeout
+        needle=until_text.casefold() if until_text else None
+        def arrived(screen:Screen)->bool:
+            if needle is None:return screen.fingerprint!=previous.fingerprint
+            return needle in ' '.join([screen.text,*[e.label for e in screen.elements]]).casefold()
         started=time.perf_counter()
         count=0
         observe_ms=0
@@ -633,7 +672,7 @@ class AndroidDevice:
             last=self.observe()
             count+=1
             observe_ms+=self.last_observation_timings.get('total_ms',0)
-            if last.fingerprint!=previous.fingerprint:break
+            if arrived(last):break
         # The last poll is already a fresh observation; only observe again if no poll ran.
         if last is None:
             last=self.observe()
@@ -641,7 +680,8 @@ class AndroidDevice:
             observe_ms+=self.last_observation_timings.get('total_ms',0)
         settle_reads=0
         settled=None
-        if self.settle_budget_seconds>0 and last.fingerprint!=previous.fingerprint:
+        found=arrived(last)
+        if self.settle_budget_seconds>0 and last.fingerprint!=previous.fingerprint and (needle is None or found):
             # Bounded on its own clock: a change seen just before the deadline still gets confirmed, and a screen
             # that never stops changing (a live counter) costs at most the budget.
             settle_deadline=time.monotonic()+self.settle_budget_seconds
@@ -656,6 +696,7 @@ class AndroidDevice:
                 if settled:break
         self.last_wait_timings={'polls':count,'observe_total_ms':observe_ms,'total_ms':round((time.perf_counter()-started)*1000)}
         if settled is not None:self.last_wait_timings.update(settle_reads=settle_reads,settled=settled)
+        if needle is not None:self.last_wait_timings['text_found']=arrived(last)
         return last
 
     def wait_for_content(self,timeout:float=20) -> Screen:

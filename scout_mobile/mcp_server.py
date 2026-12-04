@@ -1201,7 +1201,8 @@ def run_test_case(workspace_id: str, case_id: str, serial: str,
                    start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
                    allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None, account_username: str = '',
-                    test_email: str = '', test_password: str = '') -> dict[str, Any]:
+                    test_email: str = '', test_password: str = '',
+                    evidence_level: Literal['standard','minimal'] | None = None) -> dict[str, Any]:
     """Start a saved case asynchronously on an explicitly selected device.
     Read its definition and prerequisites first; confirm preparation, never invent
     evidence that conditions are met. Device preflight can still return Blocked.
@@ -1218,6 +1219,9 @@ def run_test_case(workspace_id: str, case_id: str, serial: str,
     to the local dashboard; sync errors retain local files for retry.
     Optional UUID request_id makes identical start retries idempotent. After an
     uncertain response, inspect the reported session before retrying that ID.
+    evidence_level 'minimal' (Android fixed-step cases) saves step screenshots only where
+    a checkpoint is decided, a wait fails, and at the end; 'standard' saves every step.
+    Omitted, SCOUT_EVIDENCE_LEVEL decides (default standard).
     """
     client=_library_dashboard()
     case=client.library(action='case',workspace=workspace_id,case_id=case_id)['case']
@@ -1227,7 +1231,7 @@ def run_test_case(workspace_id: str, case_id: str, serial: str,
                                                'cases':[{'id':case['id'],'revision':case['revision']}],
                                                'serial':serial,'conditions_confirmed':conditions_confirmed,
                                                'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'authorizations':authorizations or {},'account_username':account_username,
-                                               **_prompt_account(test_email,test_password)},request_id)
+                                               'evidence_level':evidence_level or '',**_prompt_account(test_email,test_password)},request_id)
 
 
 @mcp.tool()
@@ -1237,7 +1241,8 @@ def run_test_suite(workspace_id: str, project: str, suite: str,
                     start_mode: Literal['current','relaunch'] = 'current', max_steps: int = 40,
                     allow_consent: bool = True, allow_purchase: bool = True, allow_delete_account: bool = True, allow_transfer: bool = True, allow_store_checkout: bool = True, request_id: str | None = None,
                     authorizations: dict[str, Any] | None = None, account_username: str = '',
-                    test_email: str = '', test_password: str = '') -> dict[str, Any]:
+                    test_email: str = '', test_password: str = '',
+                    evidence_level: Literal['standard','minimal'] | None = None) -> dict[str, Any]:
     """Start a sequential regression of up to 100 saved cases from one suite.
     Read definitions and confirm prerequisites, including that later cases can
     follow earlier ones. Optional case_ids selects a subset in that exact order;
@@ -1250,6 +1255,7 @@ def run_test_suite(workspace_id: str, project: str, suite: str,
     Optional UUID request_id deduplicates identical start retries; a fresh UUID
     is required for an intentional new regression. test_email/test_password work as
     in run_test_case: one account from the prompt for every case in this run.
+    evidence_level works as in run_test_case. Android cases in one suite share one Appium session.
     """
     client=_library_dashboard()
     if case_ids is not None and (not 1<=len(case_ids)<=100 or len(set(case_ids))!=len(case_ids)):
@@ -1281,7 +1287,7 @@ def run_test_suite(workspace_id: str, project: str, suite: str,
                                                'cases':[{'id':c['id'],'revision':c['revision']} for c in chosen],
                                                'serial':serial,'conditions_confirmed':conditions_confirmed,
                                                'start_mode':start_mode,'max_steps':max_steps,'allow_consent':allow_consent,'allow_purchase':allow_purchase,'allow_delete_account':allow_delete_account,'allow_transfer':allow_transfer,'allow_store_checkout':allow_store_checkout,'authorizations':authorizations or {},'account_username':account_username,
-                                               **_prompt_account(test_email,test_password)},request_id)
+                                               'evidence_level':evidence_level or '',**_prompt_account(test_email,test_password)},request_id)
 
 
 @mcp.tool()
@@ -1913,7 +1919,9 @@ def mobile_batch(session_id: str, steps: list[dict[str, Any]], until_text: str |
     exact label, or a resource id), long_press (a target or text, optional hold_ms), type (+ text or credential,
     optional keep_keyboard), swipe (direction, optional target or text inside the area), back,
     wait (text or absent_text, timeout_ms), check (check_id, method, expected, state, context_text, timeout_ms, case_id),
-    find (query), snapshot. Every step is guarded and recorded like a single call. The batch stops at the first
+    find (query), snapshot. tap, long_press, type, clear, swipe and back may also carry wait_text (and timeout_ms,
+    default 5000): the step then ends once that text is on screen, so a known path needs no separate wait steps; if it
+    does not appear the step fails with TIMEOUT after the input was delivered. Every step is guarded and recorded like a single call. The batch stops at the first
     failure (ok false; error.details lists the results so far) or as soon as `until_text` is on screen. Only the final
     screen is returned, so end the batch at a screen you still have to read. A label or id target is resolved on the screen as it is when that step runs and must match
     exactly one control; otherwise the step fails closed."""

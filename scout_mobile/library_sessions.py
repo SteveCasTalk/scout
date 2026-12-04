@@ -69,6 +69,8 @@ class Sessions:
         purchase,delete_account,transfer,store=(packet.get(key,True) for key in ('allow_purchase','allow_delete_account','allow_transfer','allow_store_checkout'))
         if mode not in {'current','relaunch'} or type(limit) is not int or not 1<=limit<=100 or not all(type(v) is bool for v in (consent,purchase,delete_account,transfer,store)):
             raise ValueError('Invalid start mode, action limit, consent, purchase, account-deletion, transfer or store-checkout setting.')
+        evidence_level=packet.get('evidence_level') or ''
+        if evidence_level not in {'','standard','minimal'}:raise ValueError('Evidence level must be standard or minimal.')
         matrix_id=packet.get('matrix_id')
         if matrix_id:
             uuid.UUID(matrix_id)
@@ -120,7 +122,7 @@ class Sessions:
                                               'entry_id':c.get('matrix',{}).get('variant_id',c['id']),
                                               'variant_label':c.get('matrix',{}).get('variant_label','')} for c in cases],
                      'total_cases':len(cases),'current_case_index':0,'active_run_id':None,'outcomes':[],
-                     'max_steps':limit,'allow_consent':consent,'allow_purchase':purchase,'allow_delete_account':delete_account,'allow_transfer':transfer,'allow_store_checkout':store,'conditions_confirmed':True,'authorizations':grants,'account_username':account_username,
+                     'max_steps':limit,'allow_consent':consent,'allow_purchase':purchase,'allow_delete_account':delete_account,'allow_transfer':transfer,'allow_store_checkout':store,'conditions_confirmed':True,'authorizations':grants,'account_username':account_username,'evidence_level':evidence_level,
                      'continue_on_failure':packet.get('continue_on_failure',False) if matrix else False,
                      'skipped_case_ids':[],'skipped_entry_ids':[],'account_source':'prompt' if email else 'local',
                      '_stop':threading.Event(),'_client':client,'_account':(email,password) if email else None}
@@ -166,6 +168,7 @@ class Sessions:
                     run_id=dashboard_jobs.start({'case':case,'serial':session['serial'],'start_mode':mode,
                                                 'max_steps':limit,'allow_consent':consent,'allow_purchase':session.get('allow_purchase',True),'allow_delete_account':session.get('allow_delete_account',True),'allow_transfer':session.get('allow_transfer',True),'allow_store_checkout':session.get('allow_store_checkout',True),'conditions_confirmed':True,
                                                 'retain_saved_case':True,'client_capabilities':capabilities(case['platform'],getenv('SCOUT_ANDROID_DRIVER') or 'appium'),'authorizations':session.get('authorizations',{}).get(case['id']),'account_username':session.get('account_username',''),
+                                                'evidence_level':session.get('evidence_level',''),'_park_session':index<len(cases)-1,
                                                 '_account':session.get('_account')},threading.Lock())
                     session.update(current_case_index=index,active_run_id=run_id)
                     self.persist(session)
@@ -219,6 +222,11 @@ class Sessions:
                                skipped_entry_ids=[c.get('matrix',{}).get('variant_id',c['id']) for c in cases if c.get('matrix',{}).get('variant_id',c['id']) not in completed])
                 self.persist(session)
         finally:
+            try:
+                from .appium_device import release_parked
+                release_parked(session['serial'])
+            except Exception:
+                pass  # A parked session also expires on its own.
             self.explain_skipped(session,cases,client)
             try:
                 self.publish_matrix(session,client)

@@ -54,6 +54,9 @@ class RunConfig:
     platform:str=''
     authorizations:dict[str,Any]|None=None
     account_username:str=''
+    # Fixed-step step screenshots: 'standard' (every step) or 'minimal' (checkpoint-deciding steps, failures and the
+    # final screen). Empty uses SCOUT_EVIDENCE_LEVEL, else 'standard'.
+    evidence_level:str=''
 
 class Agent:
     def __init__(self,config:RunConfig):
@@ -64,6 +67,9 @@ class Agent:
         backend=config.backend or ('appium' if self.platform=='iOS' else getenv('SCOUT_ANDROID_DRIVER') or 'appium')
         if self.platform=='iOS' and backend!='appium':raise ValueError('iOS requires Appium/XCUITest.')
         self.backend=backend
+        from .execution_runtime import EVIDENCE_LEVELS
+        self.evidence_level=config.evidence_level or getenv('SCOUT_EVIDENCE_LEVEL') or 'standard'
+        if self.evidence_level not in EVIDENCE_LEVELS:raise ValueError('Evidence level must be standard or minimal.')
         self.lease=DeviceLease(config.serial)
         self.lease_managed=False
         self.execution=check_support(config.test_case,self.platform,backend)

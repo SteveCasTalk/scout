@@ -86,6 +86,10 @@ def start(payload: dict, run_lock: threading.Lock) -> str:
     if type(allow_transfer) is not bool:raise ValueError('Transfer permission must be true or false.')
     allow_store_checkout = payload.get('allow_store_checkout', True)
     if type(allow_store_checkout) is not bool:raise ValueError('Store checkout permission must be true or false.')
+    evidence_level = payload.get('evidence_level', '')
+    if evidence_level not in {'', 'standard', 'minimal'}:raise ValueError('Evidence level must be standard or minimal.')
+    # Only a saved-library session sets this, in memory: another case follows on this device, so keep the Appium session.
+    park_session = payload.get('_park_session') is True
     mode = payload.get('start_mode', 'current')
     if mode not in {'current', 'relaunch'}:
         raise ValueError('Choose current state or relaunch.')
@@ -122,7 +126,7 @@ def start(payload: dict, run_lock: threading.Lock) -> str:
                     JOBS[job_id]['starting_condition_results'] = list(agent.starting_condition_results) if agent else []
             job = JOBS[job_id]
             agent = Agent(RunConfig(package, serial, case, output, adb, steps, 600, str(case.get('assertion_text', '')), allow_consent=allow_consent, allow_purchase=allow_purchase, allow_delete_account=allow_delete_account, allow_transfer=allow_transfer, allow_store_checkout=allow_store_checkout, mcp_host_text=True, on_progress=progress, should_stop=job['_stop'].is_set,authorizations=grants,account_username=str(payload.get('account_username') or ''),
-                                    test_email=email, test_password=password))
+                                    test_email=email, test_password=password, evidence_level=evidence_level))
             agent.lease.acquire()
             agent.lease_managed=True
             if mode == 'relaunch':
@@ -159,6 +163,8 @@ def start(payload: dict, run_lock: threading.Lock) -> str:
             try:
                 if agent:
                     if agent._continuation is not None:agent._continuation.close()
+                    if park_session and JOBS[job_id]['status']=='completed' and agent.platform=='Android' and hasattr(agent.device,'park_on_close'):
+                        agent.device.park_on_close=True
                     try:agent.device.close()
                     finally:agent.lease.release()
             except Exception:
