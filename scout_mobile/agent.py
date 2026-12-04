@@ -29,6 +29,17 @@ from .safety import (GUARD_TEXT, RISKY, CONSENT_GATE, CONSENT_ACTION, EMAIL_VALU
     PRIVATE_CODE_FIELD, SWIPE_INSTRUCTION, DATE_OF_BIRTH_GATE, SELECTED_DATE_LABEL, DATE_VALUE, known_credential_prompt)
 from .engine import RunContext, build_pipeline
 
+REPLAY_MODES={'heal','strict'}
+
+
+def with_unique(value:Any,unique:str)->Any:
+    """Replace every {unique} in a definition's strings with this run's value."""
+    if isinstance(value,str):return value.replace('{unique}',unique)
+    if isinstance(value,list):return [with_unique(item,unique) for item in value]
+    if isinstance(value,dict):return {key:with_unique(item,unique) for key,item in value.items()}
+    return value
+
+
 @dataclass
 class RunConfig:
     package:str
@@ -57,6 +68,8 @@ class RunConfig:
     # Fixed-step step screenshots: 'standard' (every step) or 'minimal' (checkpoint-deciding steps, failures and the
     # final screen). Empty uses SCOUT_EVIDENCE_LEVEL, else 'standard'.
     evidence_level:str=''
+    # Saved-path replay: 'heal' hands a stopped replay to the decision agent; 'strict' never calls it (CI release gate).
+    replay:str='heal'
 
 class Agent:
     def __init__(self,config:RunConfig):
@@ -72,7 +85,13 @@ class Agent:
         if self.evidence_level not in EVIDENCE_LEVELS:raise ValueError('Evidence level must be standard or minimal.')
         self.lease=DeviceLease(config.serial)
         self.lease_managed=False
+        if config.replay not in REPLAY_MODES:raise ValueError('replay must be heal or strict.')
         self.execution=check_support(config.test_case,self.platform,backend)
+        # {unique} in a saved path or checkpoint becomes one value per run, so data a run creates never collides with
+        # an earlier run's. Evidence records the saved definition, not the substituted one.
+        self.execution_template=self.execution
+        self.unique_value=time.strftime('%m%d%H%M%S')
+        if self.execution:self.execution=with_unique(self.execution,self.unique_value)
         self.authorizations=validate_authorizations(config.authorizations,self.execution)
         self.boundary=Boundary(self) if self.execution else None
         self.protocol=None
@@ -88,7 +107,7 @@ class Agent:
         else:
             raise ValueError('SCOUT_ANDROID_DRIVER must be adb or appium.')
         self.history:list[dict[str,Any]]=[]
-        self.checkpoints=validate_checkpoints(config.test_case.get('checkpoints', []))
+        self.checkpoints=with_unique(validate_checkpoints(config.test_case.get('checkpoints', [])),self.unique_value)
         self.starting_conditions=validate_starting_conditions(config.test_case.get('starting_conditions'))
         self.starting_condition_results=[]
         self.stop_code=None
@@ -124,6 +143,47 @@ class Agent:
             self.protocol=Protocol(self)
             self.lifecycle=Lifecycle(self)
         self.pipeline=build_pipeline()
+
+    def may_hand_off(self)->bool:
+        """Whether a stopped saved-path replay may continue with the decision agent instead of ending the run."""
+        if self.config.replay!='heal' or self.config.max_steps<1 or not self.execution:return False
+        # Purchase entries end in verification and external flows are bounded by their declarations: never improvise there.
+        if self.execution['purchase_entries'] or (self.protocol and self.protocol.consumed):return False
+        if self.boundary and self.boundary.active:return False
+        if not str(self.config.test_case.get('goal','')).strip():return False
+        decision=(getenv('SCOUT_DECISION_AGENT') or 'jev').strip().lower()
+        return bool(getenv('TEXT_MODEL_API_KEY') if decision=='llm' else getenv('TYPESAFE_API_KEY'))
+
+    def replay_summary(self)->dict[str,Any]|None:
+        if not self.protocol:return None
+        summary={**self.protocol.replay,'policy':self.config.replay}
+        if '{unique}' in json.dumps(self.execution_template)+json.dumps(self.config.test_case.get('checkpoints') or []):summary['unique_value']=self.unique_value
+        return summary
+
+    def healed_path(self)->dict[str,Any]:
+        """The saved path repaired from this run: the actions that replayed, then the agent's steps as typed actions.
+        A draft for a person to review and save; the saved case is never changed by a run."""
+        from .execution_contract import validate_execution
+        from .skill_import import draft_path
+        replay=self.protocol.replay;template=self.execution_template
+        review:list[str]=[]
+        kept=list(template['actions'][:replay['replayed']])
+        handoff=replay.get('handoff_index',len(self.history))
+        draft=draft_path(self.history[handoff:],self.config.package)
+        added=[]
+        for number,action in enumerate(draft['execution']['actions'],1):
+            added.append({**action,'id':f'healed_{number}'})
+        review+=[f'Agent {line[0].lower()}{line[1:]}' for line in draft['review'] if not line.startswith('Add REQUIRE')]
+        actions=kept+added
+        ids={a['id'] for a in actions}
+        temporals=[t for t in template['temporal_assertions'] if t['after_action'] in ids]
+        if len(temporals)!=len(template['temporal_assertions']):review.append('Temporal assertions after actions that were replaced were left out; add them again.')
+        needed=set(template['required_capabilities'])|set(draft['execution']['required_capabilities'])
+        definition={**template,'actions':actions,'temporal_assertions':temporals,'required_capabilities':sorted(needed)}
+        try:definition=validate_execution(definition)
+        except ValueError as exc:return {'execution':None,'error':str(exc)[:500],'review':review,'unsupported':draft['unsupported']}
+        review.append('Check the new actions against the screens in this run before saving them to the case.')
+        return {'execution':definition,'review':review,'unsupported':draft['unsupported'],'replaced_from':replay.get('action_id')}
 
     # Model seams. Nodes call these so the model client stays swappable (and patchable in tests).
     def decide(self,*args:Any,**kwargs:Any)->dict[str,Any]:return choose(*args,**kwargs)
@@ -366,6 +426,11 @@ class Agent:
                 status='Inconclusive'
                 reason+=' Sandbox evidence incomplete: required rule hits missing or proxy requests blocked. This does not establish an app bug.'
         reason+=run_note(status,case.get('preconditions'))
+        replay=self.replay_summary()
+        if replay and replay['mode']=='handed_off':
+            reason+=f" Saved path: {replay['replayed']} of {replay['total']} actions replayed, then the decision agent took over ({replay['stop_reason']} at {replay['action_id']})."
+        elif replay and replay['mode']=='stopped':
+            reason+=f" Saved path stopped ({replay['stop_reason']}) at action {replay['stopped_at']} of {replay['total']} ({replay['action_id']})."
         reason_code=self.reason_code(status,reason)
         if self.verified_account:reason+=f" Verified account: {self.verified_account['username']} (from {self.verified_account['source']})."
         if status!='Passed':reason+=f' Reason code: {reason_code}.'
@@ -374,8 +439,13 @@ class Agent:
         if sandbox_report:
             result['sandbox']=sandbox_report
             result['sandbox_scenario']=self.sandbox_session.scenario
+        if replay:
+            if replay['mode']=='handed_off' and status=='Passed':
+                replay['healed_path']=self.redact_object(self.healed_path())
+                (self.output/'healed-path.json').write_text(json.dumps(replay['healed_path'],indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+            result['replay']=replay
         if self.execution:
-            result['execution']={'schema_version':2,'contract_fingerprint':fingerprint(self.execution),'definition':self.execution,'component':BUILD_IDENTITY,'assertions':self.protocol.results,'evidence':'execution-evidence.json','cleanup_failed':bool(self.lifecycle.failed)}
+            result['execution']={'schema_version':2,'contract_fingerprint':fingerprint(self.execution_template),'definition':self.execution_template,'component':BUILD_IDENTITY,'assertions':self.protocol.results,'evidence':'execution-evidence.json','cleanup_failed':bool(self.lifecycle.failed)}
         if case.get('matrix'):
             result['matrix']=case['matrix']
         (self.output/'result.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')

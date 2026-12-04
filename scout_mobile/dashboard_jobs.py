@@ -91,6 +91,8 @@ def start(payload: dict, run_lock) -> str:
     if evidence_level not in {'', 'standard', 'minimal'}:raise ValueError('Evidence level must be standard or minimal.')
     # Only a saved-library session sets this, in memory: another case follows on this device, so keep the Appium session.
     park_session = payload.get('_park_session') is True
+    replay = payload.get('replay', 'heal')
+    if replay not in {'heal', 'strict'}:raise ValueError('Replay must be heal or strict.')
     mode = payload.get('start_mode', 'current')
     if mode not in {'current', 'relaunch'}:
         raise ValueError('Choose current state or relaunch.')
@@ -128,7 +130,7 @@ def start(payload: dict, run_lock) -> str:
                     JOBS[job_id]['checkpoint_results'] = list(agent.checkpoint_verdicts.values()) if agent else []
                     JOBS[job_id]['starting_condition_results'] = list(agent.starting_condition_results) if agent else []
             job = JOBS[job_id]
-            agent = Agent(RunConfig(package, serial, case, output, adb, steps, 600, str(case.get('assertion_text', '')), allow_consent=allow_consent, allow_purchase=allow_purchase, allow_delete_account=allow_delete_account, allow_transfer=allow_transfer, allow_store_checkout=allow_store_checkout, mcp_host_text=True, on_progress=progress, should_stop=job['_stop'].is_set,authorizations=grants,account_username=str(payload.get('account_username') or ''),
+            agent = Agent(RunConfig(package, serial, case, output, adb, steps, 600, str(case.get('assertion_text', '')), allow_consent=allow_consent, allow_purchase=allow_purchase, allow_delete_account=allow_delete_account, allow_transfer=allow_transfer, allow_store_checkout=allow_store_checkout, replay=replay, mcp_host_text=True, on_progress=progress, should_stop=job['_stop'].is_set,authorizations=grants,account_username=str(payload.get('account_username') or ''),
                                     test_email=email, test_password=password, evidence_level=evidence_level))
             agent.lease.acquire()
             agent.lease_managed=True

@@ -53,6 +53,7 @@ def main()->int:
     parser.add_argument('--max-steps',type=int,default=40)
     parser.add_argument('--allow-purchase-entry',action='append',default=[],help='Authorize a declared purchase-entry ID for this run only')
     parser.add_argument('--allow-clear-data',action='store_true',help='Authorize a declared app-data reset')
+    parser.add_argument('--strict-replay',action='store_true',help='Release gate: run only the saved typed path and never hand a stopped replay to the decision agent')
     parser.add_argument('--allow-device-prompts',action='store_true',help='Leave Android autofill and credential providers enabled during the run; notification prompts remain suppressed')
     args=parser.parse_args()
     if args.run=='nodes':
@@ -79,7 +80,7 @@ def main()->int:
     output=args.output or ROOT/'runner-output'/datetime.now().strftime('%Y%m%d-%H%M%S')
     output=output.resolve()
     assertion=args.expected_text or case.get('assertion_text','')
-    agent=Agent(RunConfig(package,serial,case,output,args.adb,args.max_steps,180,assertion,backend=args.driver,appium_url=args.appium_url,authorizations={'purchase_entries':args.allow_purchase_entry,'clear_data':args.allow_clear_data}))
+    agent=Agent(RunConfig(package,serial,case,output,args.adb,args.max_steps,180,assertion,backend=args.driver,appium_url=args.appium_url,authorizations={'purchase_entries':args.allow_purchase_entry,'clear_data':args.allow_clear_data},replay='strict' if args.strict_replay else 'heal'))
     device=agent.device
     prompt_policy=nullcontext() if args.allow_device_prompts else device.suppress_credential_prompts()
     try:

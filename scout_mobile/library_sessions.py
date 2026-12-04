@@ -71,6 +71,8 @@ class Sessions:
             raise ValueError('Invalid start mode, action limit, consent, purchase, account-deletion, transfer or store-checkout setting.')
         evidence_level=packet.get('evidence_level') or ''
         if evidence_level not in {'','standard','minimal'}:raise ValueError('Evidence level must be standard or minimal.')
+        replay=packet.get('replay','heal')
+        if replay not in {'heal','strict'}:raise ValueError('Replay must be heal or strict.')
         matrix_id=packet.get('matrix_id')
         if matrix_id:
             uuid.UUID(matrix_id)
@@ -124,7 +126,7 @@ class Sessions:
                                               'entry_id':c.get('matrix',{}).get('variant_id',c['id']),
                                               'variant_label':c.get('matrix',{}).get('variant_label','')} for c in cases],
                      'total_cases':len(cases),'current_case_index':0,'active_run_id':None,'outcomes':[],
-                     'max_steps':limit,'allow_consent':consent,'allow_purchase':purchase,'allow_delete_account':delete_account,'allow_transfer':transfer,'allow_store_checkout':store,'conditions_confirmed':True,'authorizations':grants,'account_username':account_username,'evidence_level':evidence_level,
+                     'max_steps':limit,'allow_consent':consent,'allow_purchase':purchase,'allow_delete_account':delete_account,'allow_transfer':transfer,'allow_store_checkout':store,'replay':replay,'conditions_confirmed':True,'authorizations':grants,'account_username':account_username,'evidence_level':evidence_level,
                      'continue_on_failure':packet.get('continue_on_failure',False) if matrix else False,
                      'skipped_case_ids':[],'skipped_entry_ids':[],'account_source':'prompt' if email else 'local',
                      '_stop':threading.Event(),'_client':client,'_account':(email,password) if email else None}
@@ -168,7 +170,7 @@ class Sessions:
                     if session['_stop'].is_set():
                         break
                     run_id=dashboard_jobs.start({'case':case,'serial':session['serial'],'start_mode':mode,
-                                                'max_steps':limit,'allow_consent':consent,'allow_purchase':session.get('allow_purchase',True),'allow_delete_account':session.get('allow_delete_account',True),'allow_transfer':session.get('allow_transfer',True),'allow_store_checkout':session.get('allow_store_checkout',True),'conditions_confirmed':True,
+                                                'max_steps':limit,'allow_consent':consent,'allow_purchase':session.get('allow_purchase',True),'allow_delete_account':session.get('allow_delete_account',True),'allow_transfer':session.get('allow_transfer',True),'allow_store_checkout':session.get('allow_store_checkout',True),'replay':session.get('replay','heal'),'conditions_confirmed':True,
                                                 'retain_saved_case':True,'client_capabilities':capabilities(case['platform'],getenv('SCOUT_ANDROID_DRIVER') or 'appium'),'authorizations':session.get('authorizations',{}).get(case['id']),'account_username':session.get('account_username',''),
                                                 'evidence_level':session.get('evidence_level',''),'_park_session':index<len(cases)-1,
                                                 '_account':session.get('_account')},threading.Lock())
