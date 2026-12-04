@@ -86,7 +86,7 @@ def diagnose(serial=None,package=None,workspace_id=None):
     add('runner_lock','busy' if active or bridge.get('data',{}).get('run_lock_held') else 'unverified','Wait for active runs; bridge lock state also needs its health response.',active=active)
     if serial:
         if serial not in devices:add('selected_device','missing','Select an attached authorized serial.')
-        elif active or __import__('scout_mobile.device_lease',fromlist=['DeviceLease']).DeviceLease.busy(serial) or bridge.get('data',{}).get('run_lock_held'):add('selected_device','busy','Wait for the device owner to finish.')
+        elif active or __import__('scout_mobile.device_lease',fromlist=['DeviceLease']).DeviceLease.busy(serial) or bridge.get('data',{}).get('run_locks_held',{}).get('Android',bridge.get('data',{}).get('run_lock_held')):add('selected_device','busy','Wait for the device owner to finish.')
         else:
             add('selected_device','ready',serial=serial)
             if package:

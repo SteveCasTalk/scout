@@ -84,6 +84,7 @@ Runs ended because the MCP server stopped, and CLI runs, are not saved automatic
 | `get_saved_run` | Read a dashboard run UUID, its trace, device/log data, evidence metadata, reviews, and notes. |
 | `run_test_case` | Start one saved case asynchronously on a selected device. |
 | `run_test_suite` | Run all suite cases or an explicitly ordered subset sequentially. |
+| `run_test_suite_on_both_platforms` | Run a suite's Android cases and iOS cases at the same time, one device each. |
 | `get_run_progress` | Read session status, last 20 guarded steps, decisions, input request, outcomes, and skipped cases. |
 | `stop_run` | Request a cooperative stop and skip remaining suite cases. |
 | `sync_run_result` | Retry saving a completed run and missing evidence uploads without rerunning. |
@@ -105,14 +106,29 @@ selected authorized device serial and `conditions_confirmed=true` after reviewin
 setup; this flag does not prove prerequisites are met. Device preflight still
 blocks missing/unknown conditions. `start_mode="relaunch"` force-stops/reopens each
 app without clearing login or data. Consent defaults false and requires explicit
-human authorization. A regression reserves the local bridge runner between cases.
+human authorization. A regression reserves its platform's runner between cases.
 
 Suites are identified by workspace + project + suite + platform, not a separate
 suite ID. Optional `case_ids` chooses a subset in the supplied order, up to 100
 unique cases. Otherwise cases run in title/ID order; review dependencies first.
-Android and iOS execute separately. A non-passing outcome, runner/cleanup error,
+Each suite run covers one platform. A non-passing outcome, runner/cleanup error,
 requested stop, or result-sync failure skips remaining cases. Evidence upload
 failures are reported separately and can be retried using `sync_run_result`.
+
+**Both platforms at once:** the bridge runs one Android run and one iOS run at the
+same time; a second run on the same platform is refused until the first ends (their
+Appium driver ports would collide). `run_test_suite_on_both_platforms` takes
+`android_serial` and `ios_serial` (both chosen explicitly) and starts the suite's
+Android cases and iOS cases side by side, returning `android` and `ios`, each with its
+own `session_id`. Optional `android_case_ids` / `ios_case_ids` pick ordered subsets;
+`authorizations` is one mapping for both. Each platform stops at its own first
+non-passing case without stopping the other. If the iOS start fails, the Android
+session is asked to stop and the error names it; poll it until terminal. Only one
+network-fixture (sandbox) run can hold the proxy, so a second concurrent sandbox case
+ends Blocked. Poll both sessions with `get_run_progress`, then compare linked cases
+with `compare_platform_runs` using each child's `dashboard_run_id`. Driver mode can
+already hold an Android and an iOS session at once (one `mobile_session_start` per
+device); act on each session's own refs.
 
 **IDs:** `run_test_case`/`run_test_suite` return a `session_id`. Use that for progress,
 stop, and `enter_text(run_id=session_id, text=...)`. Ordinary text must be supplied

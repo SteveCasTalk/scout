@@ -9,7 +9,7 @@ sentence to your assistant. Both run the same script, and both are safe to repea
 Clone the repository first:
 
 ```sh
-git clone https://github.com/SteveCasTalk/scout.git
+git clone https://github.com/torilab-ai/scout.git
 cd scout
 ```
 
