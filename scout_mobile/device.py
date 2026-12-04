@@ -7,10 +7,8 @@ import json
 import re
 import shlex
 import uuid
-import struct
 import subprocess
 import time
-import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from .config import screen_recording_enabled
@@ -26,26 +24,6 @@ def text_input_class(cls:str) -> bool:
 
 class DeviceError(RuntimeError):
     pass
-
-# `screencap` without -p returns the frame as raw RGBA after a 12-byte (width, height, format) or, on newer Android,
-# 16-byte (+ colour space) header. Encoding the PNG on the host instead of the device takes the device's PNG encoder
-# (most of a screenshot's time) off the run; the pixels are the same frame `screencap -p` would encode.
-RGBA_8888=1
-SCREENSHOT_ZLIB_LEVEL=3
-
-def raw_screencap_png(raw:bytes) -> bytes|None:
-    """PNG bytes for a raw `screencap` frame, or None when the frame is not plain RGBA_8888 (callers fall back to -p)."""
-    if len(raw)<12:return None
-    width,height,pixel_format=struct.unpack_from('<III',raw)
-    if pixel_format!=RGBA_8888 or not (0<width<=10000 and 0<height<=10000):return None
-    stride=width*4
-    header=len(raw)-stride*height
-    if header not in (12,16):return None
-    rows=b''.join(b'\x00'+raw[offset:offset+stride] for offset in range(header,len(raw),stride))
-    def chunk(kind:bytes,body:bytes)->bytes:
-        return struct.pack('>I',len(body))+kind+body+struct.pack('>I',zlib.crc32(kind+body)&0xffffffff)
-    return (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',width,height,8,6,0,0,0))
-            +chunk(b'IDAT',zlib.compress(rows,SCREENSHOT_ZLIB_LEVEL))+chunk(b'IEND',b''))
 
 @dataclass(frozen=True)
 class Element:
@@ -495,16 +473,11 @@ class AndroidDevice:
 
     def screenshot(self,path:Path) -> None:
         started=time.perf_counter()
-        data=raw_screencap_png(self.command('exec-out','screencap',timeout=15).stdout)
-        source='raw'
-        if data is None:
-            # Unknown pixel format or header: let the device encode the PNG itself (slower, about 1 s on a Galaxy S22).
-            data=self.command('exec-out','screencap','-p',timeout=15).stdout
-            source='png'
+        data=self.command('exec-out','screencap','-p',timeout=15).stdout
         if not data.startswith(b'\x89PNG'):
             raise DeviceError('Screenshot was not a PNG.')
         path.write_bytes(data)
-        self.last_screenshot_timings={'total_ms':round((time.perf_counter()-started)*1000),'source':source}
+        self.last_screenshot_timings={'total_ms':round((time.perf_counter()-started)*1000),'source':'adb'}
 
     @contextmanager
     def screen_recording(self, output:Path):

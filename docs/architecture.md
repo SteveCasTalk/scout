@@ -100,7 +100,8 @@ content. The last poll is returned without an extra observation after the deadli
 
 Typed (fixed-step) actions run in `execution_runtime.Protocol`, not in the nodes above. On Android each step's
 evidence is still the first read after the action, as before. The step screenshot is then taken in the
-background (a raw `screencap` frame over ADB, encoded on the host, which does not occupy UiAutomator2) while
+background (ADB `screencap -p`, about 0.28 s on a Galaxy S22 against about 1.1 s for Appium's screenshot, and it does
+not occupy UiAutomator2) while
 Scout reads the screen until two consecutive reads match (0.15 s apart, within the device's 1 s settle budget).
 The next action grounds on that settled read instead of reading again, and the screenshot is flushed before its
 input is sent. A screen that has not changed after an action is watched for the whole budget. If a reused read

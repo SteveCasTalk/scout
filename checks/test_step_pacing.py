@@ -1,14 +1,12 @@
-"""Android step pacing: settle-and-reuse reads, fast screenshots, evidence levels, session reuse, batch waits.
+"""Android step pacing: settle-and-reuse reads, ADB screenshots, evidence levels, session reuse, batch waits.
 
 Synthetic devices only; these check the contract, not on-device timing.
 """
 import json
 import os
-import struct
 import tempfile
 import time
 import unittest
-import zlib
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -16,7 +14,7 @@ from unittest.mock import Mock, patch
 from scout_mobile import appium_device
 from scout_mobile.agent import Agent, RunConfig
 from scout_mobile.appium_device import AppiumAndroidDevice
-from scout_mobile.device import AndroidDevice, DeviceError, Screen, raw_screencap_png
+from scout_mobile.device import AndroidDevice, DeviceError, Screen
 from scout_mobile.execution_contract import validate_execution
 from scout_mobile.execution_runtime import SelectorMissing
 
@@ -25,73 +23,31 @@ from test_execution_capabilities import PKG, screen
 PNG = b'\x89PNG\r\n\x1a\nsynthetic'
 
 
-def frame(width, height, header=16, pixel_format=1):
-    pixels = bytes(range(256)) * (width * height * 4 // 256 + 1)
-    head = struct.pack('<III', width, height, pixel_format) + (b'\x00' * (header - 12))
-    return head + pixels[:width * height * 4]
-
-
-def decode_rows(png):
-    """IHDR size and the unfiltered rows of a PNG written by raw_screencap_png."""
-    assert png.startswith(b'\x89PNG\r\n\x1a\n')
-    offset, chunks = 8, {}
-    while offset < len(png):
-        length, = struct.unpack_from('>I', png, offset)
-        kind = png[offset + 4:offset + 8]
-        body = png[offset + 8:offset + 8 + length]
-        crc, = struct.unpack_from('>I', png, offset + 8 + length)
-        assert crc == zlib.crc32(kind + body) & 0xffffffff
-        chunks[kind] = chunks.get(kind, b'') + body
-        offset += 12 + length
-    width, height = struct.unpack_from('>II', chunks[b'IHDR'])
-    return width, height, zlib.decompress(chunks[b'IDAT'])
-
-
-class RawScreencapTests(unittest.TestCase):
-    def test_rgba_frames_become_a_png_with_the_same_pixels(self):
-        for header in (12, 16):
-            raw = frame(3, 2, header)
-            width, height, rows = decode_rows(raw_screencap_png(raw))
-            self.assertEqual((width, height), (3, 2))
-            stride = 3 * 4
-            self.assertEqual(rows, b''.join(b'\x00' + raw[header + y * stride:header + (y + 1) * stride] for y in range(2)))
-
-    def test_unknown_formats_and_sizes_fall_back(self):
-        self.assertIsNone(raw_screencap_png(frame(3, 2, pixel_format=4)))
-        self.assertIsNone(raw_screencap_png(frame(3, 2)[:-1]))
-        self.assertIsNone(raw_screencap_png(b'\x89PNG'))
-
-    def test_adb_device_falls_back_to_a_device_png(self):
-        device = AndroidDevice('fake')
-        device.command = Mock(side_effect=[SimpleNamespace(stdout=frame(2, 2, pixel_format=5), returncode=0), SimpleNamespace(stdout=PNG, returncode=0)])
-        with tempfile.TemporaryDirectory() as folder:
-            device.screenshot(Path(folder) / 'a.png')
-            self.assertEqual((Path(folder) / 'a.png').read_bytes(), PNG)
-        self.assertEqual(device.command.call_args_list[1].args, ('exec-out', 'screencap', '-p'))
-        self.assertEqual(device.last_screenshot_timings['source'], 'png')
-
+class AdbScreenshotTests(unittest.TestCase):
     def appium(self):
         with patch.dict(os.environ, {'SCOUT_APPIUM_IDLE_TIMEOUT_MS': ''}):
             return AppiumAndroidDevice('fake')
 
-    def test_appium_device_grabs_the_frame_over_adb_without_touching_uiautomator(self):
+    def test_appium_device_captures_over_adb_without_touching_uiautomator(self):
         device = self.appium()
         device._driver = Mock()
-        device.command = Mock(return_value=SimpleNamespace(stdout=frame(2, 2), returncode=0))
-        with tempfile.TemporaryDirectory() as folder:
-            device.screenshot(Path(folder) / 'a.png')
-            self.assertEqual(decode_rows((Path(folder) / 'a.png').read_bytes())[:2], (2, 2))
-        device._driver.get_screenshot_as_png.assert_not_called()
-        self.assertEqual(device.last_screenshot_timings['source'], 'adb_raw')
-
-    def test_appium_device_falls_back_to_appium_when_adb_cannot_capture(self):
-        device = self.appium()
-        device._driver = Mock();device._driver.get_screenshot_as_png.return_value = PNG
-        device.command = Mock(side_effect=DeviceError('adb missing'))
+        device.command = Mock(return_value=SimpleNamespace(stdout=PNG, returncode=0))
         with tempfile.TemporaryDirectory() as folder:
             device.screenshot(Path(folder) / 'a.png')
             self.assertEqual((Path(folder) / 'a.png').read_bytes(), PNG)
-        self.assertEqual(device.last_screenshot_timings['source'], 'appium')
+        self.assertEqual(device.command.call_args.args, ('exec-out', 'screencap', '-p'))
+        device._driver.get_screenshot_as_png.assert_not_called()
+        self.assertEqual(device.last_screenshot_timings['source'], 'adb')
+
+    def test_appium_device_falls_back_to_appium_when_adb_cannot_capture(self):
+        for failure in (DeviceError('adb missing'), SimpleNamespace(stdout=b'not a png', returncode=0), SimpleNamespace(stdout=b'', returncode=1)):
+            device = self.appium()
+            device._driver = Mock();device._driver.get_screenshot_as_png.return_value = PNG
+            device.command = Mock(side_effect=failure) if isinstance(failure, Exception) else Mock(return_value=failure)
+            with tempfile.TemporaryDirectory() as folder:
+                device.screenshot(Path(folder) / 'a.png')
+                self.assertEqual((Path(folder) / 'a.png').read_bytes(), PNG)
+            self.assertEqual(device.last_screenshot_timings['source'], 'appium')
 
 
 class UntilTextWaitTests(unittest.TestCase):

@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .device import AndroidDevice, DeviceError, Element, Screen, raw_screencap_png, tap_point
+from .device import AndroidDevice, DeviceError, Element, Screen, tap_point
 
 # UiAutomator2 waits up to this long for the app to go idle before every command (SCOUT_APPIUM_IDLE_TIMEOUT_MS
 # overrides it). Reads during an animation are slow either way (about 500 ms on a Galaxy S22), and an app that never
@@ -207,19 +207,20 @@ class AppiumAndroidDevice(AndroidDevice):
         return screen
 
     def screenshot(self, path: Path) -> None:
-        """Grab the frame over ADB and encode it on the host; Appium's screenshot is the fallback.
+        """Capture with ADB `screencap -p`; Appium's screenshot is the fallback.
 
-        Appium's screenshot is encoded on the device (1181 ms for the first screen of a Twomi run on a Galaxy S22) and
-        holds UiAutomator2, which runs one command at a time, so a tree read queued behind it waited for it. A raw ADB
-        frame is the same pixels, does not touch UiAutomator2, and leaves the PNG encoding to the host.
+        On a Galaxy S22 over USB, Appium's screenshot took about 1.1 s and holds UiAutomator2, which runs one command
+        at a time, so a tree read queued behind it waited for it. `screencap -p` took about 0.28 s for the same screen
+        and does not touch UiAutomator2, so it can run beside the next reads. (A raw frame encoded on the host was
+        slower: 10 MB over USB took 0.6–0.9 s.)
         """
         started = time.perf_counter()
-        data, source = None, 'adb_raw'
+        data, source = None, 'adb'
         if self.platform == 'Android':
             try:
-                result = self.command('exec-out', 'screencap', timeout=15, check=False)
-                if not result.returncode:
-                    data = raw_screencap_png(result.stdout)
+                result = self.command('exec-out', 'screencap', '-p', timeout=15, check=False)
+                if not result.returncode and result.stdout.startswith(b'\x89PNG'):
+                    data = result.stdout
             except (DeviceError, OSError, subprocess.SubprocessError):
                 data = None
         if data is None:
