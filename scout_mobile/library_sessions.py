@@ -97,8 +97,10 @@ class Sessions:
         serial=packet.get('serial')
         if not isinstance(serial,str) or serial not in connected(platform,getenv('ADB_PATH') or 'adb'):
             raise ValueError('Choose an authorized connected device for this platform. Never guess when several devices are available.')
+        # A function picks this platform's lock, so an Android and an iOS session can run at the same time.
+        if callable(run_lock):run_lock=run_lock(platform)
         if not run_lock.acquire(blocking=False):
-            raise ValueError('Another run or regression is active. Wait for it to finish.')
+            raise ValueError(f'Another {platform} run or regression is active. Wait for it to finish.')
         session=None
         try:
             matrix=None
